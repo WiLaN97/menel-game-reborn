@@ -97,3 +97,11 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .actions button[data-action=beg] small{background-image:var(--art);background-repeat:no-repeat;background-size:1921.83908% 2688.57143%;background-position:39.36909% 92.71523%;}
 .actions button[data-action=music] small{background-image:var(--art);background-repeat:no-repeat;background-size:4777.14286% 2688.57143%;background-position:61.82040% 92.71523%;}
 .coming-art{background-image:var(--art);background-repeat:no-repeat;background-size:1286.15385% 960.20408%;background-position:48.18418% 62.98932%;}
+/* Szczecin: location and travel controls, styled to match the original parchment panels. */
+.profile-text{height:82%;font-size:1.13cqw;gap:.12cqw}.profile-district{font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.district-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 1.07cqw .38cqw;padding:7px 14px;background:linear-gradient(115deg,#f9dfa5,#dfb873);border:2px solid #6c4a26;border-radius:4px;box-shadow:inset 0 0 0 1px #fff0bd,0 2px 3px #1119;font-size:clamp(12px,1.08cqw,18px)}
+.district-copy{display:flex;align-items:center;gap:12px;min-width:0}.district-copy strong{font-size:1.22em;white-space:nowrap}.district-copy span{color:#5d421f}
+.district-travel{display:flex;align-items:center;gap:8px;flex-shrink:0}.district-travel label{font-weight:bold}
+.district-travel select{font:inherit;color:#322315;background:#fff2cf;border:1px solid #876133;border-radius:3px;padding:5px 8px;max-width:180px}
+.district-travel button{font-weight:bold;color:#fff4d6;text-shadow:1px 1px #38501c;border:1px solid #374f15;border-radius:4px;padding:5px 15px;background:linear-gradient(#8bc62b,#4f8415)}.district-travel button:disabled{opacity:.55;cursor:default}
+@media(max-width:700px){.profile-text{font-size:12px}.district-bar{margin:0 5px 5px;flex-direction:column;align-items:stretch;gap:7px;padding:8px}.district-copy{flex-wrap:wrap;gap:4px 10px}.district-travel{flex-wrap:wrap}.district-travel select{flex:1;max-width:none;min-width:90px}}

@@ -26,6 +26,70 @@ app.use(session({
 }));
 app.use("/api", rateLimit({ windowMs: 60 * 1000, limit: 90, standardHeaders: true, legacyHeaders: false }));
 
+const DISTRICTS = [
+  {
+    "id": "stolczyn",
+    "name": "Stołczyn",
+    "description": "Twoja baza wypadowa na północy Szczecina."
+  },
+  {
+    "id": "skolwin",
+    "name": "Skolwin",
+    "description": "Północne zakątki miasta nad Odrą."
+  },
+  {
+    "id": "golecino-goclaw",
+    "name": "Golęcino-Gocław",
+    "description": "Sprawdź okolice nad Odrą i pod Gocławiem."
+  },
+  {
+    "id": "zelechowa",
+    "name": "Żelechowa",
+    "description": "Kolejny przystanek na trasie przez północ miasta."
+  },
+  {
+    "id": "niebuszewo",
+    "name": "Niebuszewo",
+    "description": "Ulice, kamienice i codzienny rytm miasta."
+  },
+  {
+    "id": "warszewo",
+    "name": "Warszewo",
+    "description": "Wyprawa w wyżej położone rejony Szczecina."
+  },
+  {
+    "id": "centrum",
+    "name": "Centrum",
+    "description": "Ruchliwe ulice i miejski zgiełk."
+  },
+  {
+    "id": "stare-miasto",
+    "name": "Stare Miasto",
+    "description": "Spacer w stronę zabytków i nadodrzańskich bulwarów."
+  },
+  {
+    "id": "pogodno",
+    "name": "Pogodno",
+    "description": "Zielone ulice i spokojniejsze zaułki."
+  },
+  {
+    "id": "pomorzany",
+    "name": "Pomorzany",
+    "description": "Południowa część miejskiej wyprawy."
+  },
+  {
+    "id": "dabie",
+    "name": "Dąbie",
+    "description": "Wypad na prawobrzeże, w okolice jeziora."
+  },
+  {
+    "id": "sloneczne",
+    "name": "Słoneczne",
+    "description": "Osiedlowe ścieżki po drugiej stronie Odry."
+  }
+];
+const districtById = id => DISTRICTS.find(d => d.id === id);
+
 async function init() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS players (
@@ -33,9 +97,12 @@ async function init() {
       password_hash TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 25,
       cans INTEGER NOT NULL DEFAULT 0, xp INTEGER NOT NULL DEFAULT 0,
       energy INTEGER NOT NULL DEFAULT 100, hunger INTEGER NOT NULL DEFAULT 100,
-      home TEXT NOT NULL DEFAULT 'Dworzec', last_action_at TIMESTAMPTZ,
+      home TEXT NOT NULL DEFAULT 'Stołczyn', district TEXT NOT NULL DEFAULT 'stolczyn', last_action_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT 'stolczyn';
+    ALTER TABLE players ALTER COLUMN home SET DEFAULT 'Stołczyn';
+    UPDATE players SET home='Stołczyn' WHERE home='Dworzec';
     CREATE TABLE IF NOT EXISTS inventory (
       id BIGSERIAL PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
       item_key TEXT NOT NULL, item_name TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 1,
@@ -58,7 +125,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, cash: p.cash, cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home });
+const publicPlayer = p => ({ id: p.id, username: p.username, cash: p.cash, cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home, district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -71,6 +138,14 @@ app.get("/healthz", async (_req,res) => {
   catch { res.status(503).json({ok:false}); }
 });
 app.get("/api/me", async (req,res) => { const p=await me(req); res.json({player:p?publicPlayer(p):null}); });
+app.get("/api/districts", (_req,res) => res.json({city:"Szczecin",start:"stolczyn",districts:DISTRICTS}));
+app.post("/api/districts/travel",auth,async(req,res)=>{
+  const district = districtById(req.body?.district);
+  if (!district) return res.status(400).json({error:"Nieznana dzielnica."});
+  const result = await pool.query("UPDATE players SET district=$1 WHERE id=$2 RETURNING *",[district.id,req.session.playerId]);
+  if (!result.rows[0]) return res.status(401).json({error:"Zaloguj się ponownie."});
+  res.json({player:publicPlayer(result.rows[0]),message:"Jesteś teraz na osiedlu: "+district.name+"."});
+});
 app.post("/api/register", async (req,res) => {
   const username=String(req.body.username||"").trim();
   const password=String(req.body.password||"");
