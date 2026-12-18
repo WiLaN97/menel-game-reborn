@@ -4,6 +4,7 @@ const PgSession = require("connect-pg-simple")(session);
 const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
+const { createHmac } = require("node:crypto");
 const { rateLimit } = require("express-rate-limit");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
@@ -168,29 +169,39 @@ const DISTRICTS = [
     "y": 91
   }
 ];
-const CAN_PRICE=1;
-const MINUTES_MAX=120;
+const MINUTES_MAX=720;
+const MARKET_INTERVAL=5*60*1000;
+const marketPrice = tick => 3 + createHmac("sha256",process.env.SESSION_SECRET).update("can-market-v1:"+tick).digest().readUInt32BE(0)%18;
+function marketQuote(now=Date.now()){
+  const tick=Math.floor(now/MARKET_INTERVAL);
+  return {tick,priceCents:marketPrice(tick),previousPriceCents:marketPrice(tick-1),nextAt:(tick+1)*MARKET_INTERVAL,serverNow:now,
+    history:Array.from({length:12},(_,i)=>({tick:tick-11+i,priceCents:marketPrice(tick-11+i)}))};
+}
+const collectionXP=(minutes,d)=>Math.ceil(minutes/10)*(1+d.tier);
 const districtById = id => DISTRICTS.find(d => d.id === id);
 
 async function init() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS players (
       id BIGSERIAL PRIMARY KEY, username VARCHAR(20) UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 25,
+      password_hash TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 25, cash_grosze INTEGER NOT NULL DEFAULT 0,
       cans INTEGER NOT NULL DEFAULT 0, xp INTEGER NOT NULL DEFAULT 0,
       energy INTEGER NOT NULL DEFAULT 100, hunger INTEGER NOT NULL DEFAULT 100,
       home TEXT NOT NULL DEFAULT 'Stołczyn', district TEXT NOT NULL DEFAULT 'stolczyn', last_action_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     ALTER TABLE players ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT 'stolczyn';
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS cash_grosze INTEGER NOT NULL DEFAULT 0 CHECK(cash_grosze BETWEEN 0 AND 99);
     ALTER TABLE players ALTER COLUMN home SET DEFAULT 'Stołczyn';
     UPDATE players SET home='Stołczyn' WHERE home='Dworzec';
     CREATE TABLE IF NOT EXISTS collection_jobs (
       player_id BIGINT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
       district TEXT NOT NULL, started_at TIMESTAMPTZ NOT NULL, ends_at TIMESTAMPTZ NOT NULL,
-      minutes INTEGER NOT NULL CHECK(minutes BETWEEN 1 AND 120), reward_cans INTEGER NOT NULL,
+      minutes INTEGER NOT NULL CHECK(minutes BETWEEN 1 AND 720), reward_cans INTEGER NOT NULL,
       reward_xp INTEGER NOT NULL
     );
+    ALTER TABLE collection_jobs DROP CONSTRAINT IF EXISTS collection_jobs_minutes_check;
+    ALTER TABLE collection_jobs ADD CONSTRAINT collection_jobs_minutes_check CHECK(minutes BETWEEN 1 AND 720);
     CREATE TABLE IF NOT EXISTS inventory (
       id BIGSERIAL PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
       item_key TEXT NOT NULL, item_name TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 1,
@@ -213,7 +224,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, cash: p.cash, cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home, district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home, district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -244,7 +255,8 @@ function checkDistrict(d,p){if(!d)throw new GameError("Nieznana dzielnica.");if(
 app.get("/api/me", async (req,res) => {
   const p=await me(req);res.json({player:p?publicPlayer(p):null,job:p?publicJob(await getJob(pool,p.id)):null,serverNow:Date.now()});
 });
-app.get("/api/districts", (_req,res) => res.json({city:"Szczecin",start:"stolczyn",districts:DISTRICTS,canPrice:CAN_PRICE,maxMinutes:MINUTES_MAX}));
+app.get("/api/districts", (_req,res) => res.json({city:"Szczecin",start:"stolczyn",districts:DISTRICTS,market:marketQuote(),maxMinutes:MINUTES_MAX}));
+app.get("/api/market", (_req,res) => res.json(marketQuote()));
 app.post("/api/districts/travel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const d=districtById(req.body?.district);checkDistrict(d,p);
   if(await getJob(c,p.id))throw new GameError("Najpierw zakończ i odbierz zbieranie puszek.");
@@ -255,10 +267,10 @@ app.get("/api/collection",auth,async(req,res)=>res.json({job:publicJob(await get
 app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const d=districtById(req.body?.district),minutes=req.body?.minutes;
   checkDistrict(d,p);
-  if(!Number.isInteger(minutes)||minutes<1||minutes>MINUTES_MAX)throw new GameError("Wybierz od 1 do 120 minut.");
+  if(!Number.isInteger(minutes)||minutes<1||minutes>MINUTES_MAX)throw new GameError("Wybierz od 1 do 720 minut.");
   if(await getJob(c,p.id))throw new GameError("Masz już rozpoczęte zbieranie.");
   const started=new Date(),ends=new Date(started.getTime()+minutes*60000);
-  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[p.id,d.id,started,ends,minutes,minutes*d.rate,minutes*(1+d.tier)]);
+  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[p.id,d.id,started,ends,minutes,minutes*d.rate,collectionXP(minutes,d)]);
   const q=await c.query("UPDATE players SET district=$1 WHERE id=$2 RETURNING *",[d.id,p.id]);
   return {job:publicJob(result.rows[0]),player:publicPlayer(q.rows[0]),message:"Rozpoczęto zbieranie na osiedlu "+d.name+"."};
 }));
@@ -281,10 +293,13 @@ app.post("/api/collection/cancel",auth,async(req,res)=>withPlayer(req,res,async(
 app.post("/api/cans/sell",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const quantity=req.body?.quantity;
   if(!Number.isSafeInteger(quantity)||quantity<1||quantity>p.cans)throw new GameError("Podaj liczbę posiadanych puszek.");
-  const amount=quantity*CAN_PRICE;
-  const q=await c.query("UPDATE players SET cans=cans-$1,cash=cash+$2 WHERE id=$3 RETURNING *",[quantity,amount,p.id]);
-  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'can_sale',$2)",[p.id,amount]);
-  return {player:publicPlayer(q.rows[0]),message:"Sprzedano "+quantity+" puszek za "+amount+" zł."};
+  const quote=marketQuote();
+  if(req.body?.tick!==quote.tick)throw new GameError("Kurs właśnie się zmienił. Sprawdź aktualną cenę i ponów sprzedaż.",409);
+  const amount=quantity*quote.priceCents;
+  const total=(p.cash_grosze||0)+amount;
+  const q=await c.query("UPDATE players SET cans=cans-$1,cash=cash+$2,cash_grosze=$3 WHERE id=$4 RETURNING *",[quantity,Math.floor(total/100),total%100,p.id]);
+  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'can_sale_cents',$2)",[p.id,amount]);
+  return {player:publicPlayer(q.rows[0]),market:quote,message:"Sprzedano "+quantity+" puszek za "+(amount/100).toFixed(2).replace(".",",")+" zł."};
 }));
 app.post("/api/register", async (req,res) => {
   const username=String(req.body.username||"").trim();
@@ -305,8 +320,8 @@ app.post("/api/login", async (req,res) => {
 });
 app.post("/api/logout", (req,res)=>req.session.destroy(()=>res.json({ok:true})));
 app.get("/api/leaderboard", async (_req,res) => {
-  const r=await pool.query("SELECT username,cash,xp FROM players ORDER BY xp DESC,cash DESC LIMIT 20");
-  res.json({players:r.rows.map(p=>({username:p.username,cash:p.cash,xp:p.xp,level:Math.floor(p.xp/100)+1}))});
+  const r=await pool.query("SELECT username,cash,cash_grosze,xp FROM players ORDER BY xp DESC,cash DESC,cash_grosze DESC LIMIT 20");
+  res.json({players:r.rows.map(p=>({username:p.username,cash:p.cash+(p.cash_grosze||0)/100,xp:p.xp,level:Math.floor(p.xp/100)+1}))});
 });
 app.get("/api/shop", (_req,res)=>res.json({items:[
   {key:"coat",name:"Ciepły płaszcz",price:60,description:"Trochę godności na zimę."},

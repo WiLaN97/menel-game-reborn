@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=6-collection"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=7-market"></head>
 <body><div class="shell">
 <header class="auth-head" id="authHead"><div class="brand"><span class="sr-only">Menel Game Reborn</span></div></header>
 <main id="auth" class="auth"><section class="panel"><div class="eyebrow">POWRÓT NA ULICĘ</div><h1>Witaj w Szczecinie!</h1><p>Zacznij przygodę na Stołczynie albo wróć do gry.</p><div class="tabs"><button class="tab active" data-mode="login">Logowanie</button><button class="tab" data-mode="register">Rejestracja</button></div><form id="authForm"><label>Login<input name="username" minlength="3" maxlength="20" required autocomplete="username"></label><label>Hasło<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><button class="primary" id="authSubmit">Wejdź do gry</button></form><p id="authMsg" class="msg"></p></section></main>
@@ -10,7 +10,7 @@
     <div class="profile-text"><strong>Gracz: <span id="username"></span></strong><span>Miasto: Szczecin</span><span class="profile-district" id="headerDistrict">Stołczyn</span></div>
     <div class="profile-numbers"><span><i class="coin"></i><b id="headerCash">—</b></span><span><i class="star"></i><b id="headerXP">—</b></span><span><i class="bolt"></i><b id="headerEnergy">—</b></span></div>
   </div>
-  <div class="topinfo"><span>Beta test 0.5 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
+  <div class="topinfo"><span>Beta test 0.6 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
 </header>
 <nav class="mainnav" aria-label="Nawigacja gry">
 <button class="navlink active" data-page="city" aria-current="page"><span class="sr-only">Miasto</span></button><button class="navlink" data-page="shop"><span class="sr-only">Sklep</span></button><button class="navlink" data-page="pets"><span class="sr-only">Zwierzęta</span></button><button class="navlink" data-page="gangs"><span class="sr-only">Bandy</span></button><button class="navlink" data-page="ranking"><span class="sr-only">Rankingi</span></button><button class="navlink" data-page="chat"><span class="sr-only">Czat</span></button><button class="navlink" data-page="settings"><span class="sr-only">Ustawienia</span></button></nav>
@@ -60,10 +60,10 @@
           <div class="eyebrow">TRASA ZBIERANIA</div><h2 id="selectedName">Stołczyn</h2><p id="selectedDescription"></p>
           <div class="route-grade"><span id="selectedRate">1 puszka/min</span><span id="selectedRequirement">Poziom 1</span></div>
           <div id="collectionSetup">
-            <label for="durationSlider">Czas zbierania <output id="durationLabel">15 min</output></label>
-            <input id="durationSlider" type="range" min="1" max="120" value="15" step="1">
-            <div class="range-ends"><span>1 min</span><span>2 godz.</span></div>
-            <div class="earnings"><span>Puszki <b id="expectedCans">15</b></span><span>Po sprzedaży <b id="expectedCash">15 zł</b></span><span>Doświadczenie <b id="expectedXP">30 XP</b></span></div>
+            <label for="durationSlider">Czas zbierania <output id="durationLabel">30 min</output></label>
+            <input id="durationSlider" type="range" min="0" max="7" value="2" step="1">
+            <div class="range-ends"><span>1 min</span><span>12 godz.</span></div>
+            <div class="earnings"><span>Puszki <b id="expectedCans">30</b></span><span>Wartość teraz <b id="expectedCash">—</b></span><span>Doświadczenie <b id="expectedXP">6 XP</b></span></div>
             <button id="startCollect" class="primary" disabled>Rozpocznij zbieranie</button><button id="travelButton" class="secondary" disabled>Przejdź do dzielnicy</button>
             <p class="job-help" id="collectionHint">Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.</p>
           </div>
@@ -74,7 +74,8 @@
   </div>
   <div id="city-scrap" class="city-view hidden"><section class="panel scrap-panel">
     <h1>Skup puszek</h1><p>Oddaj zebrane puszki i wymień je na gotówkę.</p>
-    <div class="scrap-grid"><div class="scrap-illustration" aria-hidden="true"></div><div><div class="scrap-stats"><span>Masz puszek <strong id="ownedCans">0</strong></span><span>Stawka za puszkę <strong id="canPrice">1 zł</strong></span></div>
+    <div class="scrap-grid"><div class="scrap-illustration" aria-hidden="true"></div><div><div class="scrap-stats"><span>Masz puszek <strong id="ownedCans">0</strong></span><span>Kurs za puszkę <strong id="canPrice">—</strong><small id="marketTrend"></small></span></div>
+    <div class="market-chart" aria-label="Historia kursu puszek"><div class="market-chart-head"><strong>Ostatnie 60 minut</strong><span>Zmiana za <b id="marketClock">—</b></span></div><div id="marketBars" class="market-bars"></div><small>Cena wspólna dla wszystkich graczy, aktualizacja co 5 minut.</small></div>
     <label for="sellQuantity">Ile puszek sprzedajesz?</label><div class="sell-row"><input id="sellQuantity" type="number" min="1" step="1" value="1"><button id="sellAll">Wszystkie</button></div>
     <p>Otrzymasz: <strong id="sellTotal">0 zł</strong></p><button id="sellCans" class="primary" disabled>Sprzedaj puszki</button></div></div>
     <button data-city-view="map" class="secondary">Wróć do zbierania</button>
@@ -86,6 +87,6 @@
 <section class="page" id="page-gangs"><section class="panel"><div class="eyebrow">EKIPA TO PODSTAWA</div><h1>Bandy</h1><p>Załóż własną ekipę albo dołącz do istniejącej. Maksymalnie 10 osób w bandzie.</p><form id="gangForm" class="inline"><input name="name" placeholder="Nazwa nowej bandy" maxlength="24"><button class="primary">Załóż bandę</button></form><div id="gangs"></div><button id="leaveGang" class="ghost hidden">Opuść bandę</button></section></section>
 <section class="page" id="page-ranking"><section class="panel"><div class="eyebrow">KTO RZĄDZI NA DZIELNI?</div><h1>Ranking ulicy</h1><p>Najbardziej zaradni gracze wspólnego świata.</p><ol id="leaderboard" class="ranking"></ol></section></section>
 <section class="page" id="page-chat"><section class="panel"><div class="eyebrow">POGADUCHY POD BLOKIEM</div><h1>Czat uliczny</h1><p>Tu będzie można rozmawiać z innymi graczami na serwerze.</p><div class="notice">Czat nie jest jeszcze aktywny. Pracujemy nad tą funkcją.</div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.5 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/app.js?v=6-collection"></script></body></html>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.6 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/app.js?v=7-market"></script></body></html>
 
