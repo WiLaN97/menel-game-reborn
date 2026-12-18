@@ -30,64 +30,146 @@ const DISTRICTS = [
   {
     "id": "stolczyn",
     "name": "Stołczyn",
-    "description": "Twoja baza wypadowa na północy Szczecina."
+    "description": "Twoja baza wypadowa na północy Szczecina.",
+    "minLevel": 1,
+    "rate": 1,
+    "tier": 1,
+    "x": 43,
+    "y": 20
   },
   {
     "id": "skolwin",
     "name": "Skolwin",
-    "description": "Północne zakątki miasta nad Odrą."
+    "description": "Północne zakątki miasta nad Odrą.",
+    "minLevel": 1,
+    "rate": 1,
+    "tier": 1,
+    "x": 36,
+    "y": 9
   },
   {
     "id": "golecino-goclaw",
     "name": "Golęcino-Gocław",
-    "description": "Sprawdź okolice nad Odrą i pod Gocławiem."
+    "description": "Sprawdź okolice nad Odrą i pod Gocławiem.",
+    "minLevel": 2,
+    "rate": 2,
+    "tier": 2,
+    "x": 48,
+    "y": 31
   },
   {
     "id": "zelechowa",
     "name": "Żelechowa",
-    "description": "Kolejny przystanek na trasie przez północ miasta."
+    "description": "Kolejny przystanek na trasie przez północ miasta.",
+    "minLevel": 3,
+    "rate": 3,
+    "tier": 3,
+    "x": 40,
+    "y": 43
   },
   {
     "id": "niebuszewo",
     "name": "Niebuszewo",
-    "description": "Ulice, kamienice i codzienny rytm miasta."
+    "description": "Ulice, kamienice i codzienny rytm miasta.",
+    "minLevel": 3,
+    "rate": 3,
+    "tier": 3,
+    "x": 24,
+    "y": 52
   },
   {
     "id": "warszewo",
     "name": "Warszewo",
-    "description": "Wyprawa w wyżej położone rejony Szczecina."
+    "description": "Wyprawa w wyżej położone rejony Szczecina.",
+    "minLevel": 10,
+    "rate": 6,
+    "tier": 6,
+    "x": 17,
+    "y": 26
   },
   {
     "id": "centrum",
     "name": "Centrum",
-    "description": "Ruchliwe ulice i miejski zgiełk."
+    "description": "Ruchliwe ulice i miejski zgiełk.",
+    "minLevel": 4,
+    "rate": 4,
+    "tier": 4,
+    "x": 37,
+    "y": 62
   },
   {
     "id": "stare-miasto",
     "name": "Stare Miasto",
-    "description": "Spacer w stronę zabytków i nadodrzańskich bulwarów."
+    "description": "Spacer w stronę zabytków i nadodrzańskich bulwarów.",
+    "minLevel": 5,
+    "rate": 4,
+    "tier": 4,
+    "x": 49,
+    "y": 74
   },
   {
     "id": "pogodno",
     "name": "Pogodno",
-    "description": "Zielone ulice i spokojniejsze zaułki."
+    "description": "Zielone ulice i spokojniejsze zaułki.",
+    "minLevel": 8,
+    "rate": 5,
+    "tier": 5,
+    "x": 15,
+    "y": 73
   },
   {
     "id": "pomorzany",
     "name": "Pomorzany",
-    "description": "Południowa część miejskiej wyprawy."
+    "description": "Południowa część miejskiej wyprawy.",
+    "minLevel": 3,
+    "rate": 3,
+    "tier": 3,
+    "x": 31,
+    "y": 89
   },
   {
     "id": "dabie",
     "name": "Dąbie",
-    "description": "Wypad na prawobrzeże, w okolice jeziora."
+    "description": "Wypad na prawobrzeże, w okolice jeziora.",
+    "minLevel": 2,
+    "rate": 2,
+    "tier": 2,
+    "x": 78,
+    "y": 59
   },
   {
     "id": "sloneczne",
     "name": "Słoneczne",
-    "description": "Osiedlowe ścieżki po drugiej stronie Odry."
+    "description": "Osiedlowe ścieżki po drugiej stronie Odry.",
+    "minLevel": 5,
+    "rate": 4,
+    "tier": 4,
+    "x": 72,
+    "y": 77
+  },
+  {
+    "id": "krzekowo",
+    "name": "Krzekowo-Bezrzecze",
+    "description": "Zachodnie osiedle miasta.",
+    "minLevel": 7,
+    "rate": 5,
+    "tier": 5,
+    "x": 13,
+    "y": 64
+  },
+  {
+    "id": "bukowe",
+    "name": "Bukowe-Klęskowo",
+    "description": "Zielone zakątki na prawobrzeżu.",
+    "minLevel": 7,
+    "rate": 5,
+    "tier": 5,
+    "x": 84,
+    "y": 91
   }
 ];
+const CAN_PRICE=1;
+const MINUTES_MAX=120;
 const districtById = id => DISTRICTS.find(d => d.id === id);
 
 async function init() {
@@ -103,6 +185,12 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT 'stolczyn';
     ALTER TABLE players ALTER COLUMN home SET DEFAULT 'Stołczyn';
     UPDATE players SET home='Stołczyn' WHERE home='Dworzec';
+    CREATE TABLE IF NOT EXISTS collection_jobs (
+      player_id BIGINT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+      district TEXT NOT NULL, started_at TIMESTAMPTZ NOT NULL, ends_at TIMESTAMPTZ NOT NULL,
+      minutes INTEGER NOT NULL CHECK(minutes BETWEEN 1 AND 120), reward_cans INTEGER NOT NULL,
+      reward_xp INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS inventory (
       id BIGSERIAL PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
       item_key TEXT NOT NULL, item_name TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 1,
@@ -137,15 +225,67 @@ app.get("/healthz", async (_req,res) => {
   try { await pool.query("SELECT 1"); res.json({ok:true}); }
   catch { res.status(503).json({ok:false}); }
 });
-app.get("/api/me", async (req,res) => { const p=await me(req); res.json({player:p?publicPlayer(p):null}); });
-app.get("/api/districts", (_req,res) => res.json({city:"Szczecin",start:"stolczyn",districts:DISTRICTS}));
-app.post("/api/districts/travel",auth,async(req,res)=>{
-  const district = districtById(req.body?.district);
-  if (!district) return res.status(400).json({error:"Nieznana dzielnica."});
-  const result = await pool.query("UPDATE players SET district=$1 WHERE id=$2 RETURNING *",[district.id,req.session.playerId]);
-  if (!result.rows[0]) return res.status(401).json({error:"Zaloguj się ponownie."});
-  res.json({player:publicPlayer(result.rows[0]),message:"Jesteś teraz na osiedlu: "+district.name+"."});
+const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes,cans:j.reward_cans,xp:j.reward_xp} : null;
+async function getJob(db,id){return (await db.query("SELECT * FROM collection_jobs WHERE player_id=$1",[id])).rows[0]||null;}
+class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
+async function withPlayer(req,res,fn){
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const q=await c.query("SELECT * FROM players WHERE id=$1 FOR UPDATE",[req.session.playerId]);
+    if(!q.rows[0])throw new GameError("Zaloguj się ponownie.",401);
+    const result=await fn(c,q.rows[0]);
+    await c.query("COMMIT");
+    res.json({...result,serverNow:Date.now()});
+  }catch(e){await c.query("ROLLBACK");if(e instanceof GameError)return res.status(e.status).json({error:e.message});console.error(e);return res.status(500).json({error:"Błąd serwera. Spróbuj ponownie."});}
+  finally{c.release();}
+}
+function checkDistrict(d,p){if(!d)throw new GameError("Nieznana dzielnica.");if(publicPlayer(p).level<d.minLevel)throw new GameError("Wymagany poziom "+d.minLevel+".");}
+app.get("/api/me", async (req,res) => {
+  const p=await me(req);res.json({player:p?publicPlayer(p):null,job:p?publicJob(await getJob(pool,p.id)):null,serverNow:Date.now()});
 });
+app.get("/api/districts", (_req,res) => res.json({city:"Szczecin",start:"stolczyn",districts:DISTRICTS,canPrice:CAN_PRICE,maxMinutes:MINUTES_MAX}));
+app.post("/api/districts/travel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const d=districtById(req.body?.district);checkDistrict(d,p);
+  if(await getJob(c,p.id))throw new GameError("Najpierw zakończ i odbierz zbieranie puszek.");
+  const q=await c.query("UPDATE players SET district=$1 WHERE id=$2 RETURNING *",[d.id,p.id]);
+  return {player:publicPlayer(q.rows[0]),message:"Jesteś teraz na osiedlu: "+d.name+"."};
+}));
+app.get("/api/collection",auth,async(req,res)=>res.json({job:publicJob(await getJob(pool,req.session.playerId)),serverNow:Date.now()}));
+app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const d=districtById(req.body?.district),minutes=req.body?.minutes;
+  checkDistrict(d,p);
+  if(!Number.isInteger(minutes)||minutes<1||minutes>MINUTES_MAX)throw new GameError("Wybierz od 1 do 120 minut.");
+  if(await getJob(c,p.id))throw new GameError("Masz już rozpoczęte zbieranie.");
+  const started=new Date(),ends=new Date(started.getTime()+minutes*60000);
+  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[p.id,d.id,started,ends,minutes,minutes*d.rate,minutes*(1+d.tier)]);
+  const q=await c.query("UPDATE players SET district=$1 WHERE id=$2 RETURNING *",[d.id,p.id]);
+  return {job:publicJob(result.rows[0]),player:publicPlayer(q.rows[0]),message:"Rozpoczęto zbieranie na osiedlu "+d.name+"."};
+}));
+app.post("/api/collection/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const job=await getJob(c,p.id);
+  if(!job)throw new GameError("Nie masz rozpoczętego zbierania.");
+  if(Date.now()<new Date(job.ends_at).getTime())throw new GameError("Zbieranie jeszcze trwa.");
+  const q=await c.query("UPDATE players SET cans=cans+$1,xp=xp+$2 WHERE id=$3 RETURNING *",[job.reward_cans,job.reward_xp,p.id]);
+  await c.query("DELETE FROM collection_jobs WHERE player_id=$1",[p.id]);
+  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'collection',$2)",[p.id,job.reward_cans]);
+  return {job:null,player:publicPlayer(q.rows[0]),message:"Zebrano "+job.reward_cans+" puszek i "+job.reward_xp+" XP!"};
+}));
+app.post("/api/collection/cancel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const job=await getJob(c,p.id);
+  if(!job)throw new GameError("Nie ma zbierania do przerwania.");
+  if(Date.now()>=new Date(job.ends_at).getTime())throw new GameError("Zbieranie ukończone. Odbierz puszki.");
+  await c.query("DELETE FROM collection_jobs WHERE player_id=$1",[p.id]);
+  return {job:null,player:publicPlayer(p),message:"Przerwano zbieranie bez nagrody."};
+}));
+app.post("/api/cans/sell",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const quantity=req.body?.quantity;
+  if(!Number.isSafeInteger(quantity)||quantity<1||quantity>p.cans)throw new GameError("Podaj liczbę posiadanych puszek.");
+  const amount=quantity*CAN_PRICE;
+  const q=await c.query("UPDATE players SET cans=cans-$1,cash=cash+$2 WHERE id=$3 RETURNING *",[quantity,amount,p.id]);
+  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'can_sale',$2)",[p.id,amount]);
+  return {player:publicPlayer(q.rows[0]),message:"Sprzedano "+quantity+" puszek za "+amount+" zł."};
+}));
 app.post("/api/register", async (req,res) => {
   const username=String(req.body.username||"").trim();
   const password=String(req.body.password||"");
@@ -178,17 +318,18 @@ app.get("/api/inventory",auth,async(req,res)=>{
   res.json({items:r.rows});
 });
 app.post("/api/action/:type",auth,async(req,res)=>{
+  if(req.params.type==="cans")return res.status(400).json({error:"Wybierz dzielnicę i czas zbierania na mapie."});
   const actions={
-    cans:{cash:0,cans:3,xp:8,energy:8,hunger:0,msg:"Zebrałeś 3 puszki. Życie jest piękne."},
     beg:{cash:8,cans:0,xp:5,energy:5,hunger:0,msg:"Ktoś wrzucił Ci parę złotych."},
     music:{cash:18,cans:0,xp:12,energy:14,hunger:0,msg:"Zagrałeś na ulicy. Kilka osób przystanęło."}
   };
-  const a=actions[req.params.type]; if(!a) return res.status(404).json({error:"Nieznana akcja."});
+  const a=Object.hasOwn(actions,req.params.type)?actions[req.params.type]:null; if(!a) return res.status(404).json({error:"Nieznana akcja."});
   const client=await pool.connect();
   try {
     await client.query("BEGIN");
     const q=await client.query("SELECT * FROM players WHERE id=$1 FOR UPDATE",[req.session.playerId]);
     const p=q.rows[0];
+    if(await getJob(client,p.id)){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw zakończ zbieranie puszek."});}
     if(p.last_action_at && Date.now()-new Date(p.last_action_at).getTime()<8000) { await client.query("ROLLBACK"); return res.status(429).json({error:"Złap oddech. Spróbuj za kilka sekund."}); }
     if(p.energy<a.energy) { await client.query("ROLLBACK"); return res.status(400).json({error:"Brakuje energii. Odpocznij chwilę."}); }
     await client.query("UPDATE players SET cash=cash+$1,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW() WHERE id=$5",[a.cash,a.cans,a.xp,a.energy,p.id]);
@@ -240,3 +381,4 @@ app.use(express.static("public"));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Błąd serwera. Spróbuj ponownie."});});
 const port=process.env.PORT||3000;
 init().then(()=>app.listen(port,"0.0.0.0",()=>console.log("Menel Game listening on "+port))).catch(e=>{console.error(e);process.exit(1);});
+

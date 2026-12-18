@@ -1,4 +1,4 @@
-let mode="login";let player=null;let districtsLoaded=false;let traveling=false;
+let mode="login";let player=null;let districts=[];let selectedId="stolczyn";let job=null;let clockOffset=0;let canPrice=1;let busy=false;let cityView="yard";
 const $=s=>document.querySelector(s);
 async function api(url,opts={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...opts});const d=await r.json();if(!r.ok)throw new Error(d.error||"Coś poszło nie tak.");return d}
 function showAuth(){$("#authHead").classList.remove("hidden");$("#auth").classList.remove("hidden");$("#game").classList.add("hidden")}
@@ -6,16 +6,51 @@ function showGame(){$("#authHead").classList.add("hidden");$("#auth").classList.
 function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===page;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="shop"){loadShop();loadInventory()}if(page==="ranking")loadRanking();if(page==="gangs")loadGangs()}
 document.querySelectorAll(".navlink").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
 function renderPlayer(p){player=p;$("#headerCash").textContent=p.cash+" zł";$("#headerXP").textContent=p.xp+" pkt";$("#headerEnergy").textContent=p.energy+"%";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#cash").textContent=p.cash+" zł";$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"%";$("#hunger").textContent=p.hunger+"%";renderDistrict(p.district)}
-function updateTravelButton(){const sel=$("#districtSelect");$("#travelButton").disabled=traveling||sel.disabled||!player||sel.value===player.district?.id}
-function renderDistrict(d){if(!d)return;$("#headerDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;const sel=$("#districtSelect");if(Array.from(sel.options).some(o=>o.value===d.id))sel.value=d.id;updateTravelButton()}
-async function loadDistricts(){if(districtsLoaded)return;try{const d=await api("/api/districts");const sel=$("#districtSelect");sel.replaceChildren(...d.districts.map(x=>new Option(x.name,x.id)));sel.disabled=false;districtsLoaded=true;renderDistrict(player?.district)}catch(e){$("#gameMsg").textContent="Nie udało się wczytać dzielnic. Odśwież stronę."}}
-$("#districtSelect").onchange=updateTravelButton;
-$("#travelButton").onclick=async()=>{if(traveling)return;traveling=true;$("#districtSelect").disabled=true;updateTravelButton();try{const d=await api("/api/districts/travel",{method:"POST",body:JSON.stringify({district:$("#districtSelect").value})});renderPlayer(d.player);$("#gameMsg").textContent=d.message}catch(e){$("#gameMsg").textContent=e.message;renderDistrict(player?.district)}finally{traveling=false;$("#districtSelect").disabled=false;updateTravelButton()}};
-async function refresh(){const d=await api("/api/me");if(!d.player){showAuth();return}renderPlayer(d.player);showGame();navigate("city");await loadDistricts()}
+function renderDistrict(d){if(!d)return;$("#headerDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
+function openCityView(view){navigate("city");cityView=view;document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));document.querySelectorAll(".city-tabs button").forEach(b=>b.classList.toggle("selected",b.dataset.cityView===view));if(view==="map"){renderMap();tick()}if(view==="scrap"){renderScrap()}}
+document.querySelectorAll("[data-city-view]").forEach(b=>b.onclick=()=>openCityView(b.dataset.cityView));
+$("#shopScrap").onclick=()=>openCityView("scrap");
+function selectDistrict(id){if(!districts.some(d=>d.id===id))return;selectedId=id;renderMap()}
+function renderMap(){
+  const d=districts.find(x=>x.id===selectedId)||districts[0];if(!player||!d)return;
+  $("#mapLevel").textContent=player.level;
+  const make=(x,marker)=>{const b=document.createElement("button");const locked=x.minLevel>player.level;b.type="button";b.className=(marker?"map-marker":"district-row")+(locked?" locked":"")+(x.id===selectedId?" chosen":"");b.textContent=marker?x.name+(locked?" · "+x.minLevel:""):x.name+" · "+x.rate+" puszek/min · poziom "+x.minLevel;b.title=x.name+" · "+x.rate+" puszek/min · poziom "+x.minLevel;b.setAttribute("aria-pressed",String(x.id===selectedId));if(marker){b.style.left=x.x+"%";b.style.top=x.y+"%"}b.onclick=()=>selectDistrict(x.id);return b};
+  $("#mapMarkers").replaceChildren(...districts.map(x=>make(x,true)));
+  $("#districtList").replaceChildren(...[...districts].sort((a,b)=>a.minLevel-b.minLevel||a.rate-b.rate).map(x=>make(x,false)));
+  $("#selectedName").textContent=d.name;$("#selectedDescription").textContent=d.description;$("#selectedRate").textContent=d.rate+" puszek/min";$("#selectedRequirement").textContent="Poziom "+d.minLevel;
+  $("#collectionSetup").classList.toggle("hidden",!!job);$("#collectionActive").classList.toggle("hidden",!job);
+  const locked=d.minLevel>player.level;$("#startCollect").disabled=busy||locked||!!job;$("#travelButton").disabled=busy||locked||!!job||d.id===player.district.id;
+  $("#collectionHint").textContent=locked?"Odblokujesz to osiedle na poziomie "+d.minLevel+".":"Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.";
+  updateEstimate();tick();
+}
+function updateEstimate(){const d=districts.find(x=>x.id===selectedId);if(!d)return;const m=Number($("#durationSlider").value);$("#durationLabel").textContent=m>=60?Math.floor(m/60)+" godz. "+(m%60)+" min":m+" min";$("#expectedCans").textContent=m*d.rate;$("#expectedCash").textContent=m*d.rate*canPrice+" zł";$("#expectedXP").textContent=m*(1+d.tier)+" XP"}
+$("#durationSlider").oninput=updateEstimate;
+function setJob(data){job=data.job||null;if(Number.isFinite(data.serverNow))clockOffset=data.serverNow-Date.now();if(job)selectedId=job.district.id;renderMap();tick()}
+function countdown(ms){const t=Math.max(0,Math.ceil(ms/1000));return [Math.floor(t/3600),Math.floor(t%3600/60),t%60].map(n=>String(n).padStart(2,"0")).join(":")}
+function tick(){
+  $("#jobBanner").classList.toggle("hidden",!job);if(!job)return;
+  const end=Date.parse(job.endsAt),start=Date.parse(job.startedAt),now=Date.now()+clockOffset,remaining=end-now,ready=remaining<=0;
+  $("#jobBannerText").textContent=ready?"Zbieranie ukończone — odbierz "+job.cans+" puszek!":"Zbieranie: "+job.district.name+" · "+countdown(remaining);
+  $("#jobLocation").textContent="Zbieranie na osiedlu "+job.district.name;$("#jobClock").textContent=ready?"Gotowe!":countdown(remaining);
+  $("#jobProgress").value=Math.min(100,Math.max(0,100*(now-start)/(end-start)));$("#jobRewards").textContent="Nagroda: "+job.cans+" puszek i "+job.xp+" XP";
+  $("#claimCollect").disabled=busy||!ready;$("#cancelCollect").disabled=busy||ready;
+}
+setInterval(tick,1000);
+async function perform(url,body){if(busy)return;busy=true;renderMap();renderScrap();try{const d=await api(url,{method:"POST",body:JSON.stringify(body||{})});if(Object.hasOwn(d,"job"))setJob(d);if(d.player){renderPlayer(d.player);if(url.includes("travel"))selectedId=d.player.district.id}$("#gameMsg").textContent=d.message||"";}catch(e){$("#gameMsg").textContent=e.message;try{const d=await api("/api/me");if(d.player){setJob(d);renderPlayer(d.player)}}catch{}}finally{busy=false;renderMap();renderScrap()}}
+$("#startCollect").onclick=()=>perform("/api/collection/start",{district:selectedId,minutes:Number($("#durationSlider").value)});
+$("#travelButton").onclick=()=>perform("/api/districts/travel",{district:selectedId});
+$("#claimCollect").onclick=()=>perform("/api/collection/claim");
+$("#cancelCollect").onclick=()=>{if(confirm("Przerwać zbieranie? Nie otrzymasz puszek ani XP."))perform("/api/collection/cancel")};
+function renderScrap(){if(!player)return;$("#ownedCans").textContent=player.cans;$("#canPrice").textContent=canPrice+" zł";const el=$("#sellQuantity");el.max=player.cans;el.disabled=player.cans===0||busy;$("#sellAll").disabled=player.cans===0||busy;if(Number(el.value)>player.cans||Number(el.value)<1)el.value=player.cans?Math.min(player.cans,Math.max(1,Number(el.value)||1)):0;const qty=Number(el.value);const valid=Number.isInteger(qty)&&qty>=1&&qty<=player.cans;$("#sellTotal").textContent=(valid?qty*canPrice:0)+" zł";$("#sellCans").disabled=busy||!valid}
+$("#sellQuantity").oninput=()=>{const qty=Number($("#sellQuantity").value);const ok=player&&Number.isInteger(qty)&&qty>=1&&qty<=player.cans;$("#sellTotal").textContent=(ok?qty*canPrice:0)+" zł";$("#sellCans").disabled=busy||!ok};
+$("#sellAll").onclick=()=>{$("#sellQuantity").value=player.cans;renderScrap()};
+$("#sellCans").onclick=()=>perform("/api/cans/sell",{quantity:Number($("#sellQuantity").value)});
+async function loadDistricts(){if(districts.length)return;try{const d=await api("/api/districts");districts=d.districts;canPrice=d.canPrice;renderMap();renderScrap()}catch(e){$("#gameMsg").textContent="Nie udało się wczytać mapy. Odśwież stronę."}}
+async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();navigate("city");await loadDistricts();openCityView(job?"map":cityView)}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
-async function logout(){await api("/api/logout",{method:"POST"});showAuth()}$("#logout").onclick=logout;$("#settingsLogout").onclick=logout;
-document.querySelectorAll("[data-action]").forEach(b=>b.onclick=async()=>{try{const d=await api("/api/action/"+b.dataset.action,{method:"POST"});renderPlayer(d.player);$("#gameMsg").textContent=d.message}catch(e){$("#gameMsg").textContent=e.message}});
+async function logout(){await api("/api/logout",{method:"POST"});player=null;job=null;cityView="yard";showAuth()}$("#logout").onclick=logout;$("#settingsLogout").onclick=logout;
+document.querySelectorAll("[data-action]").forEach(b=>b.onclick=async()=>{if(b.dataset.action==="cans"){openCityView("map");return}try{const d=await api("/api/action/"+b.dataset.action,{method:"POST"});renderPlayer(d.player);$("#gameMsg").textContent=d.message}catch(e){$("#gameMsg").textContent=e.message}});
 async function loadRanking(){const d=await api("/api/leaderboard");$("#leaderboard").innerHTML=d.players.map(p=>"<li><b>"+esc(p.username)+"</b> — lvl "+p.level+" · "+p.xp+" XP</li>").join("")||"<li>Jeszcze pusto.</li>"}
 async function loadShop(){const d=await api("/api/shop");const icons={coat:"/images/coat.svg",carton:"/images/carton.svg",guitar:"/images/guitar.svg"};$("#shop").innerHTML=d.items.map(i=>'<div class="shop-item"><img class="shop-icon" src="'+(icons[i.key]||"/images/carton.svg")+'" alt=""><div class="shop-copy"><b>'+esc(i.name)+'</b><small>'+esc(i.description)+'</small></div><button data-buy="'+i.key+'">'+i.price+' zł</button></div>').join("");document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=async()=>{try{await api("/api/shop/buy",{method:"POST",body:JSON.stringify({key:b.dataset.buy})});await refresh();navigate("shop")}catch(e){$("#gameMsg").textContent=e.message}})}
 async function loadInventory(){const d=await api("/api/inventory");const icons={coat:"/images/coat.svg",carton:"/images/carton.svg",guitar:"/images/guitar.svg"};$("#inventory").innerHTML=d.items.length?d.items.map(i=>'<span class="inventory-item"><img class="inventory-icon" src="'+(icons[i.key]||"/images/carton.svg")+'" alt=""><span>'+esc(i.name)+" × "+i.quantity+"</span></span>").join(""):"Pusto w kieszeniach."}
@@ -24,3 +59,4 @@ $("#gangForm").onsubmit=async e=>{e.preventDefault();const name=new FormData(e.t
 $("#leaveGang").onclick=async()=>{try{await api("/api/gangs/leave",{method:"POST"});$("#leaveGang").classList.add("hidden");await loadGangs()}catch(e){$("#gameMsg").textContent=e.message}};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 refresh().catch(e=>{console.error(e);showAuth()});
+
