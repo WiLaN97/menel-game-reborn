@@ -5,3 +5,8 @@
 - Wymagania poziomów, stawki 1–6 puszek/min i kurs skupu 3–20 gr w walucie gry są fikcyjnym balansem, nie pomiarami odpadów, statusem społeczności ani prawdziwymi cenami skupu.
 - Wybierz dostępne osiedle, czas 1–720 min. Serwer zapisuje start i koniec, nagrodę i osiedle w PostgreSQL. Zamknięcie strony nic nie przerywa; odbiór wymaga zakończenia czasu. Przerwanie nie daje nagrody. Tylko jedna sesja zbierania jednocześnie.
 - Kurs jest wspólny dla graczy i przeliczany co 5 minut; zapis gotówki uwzględnia grosze. Historyczna inspiracja: https://www.elektroda.pl/rtvforum/topic1301983.html (dyskusja z 2009 r.) oraz https://komputery.spryciarze.pl/zobacz/jak-uzywac-bota-do-menelgame (opis filmu o czasach zbierania). Puszki można sprzedać pojedynczo lub wszystkie przez skup. Serwer blokuje przedwczesny i podwójny odbiór oraz sprzedaż ponad stan.
+
+## 0.7 — mapa i ekran początkowy
+- Podkład i granice geograficzne z OpenStreetMap (ODbL): https://www.openstreetmap.org/copyright. Relacja miasta 2873415; osiedla są filtrowane na podstawie oficjalnego wykazu 37 nazw. Dane granic są pobierane przez Overpass, cache serwerowy 24 h i zapasowa próba z przeglądarki. W razie braku danych pozostaje lista 14 grywalnych osiedli. Nie wyświetlamy zmyślonych granic.
+- Źródło kontrolne: uchwała Rady Miasta Szczecin XIX/495/26 z 24.02.2026, mapa na stronie 32 dokumentu: https://bip.um.szczecin.pl/files/ABB932F5A0724306A5D4F776C6F8D3DD/495.pdf#page=33 (dane SIP z kwietnia 2025).
+- Główny ekran: ilustracja, pasek nawigacji miejskiej i 3 fikcyjne wiadomości, synchronicznie zmieniane co 10 min. Zbieranie i żebranie tylko na mapie. Granie na ulicy wyłączone, gitara wycofana ze sklepu; posiadane przedmioty zachowane.

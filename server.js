@@ -5,6 +5,7 @@ const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
 const { createHmac } = require("node:crypto");
+const {query:boundaryQuery,parse:parseBoundaries}=require("./public/map-data");
 const { rateLimit } = require("express-rate-limit");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
@@ -194,6 +195,9 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS cash_grosze INTEGER NOT NULL DEFAULT 0 CHECK(cash_grosze BETWEEN 0 AND 99);
     ALTER TABLE players ALTER COLUMN home SET DEFAULT 'Stołczyn';
     UPDATE players SET home='Stołczyn' WHERE home='Dworzec';
+    CREATE TABLE IF NOT EXISTS city_map_cache (
+      id INTEGER PRIMARY KEY CHECK(id=1), data JSONB NOT NULL, fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE TABLE IF NOT EXISTS collection_jobs (
       player_id BIGINT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
       district TEXT NOT NULL, started_at TIMESTAMPTZ NOT NULL, ends_at TIMESTAMPTZ NOT NULL,
@@ -256,6 +260,55 @@ app.get("/api/me", async (req,res) => {
   const p=await me(req);res.json({player:p?publicPlayer(p):null,job:p?publicJob(await getJob(pool,p.id)):null,serverNow:Date.now()});
 });
 app.get("/api/districts", (_req,res) => res.json({city:"Szczecin",start:"stolczyn",districts:DISTRICTS,market:marketQuote(),maxMinutes:MINUTES_MAX}));
+const NEWS=[
+ ["Stołczyn","Wielkie liczenie puszek","Podwórkowa komisja doliczyła się 47 puszek. Czterdziesta ósma okazała się skarbonką, więc wynik oprotestowano."],
+ ["Wały Chrobrego","Gołębie przejmują taras","Mewy twierdzą, że mają pierwszeństwo. Gołębie złożyły protest i zażądały okruszków w ramach odszkodowania."],
+ ["Pogodno","Rekord w zamiataniu chodnika","Pan Zamiatacz ukończył trzy ulice, po czym wiatr zwrócił mu całą pracę. Będzie rewanż."],
+ ["Niebuszewo","Pies dyrektorem podwórka","Po jednogłośnym szczeknięciu przyznano mu stanowisko. Pierwszą decyzją było wydłużenie przerwy na drapanie."],
+ ["Dąbie","Żeglarze wypatrują skarbu","Znaleziono kapsel, trzy patyki i mapę do sklepu. Wyprawę uznano za udaną."],
+ ["Centrum","Tramwaj na urlopie","W naszej fikcyjnej redakcji tramwaj poprosił o dzień wolny. Powód: przemęczenie ciągłym jeżdżeniem po szynach."],
+ ["Warszewo","Odkryto tajemnicze wzgórze","Okazało się, że to sterta liści. Trwa spór, czy zdobywcy należy się odznaka."],
+ ["Skolwin","Konkurs na najgłośniejsze dzień dobry","Zwycięzca obudził trzy koty i zegar. Zegar nie kryje oburzenia."],
+ ["Żelechowa","Ławka miesiąca","Głosowanie zakończyło się remisem. Obie ławki przyjęły wynik na siedząco."],
+ ["Stare Miasto","Kapsel z epoki","Miejscowy archeolog oznajmił, że pochodzi z wczoraj. Odkrycie wzbudziło ogromne emocje w kiosku."],
+ ["Słoneczne","Słońce na wezwanie","Osiedlowy komitet zamówił pogodę. Chmury odpowiedziały, że rozpatrzą wniosek po weekendzie."],
+ ["Pomorzany","Kartonowy wieżowiec","Architekt-amator postawił trzy piętra z kartonów. Czwartym piętrem zainteresował się wiatr."],
+ ["Golęcino-Gocław","Mewa odmawia oddania kluczy","Mewy odprawiły naradę na dachu. Ustalono, że błyszczące rzeczy są ważniejsze od protokołu."],
+ ["Jasne Błonia","Kasztan poszukiwany","W sprawie zaginionego kasztana przesłuchano dwa drzewa i jedną wiewiórkę. Wiewiórka milczy."],
+ ["Krzekowo","Wielka debata o płocie","Sąsiedzi przez godzinę ustalali kolor. Płot w tym czasie zdążył zostać kwietnikiem."],
+ ["Bukowe-Klęskowo","Wiewiórki otwierają bank","Oprocentowanie wypłacają w orzechach. Jedynym wymogiem jest posiadanie ogona."],
+ ["Stołczyn","Kiosk wprowadza innowacje","Właściciel przesunął ladę o pół metra. Według klientów kolejka wygląda teraz bardzo nowocześnie."],
+ ["Łasztownia","Dźwigozaury na naradzie","Trzy dźwigi stanęły obok siebie. Plotkarze widzą spisek, redakcja widzi trzy dźwigi."],
+ ["Jezioro Dąbie","Zawody w patrzeniu na wodę","Sędziowie ogłosili remis. Żaden zawodnik nie odważył się pierwszy mrugnąć."],
+ ["Śródmieście","Puszkowy horoskop","Kto dziś spotka pustą puszkę, ten powinien ją zebrać. Nad resztą horoskopu redakcja nadal pracuje."]
+];
+function newsAt(now=Date.now()){const step=10*60*1000,tick=Math.floor(now/step);
+  return {tick,fiction:true,nextAt:(tick+1)*step,serverNow:now,items:[0,1,2].map(i=>{const [place,title,body]=NEWS[((tick-i)%NEWS.length+NEWS.length)%NEWS.length];return {place,title,body,publishedAt:(tick-i)*step}})};
+}
+app.get("/api/news",(_req,res)=>res.json(newsAt()));
+let mapInFlight=null,mapRetryAfter=0,mapMemory=null;
+async function fetchBoundaries(){
+  for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+    try{
+      const response=await fetch(endpoint+"?data="+encodeURIComponent(boundaryQuery),{signal:AbortSignal.timeout(14000),headers:{"User-Agent":"MenelGameReborn/0.7 (Szczecin district map)"}});
+      if(!response.ok)throw Error("HTTP "+response.status);
+      const data=parseBoundaries(await response.json());
+      await pool.query("INSERT INTO city_map_cache(id,data,fetched_at) VALUES(1,$1,NOW()) ON CONFLICT(id) DO UPDATE SET data=EXCLUDED.data,fetched_at=NOW()",[JSON.stringify(data)]);
+      return {data,fetchedAt:Date.now()};
+    }catch(e){console.warn("Mapa OSM:",e.message)}
+  }throw Error("Brak odpowiedzi z usług granic.");
+}
+app.get("/api/map-boundaries",async(_req,res)=>{
+  try{
+    if(!mapMemory){const r=await pool.query("SELECT data,fetched_at FROM city_map_cache WHERE id=1");if(r.rows[0])mapMemory={data:r.rows[0].data,fetchedAt:new Date(r.rows[0].fetched_at).getTime()}}
+    if(mapMemory&&Date.now()-mapMemory.fetchedAt<86400000)return res.json({...mapMemory.data,fetchedAt:mapMemory.fetchedAt});
+    if(!mapInFlight&&Date.now()>mapRetryAfter){mapInFlight=fetchBoundaries().then(result=>{mapMemory=result;return result}).catch(e=>{mapRetryAfter=Date.now()+60000;return null}).finally(()=>{mapInFlight=null})}
+    if(mapMemory)return res.json({...mapMemory.data,fetchedAt:mapMemory.fetchedAt,stale:true});
+    const result=mapInFlight?await mapInFlight:null;
+    if(result)return res.json({...result.data,fetchedAt:result.fetchedAt});
+    return res.status(503).json({error:"Usługa granic jest chwilowo niedostępna."});
+  }catch(e){console.warn("Cache mapy:",e.message);return res.status(503).json({error:"Nie udało się wczytać granic."})}
+});
 app.get("/api/market", (_req,res) => res.json(marketQuote()));
 app.post("/api/districts/travel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const d=districtById(req.body?.district);checkDistrict(d,p);
@@ -325,8 +378,7 @@ app.get("/api/leaderboard", async (_req,res) => {
 });
 app.get("/api/shop", (_req,res)=>res.json({items:[
   {key:"coat",name:"Ciepły płaszcz",price:60,description:"Trochę godności na zimę."},
-  {key:"carton",name:"Karton deluxe",price:90,description:"Lepszy kąt do spania."},
-  {key:"guitar",name:"Gitara z lombardu",price:140,description:"Może wpadnie więcej grosza."}
+  {key:"carton",name:"Karton deluxe",price:90,description:"Lepszy kąt do spania."}
 ]}));
 app.get("/api/inventory",auth,async(req,res)=>{
   const r=await pool.query("SELECT item_key AS key,item_name AS name,quantity FROM inventory WHERE player_id=$1 ORDER BY id",[req.session.playerId]);
@@ -334,9 +386,9 @@ app.get("/api/inventory",auth,async(req,res)=>{
 });
 app.post("/api/action/:type",auth,async(req,res)=>{
   if(req.params.type==="cans")return res.status(400).json({error:"Wybierz dzielnicę i czas zbierania na mapie."});
+  if(req.params.type==="music")return res.status(410).json({error:"Granie na ulicy zostało wyłączone."});
   const actions={
-    beg:{cash:8,cans:0,xp:5,energy:5,hunger:0,msg:"Ktoś wrzucił Ci parę złotych."},
-    music:{cash:18,cans:0,xp:12,energy:14,hunger:0,msg:"Zagrałeś na ulicy. Kilka osób przystanęło."}
+    beg:{cash:8,cans:0,xp:5,energy:5,hunger:0,msg:"Ktoś wrzucił Ci parę złotych."}
   };
   const a=Object.hasOwn(actions,req.params.type)?actions[req.params.type]:null; if(!a) return res.status(404).json({error:"Nieznana akcja."});
   const client=await pool.connect();
@@ -344,10 +396,12 @@ app.post("/api/action/:type",auth,async(req,res)=>{
     await client.query("BEGIN");
     const q=await client.query("SELECT * FROM players WHERE id=$1 FOR UPDATE",[req.session.playerId]);
     const p=q.rows[0];
+    const actionDistrict=districtById(req.body?.district || p.district);
+    if(!actionDistrict||publicPlayer(p).level<actionDistrict.minLevel){await client.query("ROLLBACK");return res.status(400).json({error:"Ta dzielnica jest dla Ciebie niedostępna."});}
     if(await getJob(client,p.id)){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw zakończ zbieranie puszek."});}
     if(p.last_action_at && Date.now()-new Date(p.last_action_at).getTime()<8000) { await client.query("ROLLBACK"); return res.status(429).json({error:"Złap oddech. Spróbuj za kilka sekund."}); }
     if(p.energy<a.energy) { await client.query("ROLLBACK"); return res.status(400).json({error:"Brakuje energii. Odpocznij chwilę."}); }
-    await client.query("UPDATE players SET cash=cash+$1,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW() WHERE id=$5",[a.cash,a.cans,a.xp,a.energy,p.id]);
+    await client.query("UPDATE players SET cash=cash+$1,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6 WHERE id=$5",[a.cash,a.cans,a.xp,a.energy,p.id,actionDistrict.id]);
     await client.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,$2,$3)",[p.id,req.params.type,a.cash||a.cans]);
     await client.query("COMMIT");
     const updated=await pool.query("SELECT * FROM players WHERE id=$1",[p.id]);
@@ -355,7 +409,7 @@ app.post("/api/action/:type",auth,async(req,res)=>{
   } catch(e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
 });
 app.post("/api/shop/buy",auth,async(req,res)=>{
-  const items={coat:{name:"Ciepły płaszcz",price:60},carton:{name:"Karton deluxe",price:90},guitar:{name:"Gitara z lombardu",price:140}};
+  const items={coat:{name:"Ciepły płaszcz",price:60},carton:{name:"Karton deluxe",price:90}};
   const item=items[req.body.key]; if(!item) return res.status(400).json({error:"Nie ma takiego przedmiotu."});
   const c=await pool.connect();
   try {

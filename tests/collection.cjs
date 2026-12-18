@@ -16,10 +16,11 @@ class Pool{
  if(sql.startsWith('DELETE FROM collection_jobs')){job=null;return result()}
  return result();
  }}
-const mocks={'node:crypto':require('node:crypto'),express,'express-session':()=>()=>{},'connect-pg-simple':()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},'express-rate-limit':{rateLimit:()=>()=>{}}};
+const mocks={'./public/map-data':require('../public/map-data'),'node:crypto':require('node:crypto'),express,'express-session':()=>()=>{},'connect-pg-simple':()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},'express-rate-limit':{rateLimit:()=>()=>{}}};
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'..','server.js'),'utf8'),{require:k=>mocks[k],process:{env:{DATABASE_URL:'test',SESSION_SECRET:'x'.repeat(32)},exit:()=>{throw Error('exit')}},console});
 async function call(method,path,body={},session={playerId:1}){let status=200,data;const res={status(s){status=s;return this},json(d){data=d}};const f=routes[method+' '+path];let idx=0,pending=[];const next=()=>{const p=f[idx++]({body,session},res,next);pending.push(p);return p};next();await Promise.all(pending);return {status,data}}
 (async()=>{
+ const news=await call('GET','/api/news');assert.equal(news.data.fiction,true);assert.equal(news.data.items.length,3);assert.equal(news.data.nextAt-news.data.tick*600000,600000);assert.equal(new Set(news.data.items.map(x=>x.title)).size,3);
  const list=await call('GET','/api/districts');assert.equal(list.data.city,'Szczecin');assert.equal(list.data.districts.length,14);assert.equal(list.data.start,'stolczyn');
  assert.equal((await call('GET','/api/me')).data.player.district.name,'Stołczyn');
  assert.equal((await call('POST','/api/collection/start',{district:'warszewo',minutes:1})).status,400);
