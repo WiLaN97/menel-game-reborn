@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: menel-game-reborn
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: menel-game-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+
+databases:
+  - name: menel-game-db
+    databaseName: menel_game_db
+    plan: free
+    region: frankfurt
