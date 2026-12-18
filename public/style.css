@@ -5,3 +5,6 @@
 .city-scene{background:#7d9a5c url('/images/podworko.svg') center 54%/cover no-repeat!important}
 .city-scene:before,.city-scene:after,.scene-skyline,.street-character{display:none!important}
 .scene-label,.scene-caption{background:rgba(38,35,27,.88);border:1px solid #d6bd82;text-shadow:1px 1px #111}
+
+/* Hand-drawn shop and inventory items */
+.shop-item{justify-content:flex-start;min-height:84px}.shop-icon{width:64px;height:64px;object-fit:contain;flex:0 0 64px;image-rendering:auto;filter:drop-shadow(2px 3px 1px #5b4933)}.shop-copy{flex:1;min-width:0}.inventory{display:flex;flex-wrap:wrap;gap:12px}.inventory-item{display:inline-flex;align-items:center;gap:7px;background:#d6bd83;border:1px solid #82704e;padding:5px 9px;color:#403625}.inventory-icon{width:36px;height:36px;object-fit:contain}
