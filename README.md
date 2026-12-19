@@ -28,3 +28,8 @@ Ustaw zmienne `DATABASE_URL` i `SESSION_SECRET`. Dla prywatnego adresu PostgreSQ
 - Akcje muzyczne, fikcyjna akcja ryzyka, koncentracja w trakcie nauki i historia ostatniego znaleziska.
 - Bilans z zapisanych zdarzeń, statystyki datków, ranking, lista znajomych i blokady nowych wiadomości oraz zaproszeń.
 - Imiona zwierząt i niebojowe zawody sprawnościowe. Migracja rozszerza istniejące tabele bez kasowania kont.
+
+## Aktualizacja 0.26
+- 12 autorskich fikcyjnych akcji ryzyka: 10–360 minut, stopnie trudności, koszt MP, maksymalna nagroda i strata. Wynik zapisuje się przy starcie i jest odbierany po czasie; zajęcie trwa offline oraz wyklucza równoczesną fuchę lub zbieranie.
+- Osobny Inwentarz z posiadanymi zapasami, liczbą puszek, ostatnim znaleziskiem i historią 50 ostatnich tras. Szczegóły przedmiotów są zapisywane od 0.26, starsze trasy pokazują jedynie liczbę puszek.
+- Kompaktowy, tekstowy pasek nawigacji retro.

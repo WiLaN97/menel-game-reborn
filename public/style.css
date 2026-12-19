@@ -912,3 +912,46 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 #game .faq-list dt{font-weight:bold;margin:10px 0 5px;color:#eedab0}
 #game .faq-list dd{margin:0 0 8px;color:#cfccbb}
 @media(max-width:600px){#game .page .skill-card.skill-row{grid-template-columns:80px minmax(0,1fr);gap:8px;padding:9px}#game .skill-row-control{grid-column:2;flex-direction:row;align-items:center;justify-content:space-between}#game .skill-row-control button{width:auto}#game .skill-row details{grid-column:1/-1}#game .street-action-row{grid-template-columns:75px minmax(0,1fr);gap:9px;padding:10px}#game .street-action-row>button,#game .street-action-row>div:last-child{grid-column:2}#game .street-action-row .skill-art,#game .street-action-row .action-art{width:75px;height:75px}}
+
+/* 0.26: compact textual street tabs, separate backpack, illustrated activity journal */
+#game .masthead{grid-template-columns:1fr;grid-template-areas:"brand" "nav" "hud"}
+#game .brand.edition-brand{display:flex;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:12px;min-height:42px;padding:8px 13px;border:0;border-bottom:1px solid #6b604b;background:linear-gradient(105deg,#d9ceb2,#9b8b6d)}
+#game .edition-wordmark{font-size:24px}
+#game .mainnav{display:flex;flex-wrap:wrap;gap:2px;align-items:stretch;padding:3px 4px;background:#544a39;border-top:1px solid #b1aa94;border-bottom:1px solid #9a8b6b}
+#game .mainnav .navlink{flex:1 1 auto;min-height:31px;height:auto;width:auto;padding:6px 9px;white-space:nowrap;display:flex;flex-direction:row;align-items:center;justify-content:center;line-height:1.2;font-size:12px;font-weight:600;letter-spacing:0;border:1px solid #8e8165;border-radius:2px 2px 0 0;background:linear-gradient(#d2c4a4,#a59170);color:#322a20;text-shadow:0 1px #e1d3b8;box-shadow:inset 0 1px #fff3}
+#game .mainnav .navlink.active{color:#f9eed1;background:linear-gradient(#66553f,#3c352b);text-shadow:0 1px #000;box-shadow:inset 0 -2px #caa66d}
+#game .mainnav .navlink:hover:not(.active){background:linear-gradient(#e1d3b2,#c4ad83)}
+#game .action-summary{margin:0 0 12px;color:#d7cdb5;font-size:12px;padding:7px 8px;background:#292d28;border:1px solid #606257}
+#game .street-archive-heading{border-bottom:1px solid #78715e;margin:20px 0 8px;padding:8px 9px;background:linear-gradient(#45483f,#32362e);font-size:15px;color:#e5d7b8}
+#game .action-notice{font-size:12px;color:#d2c9b5}
+#game .risk-list{display:grid;grid-template-columns:1fr;gap:10px}
+#game .risk-row{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px 18px;background:#33372f;border:1px solid #616357;padding:12px 16px}
+#game .risk-row h3{grid-column:1/-1;margin:0;padding:5px 0;border-bottom:1px solid #575a4e;font-size:15px;color:#e7d8b8}
+#game .risk-thumb{display:block;width:100px;height:100px;border:5px solid #a48e6b;border-bottom-width:12px;box-shadow:1px 3px 5px #171915;background-image:url('/images/street-skills-v1.webp');background-size:200% 200%}
+.risk-thumb-0{background-position:0 0}.risk-thumb-1{background-position:100% 0}.risk-thumb-2{background-position:0 100%}.risk-thumb-3{background-position:100% 100%}
+#game .risk-thumb-4,#game .risk-thumb-5{background-image:url('/images/skill-art-v1.webp');background-size:200% 100%}.risk-thumb-4{background-position:0 0}.risk-thumb-5{background-position:100% 0}
+#game .risk-copy p{font-size:13px;margin:0 0 7px;color:#d9d4c6}
+#game .risk-copy dl{display:grid;gap:4px;margin:8px 0 10px;font-size:12px}
+#game .risk-copy dl>div{display:flex;flex-wrap:wrap;gap:6px}
+#game .risk-copy dt{color:#c3bca9}
+#game .risk-copy dd{margin:0;font-weight:700;color:#e4d7ba}
+#game .risk-copy button{min-width:105px;padding:6px 15px}
+#game .risk-active{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#514b38;border:1px solid #ad976a;padding:10px;margin-bottom:10px}
+#game .risk-active strong{flex:1 1 200px;color:#f0d7a4}
+#game .inventory-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+#game .inventory-summary>div{display:grid;gap:4px;padding:12px;background:#34372f;border:1px solid #6f6e5f}
+#game .inventory-summary span{font-size:12px;color:#c4bcaa}
+#game .inventory-summary strong{font-size:20px;color:#eadac0}
+#game .inventory-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#game .inventory-item{display:flex;align-items:center;gap:10px;padding:10px;background:#35382f;border:1px solid #6c6d60}
+#game .inventory-item>div{flex:1;min-width:0}
+#game .inventory-item h3{font-size:14px;margin:0 0 4px;color:#e6d9bb}
+#game .inventory-item p{font-size:11px;color:#c3bdae;margin:3px 0}
+#game .inventory-item .supply-icon{font-size:26px;min-width:42px;text-align:center;padding:5px}
+#game .inventory-history{border:1px solid #66685c;background:#30332d}
+#game .inventory-history>p{padding:10px;margin:0}
+#game .inventory-history>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #575a4e}
+#game .inventory-history>div:last-child{border-bottom:0}
+#game .inventory-history small{display:block;color:#b9b4a3;font-size:11px;line-height:1.4;margin-top:3px}
+#game .inventory-history b{white-space:nowrap}
+@media(max-width:600px){#game .mainnav .navlink{flex:1 1 21%;font-size:11px;padding:6px 4px;min-height:30px}#game .risk-row{grid-template-columns:82px 1fr;padding:9px;gap:8px}#game .risk-thumb{width:78px;height:86px}#game .inventory-items{grid-template-columns:1fr}#game .inventory-summary strong{font-size:15px}}

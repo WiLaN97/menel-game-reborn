@@ -672,7 +672,25 @@ const WORK=[
  {id:"yard",name:"Sortownia złomu",minutes:480,mp:32,minXP:15000,cents:34000,xp:350},
  {id:"warehouse",name:"Nocna zmiana w magazynie",minutes:720,mp:48,minXP:35000,cents:65000,xp:550}
 ];
-const workOf=p=>p.work_key?{id:p.work_key,name:WORK.find(x=>x.id===p.work_key)?.name||"Fucha",endsAt:p.work_ends_at}:null;
+// Original fictional action scenarios; outcomes are abstract game rolls.
+const RISK_ACTIONS=[
+ ["lost-fant","Zaginiony fant","Drobna sprawa w osiedlowej kronice.",10,3,1,5,120,75,25],
+ ["mysterious-parcel","Tajemnicza paczka","Nie wiadomo, co przyniesie ten interes.",15,4,1,8,180,80,40],
+ ["market-deal","Podejrzany interes na targu","W miejskiej opowieści okazja może okazać się pułapką.",20,5,2,12,300,85,60],
+ ["street-scam","Uliczny przekręt","Fikcyjna próba szczęścia z ryzykiem utraty gotówki.",30,6,3,17,550,80,100],
+ ["missing-wallet","Sprawa zaginionego portfela","Kolejna zagadka z kart kroniki miasta.",45,7,4,24,850,85,160],
+ ["counterfeit-story","Historia fałszywego banknotu","Abstrakcyjne zdarzenie fabularne z losowym wynikiem.",60,8,5,35,1350,80,250],
+ ["night-deal","Nocny układ","Tajemnicza sprawa wymagająca doświadczenia.",75,9,7,50,2200,85,400],
+ ["harbour-secret","Portowa tajemnica","Rozdział szczecińskiej kroniki pod znakiem ryzyka.",90,10,9,70,3500,85,600],
+ ["black-market","Czarny rynek","Fikcyjny incydent z większą stawką.",120,12,12,105,6000,80,1000],
+ ["warehouse-story","Sprawa starego magazynu","Niepewne zakończenie osiedlowej legendy.",180,14,16,155,10000,85,1600],
+ ["city-conspiracy","Miejska intryga","Długa, ryzykowna historia dla doświadczonych postaci.",240,16,20,225,18000,85,2500],
+ ["urban-legend","Legenda nad Odrą","Najtrudniejsza sprawa w miejskiej kronice.",360,20,25,350,32000,90,4500]
+].map(([id,name,description,minutes,mp,minLevel,xp,maxCents,maxChance,maxLoss])=>({id,name,description,minutes,mp,minLevel,xp,maxCents,maxChance,maxLoss}));
+const riskForKey=key=>RISK_ACTIONS.find(a=>"risk:"+a.id===key);
+function riskChance(a,p){const skills=skillLevels(p);return Math.min(a.maxChance,Math.max(15,55-a.minLevel+skills.dexterity+skills.pickpocket*2+Math.floor(cleanliness(p)/20)));}
+const publicRiskActions=p=>RISK_ACTIONS.map(a=>({...a,chance:riskChance(a,p)}));
+const workOf=p=>p.work_key?{id:p.work_key,name:riskForKey(p.work_key)?.name||WORK.find(x=>x.id===p.work_key)?.name||"Fucha",kind:riskForKey(p.work_key)?"risk":"work",endsAt:p.work_ends_at}:null;
 const tripOf=p=>p.pet_trip_key?{id:p.pet_trip_key,name:petById(p.pet_trip_key)?.name||"Zwierzak",endsAt:p.pet_trip_ends_at}:null;
 const petRank=(p,id=p.pet_key)=>Math.min(20,Math.floor(Math.sqrt(Math.max(0,Number(p.pet_walks?.[id])||0)))+1);
 const petRankBonus=p=>p.pet_key?Math.max(0,petRank(p)-1):0;
@@ -803,6 +821,7 @@ async function init() {
       id BIGSERIAL PRIMARY KEY, player_id BIGINT REFERENCES players(id) ON DELETE SET NULL,
       event_type TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE game_events ADD COLUMN IF NOT EXISTS details JSONB NOT NULL DEFAULT '{}'::jsonb;
     CREATE INDEX IF NOT EXISTS game_events_player_type_idx ON game_events(player_id,event_type);
     CREATE INDEX IF NOT EXISTS game_events_player_date_idx ON game_events(player_id,created_at);
     ALTER TABLE players ADD COLUMN IF NOT EXISTS travel_destination TEXT;
@@ -853,7 +872,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:showerPrice(p),supplies:p.supplies||{},supplyCatalog:SUPPLIES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:showerPrice(p),supplies:p.supplies||{},supplyCatalog:SUPPLIES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -1099,7 +1118,7 @@ app.post("/api/collection/claim",auth,async(req,res)=>withPlayer(req,res,async(c
   const list=SUPPLIES.filter(x=>found[x.id]).map(x=>x.name+" ×"+found[x.id]).join(", ");
   const q=await c.query("UPDATE players SET cans=cans+$1,xp=xp+$2,supplies=$4,last_find=COALESCE(NULLIF($5,''),last_find) WHERE id=$3 RETURNING *",[job.reward_cans,job.reward_xp,p.id,JSON.stringify(supplies),list]);
   await c.query("DELETE FROM collection_jobs WHERE player_id=$1",[p.id]);
-  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'collection',$2)",[p.id,job.reward_cans]);
+  await c.query("INSERT INTO game_events(player_id,event_type,amount,details) VALUES($1,'collection',$2,$3)",[p.id,job.reward_cans,JSON.stringify({supplies:found,district:job.district})]);
   return {job:null,reward:{cans:job.reward_cans,xp:job.reward_xp,supplies:found},player:publicPlayer(q.rows[0]),message:"Zebrano "+job.reward_cans+" puszek i "+job.reward_xp+" XP!"+(list?" Znaleziono również: "+list+".":"")};
 }));
 app.post("/api/collection/cancel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
@@ -1144,7 +1163,10 @@ app.get("/api/leaderboard", async (_req,res) => {
   res.json({players:r.rows.map(p=>({username:p.username,cash:p.cash+(p.cash_grosze||0)/100,xp:p.xp,level:Math.floor(p.xp/100)+1}))});
 });
 app.get("/api/shop", (_req,res)=>res.json({items:SUPPLIES}));
-app.get("/api/inventory",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({items:SUPPLIES.map(x=>({...x,quantity:p.supplies?.[x.id]||0})).filter(x=>x.quantity>0)})));
+app.get("/api/inventory",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const q=await c.query("SELECT amount,details,created_at FROM game_events WHERE player_id=$1 AND event_type='collection' ORDER BY created_at DESC,id DESC LIMIT 50",[p.id]);
+ return {items:SUPPLIES.map(x=>({...x,quantity:p.supplies?.[x.id]||0})).filter(x=>x.quantity>0),cans:p.cans,lastFind:p.last_find||null,history:q.rows.map(r=>({cans:r.amount,date:r.created_at,district:districtById(r.details?.district)?.name||null,items:r.details?.supplies==null?null:SUPPLIES.filter(x=>r.details.supplies[x.id]>0).map(x=>({name:x.name,quantity:r.details.supplies[x.id]}))}))};
+}));
 app.post("/api/shop/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  requireStationary(p);
  if(p.work_key||await getJob(c,p.id))throw new GameError("Najpierw zakończ aktualne zajęcie.");
@@ -1222,15 +1244,20 @@ app.post("/api/profile/relations",auth,async(req,res)=>withPlayer(req,res,async(
  return {message:"Lista kontaktów została zapisana."};
 }));
 async function isBlocked(c,a,b){const r=await c.query("SELECT 1 FROM player_relations WHERE kind='blocked' AND ((player_id=$1 AND target_id=$2) OR (player_id=$2 AND target_id=$1))",[a,b]);return r.rowCount>0;}
+app.get("/api/actions/history",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const q=await c.query("SELECT event_type,amount,details,created_at FROM game_events WHERE player_id=$1 AND event_type IN ('risk_gain_cents','risk_loss_cents') ORDER BY created_at DESC,id DESC LIMIT 30",[p.id]);
+ return {history:q.rows.map(r=>({name:RISK_ACTIONS.find(a=>a.id===r.details?.action)?.name||"Ryzykowna akcja",success:r.event_type==="risk_gain_cents",amount:r.amount,date:r.created_at}))};
+}));
 app.post("/api/actions/risk",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  requireStationary(p);if(p.work_key||await getJob(c,p.id))throw new GameError("Zakończ bieżące zajęcie.");
- if(p.last_risk_at&&Date.now()-new Date(p.last_risk_at).getTime()<1800000)throw new GameError("Kolejna akcja za 30 minut od poprzedniej.");
- if(p.energy<8)throw new GameError("Potrzebujesz 8 MP.");
- const chance=Math.min(80,35+skillLevels(p).pickpocket*2),success=randomInt(0,100)<chance;
- const delta=success?randomInt(100,300):-Math.min(wallet(p),randomInt(20,100)),cash=wallet(p)+delta;
- const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,energy=energy-8,xp=xp+$3,last_risk_at=NOW() WHERE id=$4 RETURNING *",[Math.floor(cash/100),cash%100,success?5:1,p.id]);
- await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,$2,$3)",[p.id,success?"risk_gain_cents":"risk_loss_cents",Math.abs(delta)]);
- return {player:publicPlayer(q.rows[0]),message:(success?"Udana akcja: +":"Nieudana akcja: −")+(Math.abs(delta)/100).toFixed(2)+" zł."};
+ const a=RISK_ACTIONS.find(x=>x.id===req.body?.id);
+ if(!a)throw new GameError("Wybierz akcję z listy.");
+ if(Math.floor(p.xp/100)+1<a.minLevel)throw new GameError("Wymagany poziom "+a.minLevel+".");
+ if(p.energy<a.mp)throw new GameError("Potrzebujesz "+a.mp+" MP.");
+ const success=randomInt(100)<riskChance(a,p),reward=success?randomInt(Math.ceil(a.maxCents*.5),a.maxCents+1):-randomInt(Math.ceil(a.maxLoss*.5),a.maxLoss+1);
+ const end=new Date(Date.now()+a.minutes*60000);
+ const q=await c.query("UPDATE players SET work_key=$1,work_ends_at=$2,work_reward=$3,energy=energy-$4,last_risk_at=NOW() WHERE id=$5 RETURNING *",["risk:"+a.id,end,reward,a.mp,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto: "+a.name+". Wynik poznasz po upływie czasu."};
 }));
 app.post("/api/pets/name",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  if(!petOf(p))throw new GameError("Najpierw wybierz zwierzaka.");
@@ -1353,7 +1380,7 @@ app.post("/api/events/search",auth,async(req,res)=>withPlayer(req,res,async(c,p)
  requireStationary(p);
  if(p.last_street_event&&Date.now()-new Date(p.last_street_event).getTime()<3600000)throw new GameError("Nowe wydarzenie za godzinę od poprzedniego.");
  if(p.energy<4)throw new GameError("Potrzebujesz 4 MP.");
- if(await getJob(c,p.id))throw new GameError("Najpierw zakończ zbieranie.");
+ if(p.work_key||await getJob(c,p.id))throw new GameError("Najpierw zakończ aktualne zajęcie.");
  const e=streetOutcomes[randomInt(0,streetOutcomes.length)],cash=wallet(p)+e.cents;
  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,cans=cans+$3,xp=xp+$4,energy=energy-4,last_street_event=NOW() WHERE id=$5 RETURNING *",[Math.floor(cash/100),cash%100,e.cans,e.xp,p.id]);
  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'street_event',1)",[p.id]);
@@ -1379,6 +1406,14 @@ app.post("/api/work/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto: "+w.name+"."};
 }));
 app.post("/api/work/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const a=riskForKey(p.work_key);
+ if(a){
+  if(!p.work_ends_at||Date.now()<new Date(p.work_ends_at).getTime())throw new GameError("Akcja jeszcze trwa.");
+  const win=p.work_reward>0,delta=win?p.work_reward:-Math.min(wallet(p),Math.abs(p.work_reward||0)),cash=wallet(p)+delta,xp=win?a.xp:Math.max(1,Math.floor(a.xp/5));
+  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,xp=xp+$3,work_key=NULL,work_ends_at=NULL,work_reward=NULL WHERE id=$4 RETURNING *",[Math.floor(cash/100),cash%100,xp,p.id]);
+  await c.query("INSERT INTO game_events(player_id,event_type,amount,details) VALUES($1,$2,$3,$4)",[p.id,win?"risk_gain_cents":"risk_loss_cents",Math.abs(delta),JSON.stringify({action:a.id})]);
+  return {player:publicPlayer(q.rows[0]),message:(win?"Udana akcja: +":"Nieudana akcja: −")+(Math.abs(delta)/100).toFixed(2)+" zł, +"+xp+" XP."};
+ }
  const w=WORK.find(x=>x.id===p.work_key);
  if(!w||!p.work_ends_at||Date.now()<new Date(p.work_ends_at).getTime())throw new GameError("Nie ma ukończonej fuchy.");
  const prize=p.work_reward||w.cents,cash=wallet(p)+prize;
