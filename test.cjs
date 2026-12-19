@@ -1,5 +1,6 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict');
 const routes={}, queries=[];
+let chatRows=[];
 let taskMetrics={day:"2026-12-19",week:"2026-12-14",daily:{collection:500,work:1},weekly:{collection:6000,work:1}},taskClaims=new Set();
 let row={id:1,username:'test',cash:42,cans:3,xp:4,energy:100,hunger:100,home:'Stołczyn',district:'stolczyn',cash_grosze:0,pet_key:null,owned_pets:[]},job=null,opponent=null,inventory=new Map(),gang=null,achMetrics={collected:0,donations:0,events:0};
 const result=(...rows)=>({rows,rowCount:rows.length});
@@ -8,6 +9,11 @@ const express=()=>app;express.json=express.static=()=>()=>{};
 class Pool{
  async connect(){return {query:this.query.bind(this),release(){}}}
  async query(sql,args=[]){queries.push(sql);
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,travel_destination=')){row={...row,cash:args[0],cash_grosze:args[1],travel_destination:args[2],travel_mode:args[3],travel_started_at:args[4],travel_ends_at:args[5],travel_caught:args[6],travel_note:null};return result(row)}
+ if(sql.startsWith('UPDATE players SET district=$1,cash=$2,cash_grosze=$3')){row={...row,district:args[0],cash:args[1],cash_grosze:args[2],energy:Math.max(0,row.energy-args[3]),travel_destination:null,travel_mode:null,travel_started_at:null,travel_ends_at:null,travel_caught:false,travel_note:args[4]};return result(row)}
+ if(sql.startsWith('INSERT INTO street_chat')){chatRows.unshift({id:String(chatRows.length+1),username:row.username,body:args[1],created_at:new Date()});return result()}
+ if(sql.startsWith('UPDATE players SET last_chat_at')){row.last_chat_at=new Date();return result()}
+ if(sql.startsWith('SELECT ch.id::text'))return result(...chatRows);
  if(sql.startsWith('WITH periods AS'))return result(taskMetrics);
  if(sql.startsWith('SELECT cycle,task_id'))return result(...[...taskClaims].map(x=>{const [cycle,task_id]=x.split("/");return {cycle,task_id}}));
  if(sql.startsWith('INSERT INTO task_claims')){const key=args[1]+"/"+args[2];if(taskClaims.has(key))return result();taskClaims.add(key);return result({task_id:args[2]})}
@@ -92,7 +98,17 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  assert.equal((await call('GET','/api/market')).data.priceCents,quote.priceCents);
  assert.equal((await call('POST','/api/cans/sell',{quantity:18,district:"stolczyn",tick:quote.tick-1})).status,409);
  t=await call('POST','/api/cans/sell',{quantity:18,district:"stolczyn",tick:quote.tick});assert.equal(t.data.player.cashCents,4200+18*quote.priceCents);assert.equal(t.data.player.cans,0);
- row.xp=4500;row.energy=100;
+ row.xp=0;row.energy=100;
+ assert(list.data.districts.every(d=>d.minLevel===1&&Object.keys(d.routes).length===13));
+ assert.equal((await call('POST','/api/districts/travel',{district:'warszewo'})).status,400);
+ assert.equal((await call('POST','/api/districts/travel',{district:'warszewo',mode:'fake'})).status,400);
+ let travel=await call('POST','/api/districts/travel',{district:'warszewo',mode:'free'});assert.equal(travel.status,200);assert.equal(travel.data.player.journey.destination.id,'warszewo');assert.equal(travel.data.player.district.id,'stolczyn');assert(!('caught' in travel.data.player.journey));
+ assert.equal((await call('POST','/api/districts/travel',{district:'dabie',mode:'ticket'})).status,400);
+ assert.equal((await call('POST','/api/collection/start',{district:'stolczyn',minutes:1})).status,400);
+ assert.equal((await call('POST','/api/action/:type',{district:'warszewo'})).status,400);
+ row.travel_ends_at=new Date(Date.now()-1000);
+ t=await call('GET','/api/me');assert.equal(t.data.player.district.id,'warszewo');assert.equal(t.data.player.journey,null);
+ row.xp=4500;
  t=await call('POST','/api/collection/start',{district:'warszewo',minutes:720});assert(!('cans' in t.data.job));assert.equal(job.reward_cans,4320);assert.equal(t.data.player.district.id,'warszewo');
  t=await call('POST','/api/collection/cancel');assert.equal(t.data.job,null);assert.equal(t.data.player.cans,0);
  assert(queries[0].includes("CREATE TABLE IF NOT EXISTS collection_jobs"));
@@ -193,20 +209,19 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  console.log('PASS: four sequential homes, XP/cash/contact gates, retained equipment, new skill training, focus time, donation bonus and hygiene');
  // New combat, gear, stash, gang treasury, achievements and street events.
  row={...row,xp:500,cash:500,cash_grosze:0,energy:100,stash_cents:0,skill_attack:0,skill_defense:0,pvp_enabled:false,pvp_wins:0,pvp_losses:0,last_fight_at:null,last_targeted_at:null,last_street_event:null,district:"stolczyn",training_skill:null,training_ends_at:null,claimed_achievements:[]};
- let gear=await call('POST','/api/shop/buy',{key:"plank"});assert.equal(gear.status,200);assert.equal(gear.data.player.cashCents,48800);assert.equal(gear.data.player.gear[0].key,"plank");
- assert.equal((await call('POST','/api/shop/buy',{key:"plank"})).status,400);
- assert.equal((await call('POST','/api/inventory/equip',{key:"bat"})).status,400);
- gear=await call('POST','/api/inventory/equip',{key:"plank",remove:true});assert(!gear.data.player.gear.length);
- await call('POST','/api/inventory/equip',{key:"plank"});
- let st=await call('POST','/api/stash',{action:"deposit",amountCents:10000});assert.equal(st.data.player.stashCents,10000);assert.equal(st.data.player.cashCents,38800);
+ assert.equal((await call('POST','/api/shop/buy',{key:"plank"})).status,410);
+ assert.equal((await call('POST','/api/inventory/equip',{key:"bat"})).status,410);
+ assert.equal((await call('GET','/api/shop')).data.items.length,0);
+ row.equipped_attack="plank";assert.equal((await call('GET','/api/me')).data.player.gear.length,0);
+ let st=await call('POST','/api/stash',{action:"deposit",amountCents:10000});assert.equal(st.data.player.stashCents,10000);assert.equal(st.data.player.cashCents,40000);
  assert.equal((await call('POST','/api/stash',{action:"withdraw",amountCents:10001})).status,400);
- st=await call('POST','/api/stash',{action:"withdraw",amountCents:5000});assert.equal(st.data.player.cashCents,43800);assert.equal(st.data.player.stashCents,5000);
+ st=await call('POST','/api/stash',{action:"withdraw",amountCents:5000});assert.equal(st.data.player.cashCents,45000);assert.equal(st.data.player.stashCents,5000);
  assert.equal((await call('POST','/api/pvp/toggle',{enabled:true})).status,200);
  opponent={...row,id:2,username:"rywal",cash:100,cash_grosze:0,stash_cents:12345,energy:100,pvp_enabled:true,pvp_wins:0,pvp_losses:0,last_fight_at:null,last_targeted_at:null,equipped_attack:null,equipped_defense:null,pet_key:null};
  assert.equal((await call('POST','/api/pvp/fight',{id:1})).status,400);
  let fight=await call('POST','/api/pvp/fight',{id:2});assert.equal(fight.status,200);assert.equal(fight.data.player.energy,90);assert.equal(fight.data.player.pvp.wins+fight.data.player.pvp.losses,1);assert.equal(opponent.stash_cents,12345);assert.equal(row.stash_cents,5000);assert(fight.data.lootCents<=500);
  assert.equal((await call('POST','/api/pvp/fight',{id:2})).status,400);
- const pre=vm.runInContext('combatStats({skill_attack:3,skill_defense:2,equipped_attack:"plank"})',context);assert.equal(pre.attack,14);assert.equal(pre.defense,9);
+ const pre=vm.runInContext('combatStats({skill_attack:3,skill_defense:2,equipped_attack:"plank"})',context);assert.equal(pre.attack,11);assert.equal(pre.defense,9);
  let ev=await call('POST','/api/events/search');assert.equal(ev.status,200);assert.equal(ev.data.player.energy,86);assert.equal((await call('POST','/api/events/search')).status,400);
  achMetrics.collected=100;let badge=await call('POST','/api/achievements/claim',{id:"first-cans"});assert.equal(badge.status,200);assert.equal((await call('POST','/api/achievements/claim',{id:"first-cans"})).status,400);
  assert.equal((await call('POST','/api/achievements/claim',{id:"can-king"})).status,400);
@@ -214,7 +229,7 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  assert.equal((await call('POST','/api/gangs/upgrade')).status,400);
  let donation=await call('POST','/api/gangs/contribute',{amountCents:10000});assert.equal(donation.status,200);assert.equal(gang.treasury_cents,10000);
  assert.equal((await call('POST','/api/gangs/upgrade')).status,200);assert.equal(gang.level,2);assert.equal(gang.treasury_cents,0);
- console.log('PASS: gear ownership/equip, stash transfers, two-player battle + cooldown + protected stash, random street event cooldown, reward claim once, gang treasury and level');
+ console.log('PASS: closed gear shop, preserved legacy inventory fields, disabled gear effects, stash transfers, two-player battle + cooldown + protected stash, random street event cooldown, reward claim once, gang treasury and level');
  console.log('PASS: offline MP, Warsaw 07:00 incl DST, daily once, max 500, comfort, training cost/timing/one at a time, skill effects, hidden remote rates and timed route MP cost');
  console.log('PASS: 10,000 random samples, bounded triangular distribution, short routes variable, district and furnishing bonuses, hidden rewards until collection');
  console.log('PASS: 20 furnishings, four slots, free switch/remove, ownership persistence, actual can and donation bonuses, reward snapshot, fund and XP validation');
@@ -239,5 +254,21 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  taskMetrics.day='2026-12-20';assert.equal((await call('POST','/api/tasks/claim',{id:'daily-cans',cycle:'day:2026-12-19'})).status,400);
  assert.equal((await call('POST','/api/tasks/claim',{id:'daily-cans',cycle:'day:2026-12-20'})).status,200);
  console.log('PASS: 6 spots, 7 timed jobs, persisted hidden reward, disallow simultaneous collecting, pet walk rank, daily/weekly tasks, date rollover and repeated claim prevention');
+ row={...row,cash:40,cash_grosze:0,xp:0,energy:100,district:"stolczyn",work_key:null,travel_destination:null};
+ const travelRoutes=list.data.districts.find(d=>d.id==="stolczyn").routes;assert(travelRoutes.skolwin.minutes<travelRoutes.bukowe.minutes);
+ travel=await call('POST','/api/districts/travel',{district:"bukowe",mode:"ticket"});assert.equal(travel.status,200);assert.equal(travel.data.player.cashCents,4000-travelRoutes.bukowe.fareCents);assert.equal(row.travel_caught,false);
+ row.travel_ends_at=new Date(Date.now()-1000);await call('GET','/api/me');
+ travel=await call('POST','/api/districts/travel',{district:"stolczyn",mode:"free"});assert.equal(travel.status,200);row.travel_caught=true;row.travel_ends_at=new Date(Date.now()-1000);
+ const oldCash=row.cash*100+row.cash_grosze;
+ let arrival=await call('GET','/api/me');assert.equal(arrival.data.player.cashCents,oldCash-1500);assert.equal(arrival.data.player.energy,95);assert.match(arrival.data.player.travelNote,/Kanar/);
+ assert.equal((await call('GET','/api/me')).data.player.cashCents,oldCash-1500);
+ sampleRandom=true;const observed=vm.runInContext('Array.from({length:20000},()=>caughtOnTravel("free")).filter(Boolean).length',context);sampleRandom=false;assert(observed>850&&observed<1150);assert.equal(vm.runInContext('caughtOnTravel("ticket")',context),false);
+ assert.equal((await call('GET','/api/chat',{},{})).status,401);
+ assert.equal((await call('POST','/api/chat',{message:""})).status,400);
+ assert.equal((await call('POST','/api/chat',{message:"a".repeat(301)})).status,400);
+ assert.equal((await call('POST','/api/chat',{message:"  Siema <b>  "})).status,200);
+ assert.equal((await call('GET','/api/chat')).data.messages[0].body,"Siema <b>");
+ assert.equal((await call('POST','/api/chat',{message:"drugi"})).status,429);
+ console.log('PASS: all 14 from XP 0, distance-based tickets, persisted travel, remote action block, 5% control sample, fine applied once, chat authentication/length/rate');
  console.log('PASS: all 14 districts; level/interval/auth validation; persisted job; early/duplicate claim rejected; travel blocked; cash correct; higher district yields 6x; cancellation safe');
 })().catch(e=>{console.error(e);process.exit(1)});
