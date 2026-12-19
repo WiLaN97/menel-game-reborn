@@ -21,3 +21,10 @@ Nowe postacie: 10 zł, 100 MP, 0 puszek, poziom 1 (0 XP), zapasy: 2 bułki, 1 pi
 ## Wdrożenie
 Render: build `npm install`, start `npm start`, health check `/healthz`.
 Ustaw zmienne `DATABASE_URL` i `SESSION_SECRET`. Dla prywatnego adresu PostgreSQL Render użyj połączenia wewnętrznego w tym samym regionie.
+
+## Aktualizacja 0.25
+- Retro panel z panoramą Szczecina i zakładkami Akcje, Kształcenie oraz Przegląd.
+- Jedenaście umiejętności (dziewięć podstawowych oraz dwie zachowane specjalizacje); nowe poziomy zapisywane w PostgreSQL.
+- Akcje muzyczne, fikcyjna akcja ryzyka, koncentracja w trakcie nauki i historia ostatniego znaleziska.
+- Bilans z zapisanych zdarzeń, statystyki datków, ranking, lista znajomych i blokady nowych wiadomości oraz zaproszeń.
+- Imiona zwierząt i niebojowe zawody sprawnościowe. Migracja rozszerza istniejące tabele bez kasowania kont.

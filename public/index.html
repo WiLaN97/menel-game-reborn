@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=29-szczecin"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=31-retro"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -27,8 +27,18 @@
 <main id="game" class="hidden">
 <header class="masthead">
   <div class="brand edition-brand" aria-label="Menel Game Szczecin Edition"><span class="edition-wordmark">MENEL GAME</span><span class="edition-subtitle">SZCZECIN EDITION</span></div>
+<nav class="mainnav" aria-label="Nawigacja gry">
+<button class="navlink active" data-page="city" aria-current="page"><span class="nav-icon nav-icon-city" aria-hidden="true"></span><span class="nav-label">Miasto</span></button>
+<button class="navlink" data-page="melina"><span class="nav-icon nav-icon-melina" aria-hidden="true"></span><span class="nav-label">Melina</span></button>
+<button class="navlink" data-page="pets"><span class="nav-icon nav-icon-pets" aria-hidden="true"></span><span class="nav-label">Zwierzęta</span></button>
+<button class="navlink" data-page="pvp"><span class="nav-icon nav-icon-pvp" aria-hidden="true"></span><span class="nav-label">Walki</span></button>
+<button class="navlink" data-page="gangs"><span class="nav-icon nav-icon-gangs" aria-hidden="true"></span><span class="nav-label">Bandy</span></button>
+<button class="navlink" data-page="profile"><span class="nav-icon nav-icon-profile" aria-hidden="true"></span><span class="nav-label">Przegląd</span></button>
+<button class="navlink" data-page="actions"><span class="nav-icon nav-icon-career" aria-hidden="true"></span><span class="nav-label">Akcje</span></button><button class="navlink" data-page="development"><span class="nav-icon nav-icon-development" aria-hidden="true"></span><span class="nav-label">Kształcenie</span></button>
+<button class="navlink" data-page="career"><span class="nav-icon nav-icon-career" aria-hidden="true"></span><span class="nav-label">Fuchy i cele</span></button>
+<button class="navlink" data-page="settings"><span class="nav-icon nav-icon-settings" aria-hidden="true"></span><span class="nav-label">Ustawienia</span></button>
+</nav>
   <div class="compact-hud" aria-label="Informacje o graczu">
-    <div class="hud-identity"><strong id="username">Gracz</strong><span>Szczecin · <b id="headerDistrict">Stołczyn</b></span><span id="headerXP">0 XP</span></div>
     <div class="hud-stats" aria-label="Statystyki postaci">
       <div class="hud-stat hud-cash"><small>Gotówka</small><strong id="cash">—</strong></div>
       <div class="hud-stat"><small>Puszki</small><strong id="cans">—</strong></div>
@@ -38,17 +48,15 @@
     <div class="condition-hud" id="conditionHud" aria-label="Kondycja postaci"></div>
   </div>
 </header>
-<nav class="mainnav" aria-label="Nawigacja gry">
-<button class="navlink active" data-page="city" aria-current="page"><span class="nav-icon nav-icon-city" aria-hidden="true"></span><span class="nav-label">Miasto</span></button>
-<button class="navlink" data-page="melina"><span class="nav-icon nav-icon-melina" aria-hidden="true"></span><span class="nav-label">Melina</span></button>
-<button class="navlink" data-page="pets"><span class="nav-icon nav-icon-pets" aria-hidden="true"></span><span class="nav-label">Zwierzęta</span></button>
-<button class="navlink" data-page="pvp"><span class="nav-icon nav-icon-pvp" aria-hidden="true"></span><span class="nav-label">Walki</span></button>
-<button class="navlink" data-page="gangs"><span class="nav-icon nav-icon-gangs" aria-hidden="true"></span><span class="nav-label">Bandy</span></button>
-<button class="navlink" data-page="profile"><span class="nav-icon nav-icon-profile" aria-hidden="true"></span><span class="nav-label">Profil</span></button>
-<button class="navlink" data-page="development"><span class="nav-icon nav-icon-development" aria-hidden="true"></span><span class="nav-label">Rozwój</span></button>
-<button class="navlink" data-page="career"><span class="nav-icon nav-icon-career" aria-hidden="true"></span><span class="nav-label">Fuchy i cele</span></button>
-<button class="navlink" data-page="settings"><span class="nav-icon nav-icon-settings" aria-hidden="true"></span><span class="nav-label">Ustawienia</span></button>
-</nav>
+<div class="panorama-strip">
+  <button type="button" class="street-profile" id="headerProfile" aria-label="Otwórz profil postaci">
+    <span class="avatar-art avatar-1 header-avatar" id="headerAvatar" aria-hidden="true"></span>
+    <div class="hud-identity"><strong id="username">Gracz</strong><span>Szczecin · <b id="headerDistrict">Stołczyn</b></span><span id="headerXP">0 XP</span></div>
+    <span class="profile-arrow" aria-hidden="true">›</span>
+  </button>
+</div>
+<div class="game-workbench">
+
 <div id="journeyBanner" class="job-banner hidden"><strong id="journeyBannerText"></strong><button id="journeyMap">Mapa</button></div>
 <div id="workBanner" class="job-banner hidden"><strong id="workBannerText"></strong><button id="openWorkBanner">Zobacz fuchę</button></div>
 <section class="page active" id="page-city">
@@ -63,8 +71,15 @@
   <div id="jobBanner" class="job-banner hidden"><strong id="jobBannerText"></strong><button data-city-view="collect">Zobacz zbieranie</button></div>
   <div id="city-yard" class="city-view">
   <section class="panel starter-panel hidden" id="starterPanel"><div><h2>Twój pierwszy dzień na ulicy</h2><p>Masz trochę gotówki i zapasów. Zacznij od zbierania puszek albo poproś o datki.</p></div><div class="starter-actions"><button data-city-view="collect">Zbieraj puszki</button><button data-city-view="beg">Poproś o datki</button><button data-city-view="supplies" class="secondary">Sprawdź zapasy</button></div></section>
-  <div class="city-scene scene-stolczyn" id="cityScene" role="img" aria-label="Ilustrowane podwórko Stołczyna"></div>
-  <section class="panel street-event"><div><h2>Coś się dzieje na osiedlu</h2><p id="streetEventHint">Rozejrzyj się za drobną okazją. Wynik jest losowy.</p><p id="streetEventResult" aria-live="polite"></p></div><button id="streetEventButton" type="button">Rozejrzyj się · 4 MP</button></section>
+  <div class="yard-grid"><div class="yard-main"><div class="city-scene scene-stolczyn" id="cityScene" role="img" aria-label="Ilustrowane podwórko Stołczyna"></div>
+  <section class="panel street-event"><div><h2>Coś się dzieje na osiedlu</h2><p id="streetEventHint">Rozejrzyj się za drobną okazją. Wynik jest losowy.</p><p id="streetEventResult" aria-live="polite"></p></div><button id="streetEventButton" type="button">Rozejrzyj się · 4 MP</button></section></div>
+  <aside class="yard-actions" aria-label="Szybkie akcje"><h2>Co robisz?</h2>
+    <button data-city-view="collect">Zbieraj puszki</button>
+    <button data-city-view="beg">Poproś o datki</button>
+    <button data-city-view="scrap">Sprzedaj puszki</button>
+    <button data-city-view="supplies">Odwiedź sklep</button>
+    <button data-city-view="map">Jedź na inne osiedle</button>
+  </aside></div>
   <section class="neighborhood-news" aria-labelledby="newsHeading">
     <div class="news-head"><div><h2 id="newsHeading">Wieści z podwórka</h2><span class="news-subtitle">Szczeciński biuletyn satyryczny · fikcja</span></div></div>
     <div id="newsStories" class="news-stories"><p>Redakcja zbiera wieści z miasta…</p></div>
@@ -253,20 +268,20 @@
 <div class="page-heading"><h2>Dostępni rywale</h2><button id="pvpRefresh" class="secondary">Odśwież</button></div><p id="pvpStatus"></p><div id="pvpTargets"></div><h2 class="spaced">Historia pojedynków</h2><div id="pvpHistory"></div></section></section>
 <section class="page" id="page-gangs"><section class="panel"><div class="eyebrow">EKIPA TO PODSTAWA</div><h1>Bandy</h1><p>Rozbuduj ekipę, zbieraj składki i rywalizuj z innymi bandami w pojedynkach.</p><div id="myGang"></div><h2>Ranking band</h2><form id="gangForm" class="inline"><input name="name" placeholder="Nazwa nowej bandy" maxlength="24"><button class="primary">Załóż bandę</button></form><div id="gangs"></div><button id="leaveGang" class="ghost hidden">Opuść bandę</button></section></section>
 <section class="page" id="page-profile"><section class="panel character-panel">
-  <h1>Profil menela</h1>
-<div class="subnav" role="group" aria-label="Kategorie"><button type="button" class="subtab selected" data-subgroup="profile" data-subtab="stats">Statystyki</button><button type="button" class="subtab " data-subgroup="profile" data-subtab="ach">Osiągnięcia</button><button type="button" class="subtab " data-subgroup="profile" data-subtab="ranking">Ranking</button></div><div data-subpane="profile:stats" class="subpane ">    <div class="character-info">
+  <h1>Przegląd postaci</h1>
+<div class="subnav" role="group" aria-label="Kategorie"><button type="button" class="subtab selected" data-subgroup="profile" data-subtab="stats">Statystyki</button><button type="button" class="subtab " data-subgroup="profile" data-subtab="ach">Osiągnięcia</button><button type="button" class="subtab " data-subgroup="profile" data-subtab="ranking">Ranking</button></div><div class="profile-menu"><button data-profile-tab="balance">Bilanse</button><button data-profile-tab="social">Przyjaciele i blokowani</button><button data-profile-link="mail">Wiadomości</button><button data-profile-link="gangs">Twoja banda</button><button data-profile-tab="donations">Statystyka datków</button><button data-profile-tab="faq">FAQ</button><button data-profile-link="settings">Ustawienia</button></div><div data-subpane="profile:stats" class="subpane ">    <div class="character-info">
       <div class="character-heading"><div class="character-portrait"><div id="characterAvatar" class="avatar-art avatar-1 character-avatar" role="img" aria-label="Twój awatar"></div><button id="changeAvatar" type="button" aria-haspopup="dialog" class="avatar-change">Zmień awatar</button></div>
         <div class="character-id"><h2 id="characterName">—</h2><p>Szczecin · <b id="characterDistrict">Stołczyn</b></p><strong>Poziom <span id="characterLevel">1</span></strong>
         <div class="character-xp"><span id="characterXP">0 XP</span><span id="characterNextXP">100 XP do następnego poziomu</span></div><progress id="characterXPBar" value="0" max="100" aria-label="Postęp do kolejnego poziomu"></progress></div>
       </div>
       <h2>Statystyki</h2>
       <div class="character-stats">
-        <div><span>Gotówka</span><b id="characterCash">—</b></div><div><span>Puszki</span><b id="characterCans">—</b></div>
+        <div><span>Pozycja w rankingu</span><b id="characterPosition">—</b></div><div><span>Gotówka</span><b id="characterCash">—</b></div><div><span>Puszki</span><b id="characterCans">—</b></div>
         <div><span>MenelPower</span><b id="characterEnergy">—</b><progress id="characterEnergyBar" value="0" max="100" aria-label="MenelPower"></progress></div>
         <div><span>Baza</span><b id="characterHome">Stołczyn</b></div><div><span>Czystość</span><b id="characterClean">100%</b><button type="button" class="secondary mini-action" id="profileHygiene">Popraw higienę</button></div><div><span>Aktualne zajęcie</span><b id="characterActivity">—</b></div>
       </div>
       <h2>Kondycja</h2><div id="profileCondition" class="condition-profile"></div><button id="profileSupplies" class="secondary" type="button">Otwórz sklep i zapasy</button><h2>Twój kompan</h2>
-      <div id="characterPet" class="character-pet"></div>
+      <div id="characterPet" class="character-pet"></div><div class="profile-menu"><button id="profilePetBuy">Przygarnij zwierzaka</button><button id="profilePetName">Zmień imię</button><button id="profilePetContest">Zawody kompana · 3 MP</button></div><p id="petContestStatus"></p>
       <div class="character-stats combat-stats">
         <div><span>Atak (bez bandy)</span><b id="characterAttack">+0</b></div><div><span>Obrona (bez bandy)</span><b id="characterDefense">+0</b></div>
         <div><span>Bonus do datków łącznie</span><b id="characterDonation">+0%</b></div><div><span>Bonus do puszek łącznie</span><b id="characterCollectionBonus">+0%</b></div><div><span>Posiadane zwierzęta</span><b id="characterPetCount">0</b></div>
@@ -275,12 +290,13 @@
     </div>
 </div><div id="avatarOverlay" class="avatar-overlay hidden"><section class="avatar-picker avatar-dialog" role="dialog" aria-modal="true" aria-labelledby="avatarTitle"><div class="avatar-dialog-head"><h2 id="avatarTitle">Zmień awatar</h2><button id="avatarClose" type="button" aria-label="Zamknij wybór awatara">×</button></div><div id="avatarChoices" class="avatar-choices" aria-label="Dostępne awatary">
         <button class="avatar-choice" type="button" data-avatar="avatar-1" aria-label="Wybierz awatar 1" aria-pressed="false"><span class="avatar-art avatar-1" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button><button class="avatar-choice" type="button" data-avatar="avatar-2" aria-label="Wybierz awatar 2" aria-pressed="false"><span class="avatar-art avatar-2" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button><button class="avatar-choice" type="button" data-avatar="avatar-3" aria-label="Wybierz awatar 3" aria-pressed="false"><span class="avatar-art avatar-3" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button><button class="avatar-choice" type="button" data-avatar="avatar-4" aria-label="Wybierz awatar 4" aria-pressed="false"><span class="avatar-art avatar-4" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button><button class="avatar-choice" type="button" data-avatar="avatar-5" aria-label="Wybierz awatar 5" aria-pressed="false"><span class="avatar-art avatar-5" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button><button class="avatar-choice" type="button" data-avatar="avatar-6" aria-label="Wybierz awatar 6" aria-pressed="false"><span class="avatar-art avatar-6" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button>
-      </div><p id="avatarStatus" role="status" aria-live="polite"></p></section></div><div data-subpane="profile:ach" class="subpane hidden"><h2 class="spaced">Osiągnięcia</h2><div id="achievementList" class="achievement-grid"><p>Wczytywanie…</p></div></div><div data-subpane="profile:ranking" class="subpane hidden"><h2>Ranking ulicy</h2><ol id="leaderboard" class="ranking"></ol></div></section></section>
+      </div><p id="avatarStatus" role="status" aria-live="polite"></p></section></div><div data-subpane="profile:ach" class="subpane hidden"><h2 class="spaced">Osiągnięcia</h2><div id="achievementList" class="achievement-grid"><p>Wczytywanie…</p></div></div><div data-subpane="profile:balance" class="subpane hidden"><h2>Bilanse</h2><p>Przychody i straty zapisane w historii gry.</p><div id="profileBalance"></div></div><div data-subpane="profile:donations" class="subpane hidden"><h2>Statystyka datków</h2><div id="profileDonations"></div></div><div data-subpane="profile:social" class="subpane hidden"><h2>Przyjaciele i blokowani</h2><form id="relationForm" class="relation-form"><input id="relationUser" placeholder="Login gracza" maxlength="20" required><select id="relationKind"><option value="friend">Dodaj znajomego</option><option value="blocked">Zablokuj wiadomości</option><option value="remove">Usuń z listy</option></select><button>Zapisz</button></form><p id="relationStatus"></p><div id="relationList"></div></div><div data-subpane="profile:faq" class="subpane hidden"><h2>FAQ</h2><dl class="faq-list"><dt>Jak zdobywać pieniądze?</dt><dd>Zbieraj puszki i sprzedawaj je w skupie albo wybierz datki, muzykę lub fuchy.</dd><dt>Co dzieje się po wylogowaniu?</dt><dd>Czas szkolenia, zbierania i podróży biegnie dalej.</dd><dt>Jak odzyskać MP i kondycję?</dt><dd>MP regeneruje się w czasie. Higienę odzyskasz w melinie, a zapasy kupisz w sklepie.</dd><dt>Jak działają blokady?</dt><dd>Zablokowany gracz nie może rozpoczynać z Tobą nowych prywatnych wiadomości ani wysyłać zaproszeń do bandy.</dd></dl></div><div data-subpane="profile:ranking" class="subpane hidden"><h2>Ranking ulicy</h2><ol id="leaderboard" class="ranking"></ol></div></section></section>
+<section class="page" id="page-actions"><section class="panel street-actions-panel"><h1>Akcje</h1><article class="street-action-row"><span class="action-art action-collect"></span><div><h2>Zbieranie puszek</h2><p id="actionCollectStatus"></p><p id="actionCollected"></p><p id="actionLastFind"></p></div><button data-city-view="collect">Wybierz czas / odbierz</button></article><article class="street-action-row"><span class="skill-art skill-focus"></span><div><h2>Koncentracja</h2><p id="actionFocusStatus"></p><p>Jednorazowo skróć trwające szkolenie o 10%, również podczas zbierania.</p></div><div><button id="actionFocus">Skup się · 5 MP</button><button id="actionTrain" class="secondary">Kształcenie</button></div></article><article class="street-action-row"><span class="skill-art skill-music"></span><div><h2>Muzyka uliczna</h2><p id="actionMusicStatus"></p><p>Zagraj na osiedlu i zdobądź wirtualne datki. Każdy stopień muzyki zwiększa wynagrodzenie.</p></div><button id="actionMusic">Zagraj · 5 MP</button></article><article class="street-action-row"><span class="skill-art skill-pickpocket"></span><div><h2>Ryzykowna akcja</h2><p>Fikcyjna akcja losowa. Zysk 1–3 zł albo strata do 1 zł. Przerwa 30 minut.</p><p id="actionRiskStatus"></p></div><button id="actionRisk">Spróbuj · 8 MP</button></article><p id="actionResult" role="status"></p></section></section>
 <section class="page" id="page-development"><section class="panel development-panel">
-  <div class="page-heading"><div><h1>Rozwój menela</h1><p>Ucz się nowych sztuczek i zwiększaj swoje możliwości. Jedna nauka naraz, także po wylogowaniu.</p></div><b class="pet-wallet">Gotówka: <span id="skillCash">—</span></b></div>
+  <div class="page-heading"><div><h1>Kształcenie</h1><p>Ucz się nowych sztuczek i zwiększaj swoje możliwości. Jedna nauka naraz, także po wylogowaniu.</p></div><b class="pet-wallet">Gotówka: <span id="skillCash">—</span></b></div>
   <div class="power-overview"><div><h2>MenelPower</h2><strong id="powerOverview">—</strong><progress id="powerBar" value="0" max="100" aria-label="MenelPower"></progress></div><div><b>+3 MP / godz.</b><p>Automatyczna regeneracja do limitu meliny.</p></div><div><b id="powerDaily">+4 MP</b><p>Codziennie od 7:00 (czas polski), zależnie od komfortu.</p></div></div>
   <div id="skillTraining" class="skill-training hidden"><strong id="skillTrainingClock" role="status"></strong><div class="skill-training-actions"><button id="focusTraining" type="button">Koncentracja · 5 MP</button><button id="cancelTraining" class="secondary" type="button">Przerwij naukę</button></div><small id="trainingHelp"></small></div>
-  <div class="subnav" role="group" aria-label="Kategorie"><button type="button" class="subtab selected" data-subgroup="skill" data-subtab="economy">Zarabianie</button><button type="button" class="subtab " data-subgroup="skill" data-subtab="knowledge">Znajomości i nauka</button><button type="button" class="subtab " data-subgroup="skill" data-subtab="combat">Pojedynki</button></div><div id="skillCards" class="skill-grid"><p>Wczytywanie umiejętności…</p></div>
+  <div class="subnav" role="group" aria-label="Kategorie"><button type="button" class="subtab selected" data-subgroup="skill" data-subtab="all">Wszystkie</button><button type="button" class="subtab" data-subgroup="skill" data-subtab="economy">Zarabianie</button><button type="button" class="subtab " data-subgroup="skill" data-subtab="knowledge">Znajomości i nauka</button><button type="button" class="subtab " data-subgroup="skill" data-subtab="combat">Pojedynki</button></div><div id="skillCards" class="skill-grid"><p>Wczytywanie umiejętności…</p></div>
 </section></section>
 <section class="page" id="page-career"><section class="panel career-panel">
 <div class="page-heading"><div><h1>Fuchy i cele</h1><p>Rozwijaj się od dorywczych prac po miejską legendę.</p></div><b id="careerBalance"></b></div>
@@ -292,7 +308,8 @@
 </div><div data-subpane="career:daily" class="subpane hidden"><h2>Cele dzienne</h2><p>Nowa pula o północy czasu polskiego.</p><div id="tasks-day" class="career-grid"></div>
 </div><div data-subpane="career:week" class="subpane hidden"><h2>Cele tygodniowe</h2><p>Nowa pula w poniedziałek. Postęp jest wspólny z celami dziennymi.</p><div id="tasks-week" class="career-grid"></div>
 </div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.24 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.25 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+</div><!-- game-workbench -->
 <aside id="streetChat" class="street-chat" aria-label="Czat uliczny">
 <header class="chat-head"><span class="chat-dot"></span><strong>Czat uliczny</strong><button id="chatToggle" aria-label="Zwiń lub rozwiń czat" aria-expanded="true">−</button></header>
 <div id="chatBody" class="chat-body">
@@ -304,5 +321,5 @@
 <div id="mailConversation" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailThreadBack" type="button" aria-label="Wróć do poczty">‹</button><strong id="mailThreadName"></strong></div><div id="mailThreadMessages" class="chat-messages" role="log" aria-live="polite"></div><form id="mailReplyForm" class="chat-compose"><textarea id="mailReplyInput" aria-label="Prywatna wiadomość" maxlength="1000" rows="2" placeholder="Napisz prywatnie…" required></textarea><button type="submit">Wyślij</button><button id="mailReplyInvite" type="button" class="hidden">Zaproś do bandy</button></form></div>
 <div id="mailCompose" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailComposeBack" type="button" aria-label="Wróć do poczty">‹</button><strong>Nowa wiadomość</strong></div><form id="mailComposeForm" class="chat-compose mail-new-form"><label for="mailRecipient">Do gracza</label><input id="mailRecipient" maxlength="20" placeholder="Login gracza" required><label for="mailInput">Wiadomość</label><textarea id="mailInput" maxlength="1000" rows="5" placeholder="Treść wiadomości…" required></textarea><button type="submit">Wyślij prywatnie</button><button id="mailInviteButton" type="button" class="hidden">Zaproś do bandy</button></form></div><small id="mailStatus" aria-live="polite"></small></div></div>
 </aside>
-<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=29-szczecin"></script></body></html>
+<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=31-retro"></script></body></html>
 
