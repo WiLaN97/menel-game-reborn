@@ -1135,3 +1135,6 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 
 /* v0.36: defense shop, city begging locations and laundry */
 #game .laundry-list {margin:10px 0 16px} #game .other-wash {padding:10px;border:1px solid #736d59;background:#33372f;color:#e3ddcf} #game .other-wash summary{cursor:pointer} #game .other-wash .hygiene-options{margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))} #game #cityBegSpotCards{margin-bottom:20px} #game #profileDefense{margin-top:10px;border-top:1px solid #716e5f;padding-top:8px} #game #weaponCategoryHelp{margin:8px 0;color:#d4cbb9} #game .street-shop-filter.hidden{display:none} @media(max-width:600px){#game .other-wash .hygiene-options{grid-template-columns:1fr}}
+
+/* v0.37: always show eager-loading location photos in both lists */
+#game .beg-place .beg-place-photo{display:block;width:136px;height:112px;min-width:136px;flex:0 0 136px;object-fit:contain;object-position:center;background:#262821}#game #begCurrentPhoto{float:left;width:105px;height:88px;min-width:105px;margin:0 12px 4px 0;object-fit:contain} @media(max-width:620px){#game .beg-place .beg-place-photo{width:94px;height:88px;min-width:94px;flex-basis:94px}#game #begCurrentPhoto{width:76px;height:72px;min-width:76px;margin-right:8px}}

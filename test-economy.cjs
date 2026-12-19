@@ -169,11 +169,11 @@ test("defense protects only the defending player; activates independently, expir
  await routes["/api/weapons/defense/buy"]({body:{id:"disguise"}},{});assert.equal(vm.runInContext("combatStats(playerForTest).defense",context),before.defense+15);
  player.defense_ends_at=new Date(Date.now()-1000);assert.equal(vm.runInContext("defenseOf(playerForTest)",context),null);assert.equal(vm.runInContext("combatStats(playerForTest).defense",context),before.defense);
 });
-test("begging spots grant exact additive bonuses and preserve legacy paid access",async()=>{
+test("begging spots are free to visit from level one, with exact additive bonuses",async()=>{
  player={id:1,username:"Tester",district:"stolczyn",cash:100,cash_grosze:0,xp:300,energy:100,cans:0,beg_spot:1,beg_spot_legacy:5};
- await assert.rejects(routes["/api/beg-spot/buy"]({body:{id:8}},{}),/Wymagane/);
- const legacy=await routes["/api/beg-spot/buy"]({body:{id:5}},{});assert.equal(legacy.player.begSpot.bonusCents,300);assert.equal(legacy.player.cashCents,10000);
- const downgrade=await routes["/api/beg-spot/buy"]({body:{id:1}},{});assert.equal(downgrade.player.begSpot.bonusCents,10);assert.equal(downgrade.player.cashCents,10000);
+ const best=await routes["/api/beg-spot/go"]({body:{id:8}},{});assert.equal(best.player.begSpot.bonusCents,700);assert.equal(best.player.cashCents,10000);
+ const legacy=await routes["/api/beg-spot/go"]({body:{id:5}},{});assert.equal(legacy.player.begSpot.bonusCents,300);assert.equal(legacy.player.cashCents,10000);
+ const downgrade=await routes["/api/beg-spot/go"]({body:{id:1}},{});assert.equal(downgrade.player.begSpot.bonusCents,10);assert.equal(downgrade.player.cashCents,10000);
  assert.equal(JSON.stringify(vm.runInContext("BEG_SPOTS.map(s=>s.bonusCents)",context)),JSON.stringify([10,50,100,200,300,400,500,700]));
  // Replace the random roll with its unchanged base to isolate the location bonus.
  assert.equal(vm.runInContext("totalDonationBonus({...{xp:0,district:'stolczyn'},beg_spot:1})",context),vm.runInContext("totalDonationBonus({...{xp:0,district:'stolczyn'},beg_spot:8})",context));

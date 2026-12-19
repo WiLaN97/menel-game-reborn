@@ -536,7 +536,7 @@ const BEG_SPOTS=[
  {id:7,name:"Centrum Handlowe Galaxy",minXP:24000,bonusCents:500,description:"Duży ruch i większa szansa na hojny datek."},
  {id:8,name:"Centrum biznesowe PAZIM",minXP:42000,bonusCents:700,description:"Najbardziej prestiżowa miejscówka w Szczecinie."}
 ].map(s=>({...s,photo:"spot-"+s.id}));
-const begSpotUnlocked=(p,s)=>s.minXP<=p.xp||s.id<=(p.beg_spot_legacy||1);
+const begSpotUnlocked=(_p,_s)=>true;
 const publicBegSpots=p=>BEG_SPOTS.map(s=>({...s,unlocked:begSpotUnlocked(p,s)}));
 const BEG_CONTAINERS=[
  {id:1,name:"Pusta puszka",priceCents:0,minXP:0,bonus:0},
@@ -1370,13 +1370,14 @@ app.post("/api/events/search",auth,async(req,res)=>withPlayer(req,res,async(c,p)
  return {player:publicPlayer(q.rows[0]),message:e.label+" +"+e.cans+" puszek, +"+(e.cents/100).toFixed(2)+" zł, +"+e.xp+" XP."};
 }));
 app.get("/api/career",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({player:publicPlayer(p),spots:publicBegSpots(p),work:WORK,tasks:await taskState(c,p)})));
-app.post("/api/beg-spot/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+const goBegSpot=async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const next=BEG_SPOTS.find(s=>s.id===req.body?.id);
  if(!next)throw new GameError("Nieznana miejscówka.");
- if(!begSpotUnlocked(p,next))throw new GameError("Wymagane "+next.minXP+" XP.");
  const q=await c.query("UPDATE players SET beg_spot=$1 WHERE id=$2 RETURNING *",[next.id,p.id]);
- return {player:publicPlayer(q.rows[0]),message:"Wybrano miejscówkę: "+next.name+"."};
-}));
+ return {player:publicPlayer(q.rows[0]),message:"Jesteś teraz na miejscówce: "+next.name+". Nie pobrano żadnej opłaty."};
+});
+app.post("/api/beg-spot/go",auth,goBegSpot);
+app.post("/api/beg-spot/buy",auth,goBegSpot);
 app.post("/api/work/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  requireStationary(p);
  const w=WORK.find(x=>x.id===req.body?.id);

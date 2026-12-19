@@ -26,7 +26,7 @@ function renderPlayer(p){const oldJourney=player?.journey,changedDistrict=player
 const CITY_SCENES=new Set(["stolczyn","skolwin","golecino-goclaw","zelechowa","niebuszewo","warszewo","centrum","stare-miasto","pogodno","pomorzany","dabie","sloneczne","krzekowo","bukowe"]);
 function renderDistrict(d){if(!d)return;const scene=$("#cityScene");scene.className="city-scene scene-"+(CITY_SCENES.has(d.id)?d.id:"stolczyn");scene.setAttribute("aria-label","Ilustrowana ulica osiedla "+d.name);$("#headerDistrict").textContent=d.name;$("#panoramaDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
 $("#headerProfile").onclick=()=>navigate("profile");
-function openCityView(view,filter="all"){if(view==="supplies")shopFilter=filter;cityView=view;navigate("city",view);document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));if(view==="map"){renderMap();tick();drawImageMap()}if(view==="yard"){loadNews()}if(view==="collect")renderCollection();if(view==="beg")renderBeg();if(view==="scrap"){closeScrapSale();renderScrap();loadMarket()}if(view==="supplies")renderCondition();if(view==="districts"){renderDistrictDirectory();loadDistricts()}if(view==="music")renderActions();if(view==="lombard")renderLombard();if(view==="weapons")renderWeapons()}
+function openCityView(view,filter="all"){if(view==="supplies")shopFilter=filter;cityView=view;navigate("city",view);document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));if(view==="map"){renderMap();tick();drawImageMap()}if(view==="yard"){loadNews()}if(view==="collect")renderCollection();if(view==="beg"){renderBeg();loadCareer()}if(view==="scrap"){closeScrapSale();renderScrap();loadMarket()}if(view==="supplies")renderCondition();if(view==="districts"){renderDistrictDirectory();loadDistricts()}if(view==="music")renderActions();if(view==="lombard")renderLombard();if(view==="weapons")renderWeapons()}
 document.querySelectorAll("[data-city-view]").forEach(b=>b.onclick=()=>openCityView(b.dataset.cityView));
 const CITY_DESTINATIONS={equipment:["melina","furn"],petshop:["pets","adopt"],laundry:["melina","hygiene"],homes:["melina","home"],workshops:["career","work"]};
 function openCityDestination(key){const target=CITY_DESTINATIONS[key];if(!target)return;navigate(target[0],key);chooseSub(target[0],target[1]);}
@@ -73,7 +73,7 @@ function renderCollection(){
  $("#collectionHint").textContent="Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.";updateEstimate();
 }
 function renderBeg(){
- if(!player)return;$("#begLocation").textContent="Aktualne osiedle: "+player.district.name;$("#begSpotName").textContent=player.begSpot?.name||"Okolice przedszkola";renderBegSpots();
+ if(!player)return;$("#begLocation").textContent="Aktualne osiedle: "+player.district.name;$("#begSpotName").textContent=player.begSpot?.name||"Okolice przedszkola";const currentPhoto=$("#begCurrentPhoto");currentPhoto.src="/images/photos-v36/spot-"+(player.begSpot?.id||1)+".webp";currentPhoto.alt=player.begSpot?.name||"Aktualne miejsce żebrania";renderBegSpots();
  $("#begReward").textContent="Losowe datki · koszt 5 MP · miejsce +"+money(player.begSpot?.bonusCents||0)+(donationBonus()?" · bonus +"+donationBonus()+"%":"");$("#begClean").textContent="Czystość: "+player.cleanliness+"%"+(player.journey?" · Jesteś w drodze":job||player.work?" · Masz już zajęcie":"");
  $("#begDistrict").disabled=busy||!!job||!!player.work||!!player.journey||player.energy<5;
  const current=player.begContainer?.id||1;
@@ -313,12 +313,13 @@ $("#weaponAttackTab").onclick=()=>{weaponTab="attack";renderWeapons()};
 $("#weaponDefenseTab").onclick=()=>{weaponTab="defense";renderWeapons()};
 function renderBegSpots(){
  if(!player)return;const p=player;
- const cards=(p.begSpots||careerData?.spots||[]).map(s=>{
- const current=s.id===p.begSpot.id,open=s.unlocked??(p.xp>=s.minXP);
- return '<article class="street-shop-card '+(current?'current-home':'')+'">'+newPhoto(s.photo,s.name)+'<div><h3>'+esc(s.name)+'</h3><p>'+esc(s.description)+'</p><b class="street-stat">💵 +'+money(s.bonusCents)+' za zbiórkę</b><p>'+(open?'Dostępne':'Wymagane '+s.minXP.toLocaleString("pl-PL")+' XP')+'</p><button data-spot-buy="'+s.id+'" '+(current||!open||busy?'disabled':'')+'>'+(current?'Twoja miejscówka':open?'Idź':'Zablokowane')+'</button></div></article>';
+ const rows=p.begSpots?.length?p.begSpots:(careerData?.spots||[]);
+ const cards=rows.map(s=>{
+ const current=s.id===p.begSpot?.id;
+ return '<article class="street-shop-card beg-place '+(current?'current-home':'')+'"><img class="street-photo beg-place-photo" src="/images/photos-v36/spot-'+Number(s.id)+'.webp" alt="'+esc(s.name)+'" width="136" height="112" decoding="async"><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.description||"")+'</p><b class="street-stat">💵 +'+money(s.bonusCents||0)+' za zbiórkę</b><p>'+(current?'Aktualnie tutaj żebrzesz':'Dostępne bez opłat')+'</p><button data-spot-go="'+s.id+'" '+(current||busy?'disabled':'')+'>'+(current?'Jesteś tutaj':'Idź')+'</button></div></article>';
  }).join("");
- for(const id of ["cityBegSpotCards","begSpotCards"])if($("#"+id))$("#"+id).innerHTML=cards;
- document.querySelectorAll("[data-spot-buy]").forEach(b=>b.onclick=()=>perform("/api/beg-spot/buy",{id:Number(b.dataset.spotBuy)}));
+ for(const id of ["cityBegSpotCards","begSpotCards"]){const el=$("#"+id);if(el&&el.dataset.markup!==cards){el.innerHTML=cards;el.dataset.markup=cards;}}
+ document.querySelectorAll("[data-spot-go]").forEach(b=>b.onclick=()=>perform("/api/beg-spot/go",{id:Number(b.dataset.spotGo)}));
 }
 function renderMelina(){
   if(!player)return;
@@ -420,7 +421,7 @@ function renderProfile(){
   $("#profileHousing").innerHTML=home?stuffPhoto(home,"home")+'<div><b>'+esc(home.name)+'</b><p class="street-stat defense-stat">🛡 Obrona +'+home.defense+'</p><p>Limit '+p.powerMax+' MP</p></div>':'<p>Brak mieszkania.</p>';
   const instrument=p.music?.instrument;
  $("#profileInstrument").innerHTML=instrument?musicPhoto(instrument.id,instrument.name)+'<div><b>'+esc(instrument.name)+'</b><p>'+money(instrument.dailyCents)+' / 24 h</p></div>':"<p>Liść</p>";renderMusicBalance();
-  $("#profileBegSpot").innerHTML=p.begSpot?newPhoto(p.begSpot.photo,p.begSpot.name)+'<div><b>'+esc(p.begSpot.name)+'</b><p>+'+money(p.begSpot.bonusCents)+' za zbiórkę</p></div>':"";
+  $("#profileBegSpot").innerHTML=p.begSpot?newPhoto("spot-"+p.begSpot.id,p.begSpot.name)+'<div><b>'+esc(p.begSpot.name)+'</b><p>+'+money(p.begSpot.bonusCents)+' za zbiórkę</p></div>':"";
   $("#profileWeaponShop").onclick=()=>{weaponTab="attack";$("#weaponsOwned").checked=false;openCityView("weapons")};
   $("#profileHomeShop").onclick=()=>openCityDestination("homes");
   $("#profileMusicLink").onclick=()=>openCityView("music");
