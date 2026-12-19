@@ -487,7 +487,7 @@ $("#workClaim").onclick=()=>featureAction("/api/work/claim",{},loadCareer);
 $("#workCancel").onclick=()=>{if(confirm("Przerwać fuchę bez wynagrodzenia?"))featureAction("/api/work/cancel",{},loadCareer)};
 $("#petWalkStart").onclick=()=>featureAction("/api/pets/trip/start",{},loadCareer);
 $("#petWalkClaim").onclick=()=>featureAction("/api/pets/trip/claim",{},loadCareer);
-$("#openWorkBanner").onclick=()=>navigate(player?.work?.kind==="risk"?"actions":"career");
+$("#openWorkBanner").onclick=()=>{if(player?.work?.kind==="risk"){navigate("actions");requestAnimationFrame(()=>{$("#riskActive").scrollIntoView({behavior:"auto",block:"center"});});}else{navigate("career");chooseSub("career","work");}};
 
 setInterval(()=>{if(player&&$("#page-career").classList.contains("active"))loadCareer()},30000);
 
