@@ -658,10 +658,36 @@ const NEWS=[
  ["Stołczyn","Kiosk wprowadza innowacje","Właściciel przesunął ladę o pół metra. Według klientów kolejka wygląda teraz bardzo nowocześnie."],
  ["Łasztownia","Dźwigozaury na naradzie","Trzy dźwigi stanęły obok siebie. Plotkarze widzą spisek, redakcja widzi trzy dźwigi."],
  ["Jezioro Dąbie","Zawody w patrzeniu na wodę","Sędziowie ogłosili remis. Żaden zawodnik nie odważył się pierwszy mrugnąć."],
- ["Śródmieście","Puszkowy horoskop","Kto dziś spotka pustą puszkę, ten powinien ją zebrać. Nad resztą horoskopu redakcja nadal pracuje."]
+ ["Śródmieście","Puszkowy horoskop","Kto dziś spotka pustą puszkę, ten powinien ją zebrać. Nad resztą horoskopu redakcja nadal pracuje."],
+ ["Stołczyn","Skarb z podwórka","Pod ławką znaleziono trzy kapsle i śrubkę. Śrubka została honorowym członkiem ekipy."],
+ ["Skolwin","Wiatr przenosi gazetę","Gazeta odwiedziła pół osiedla, zanim wpadła pod płot. Uznano ją za najbardziej mobilnego reportera."],
+ ["Dąbie","Mewa nad skupem","Mewa upuściła kapsel przed skupem i czekała na wypłatę. Kasjer odmówił, powołując się na brak dowodu osobistego."],
+ ["Niebuszewo","Kolejka do ławki","Z powodu dobrej pogody utworzono nieformalną listę rezerwacji. Pierwsze miejsce zajęła reklamówka."],
+ ["Centrum","Zaginiony grosz","Moneta potoczyła się pod krawężnik. Miejscowi poszukiwacze złota już szykują wyprawę."],
+ ["Pogodno","Wielka narada pod płotem","Dwa gołębie i sąsiad zgodnie stwierdzili, że pogoda mogłaby być odrobinę lepsza."],
+ ["Pomorzany","Wózek na przeglądzie","Wózek do puszek skrzypi w dwóch tonacjach. Mechanik orzekł, że to wyposażenie muzyczne."],
+ ["Słoneczne","Kiosk bez drobnych","Właściciel zaproponował rozliczenie kapslami. Komisja osiedlowa analizuje kurs wymiany."],
+ ["Warszewo","Górka pełna puszek","Podczas wyprawy znaleziono puszkę na samym szczycie. Została odznaczona za wytrwałość."],
+ ["Krzekowo","Taboret na wietrze","Stary taboret sam przesunął się po chodniku o pół metra. Właściciel twierdzi, że to nowy model z napędem."]
 ];
-function newsAt(now=Date.now()){const step=10*60*1000,tick=Math.floor(now/step);
-  return {tick,fiction:true,nextAt:(tick+1)*step,serverNow:now,items:[0,1,2].map(i=>{const [place,title,body]=NEWS[((tick-i)%NEWS.length+NEWS.length)%NEWS.length];return {place,title,body,publishedAt:(tick-i)*step}})};
+// Two editions per six-minute block. A deterministic random split always gives
+// both intervals 60–300 seconds, synchronized across users and server restarts.
+const NEWS_BLOCK_MS=360000;
+function newsSplit(block){
+  const n=createHmac("sha256",process.env.SESSION_SECRET).update("local-news-v2:"+block).digest().readUInt32BE(0);
+  return 60000+n%240001;
+}
+function newsStart(tick){
+  const block=Math.floor(tick/2);
+  return block*NEWS_BLOCK_MS+(tick%2?newsSplit(block):0);
+}
+function newsAt(now=Date.now()){
+  const block=Math.floor(now/NEWS_BLOCK_MS),start=block*NEWS_BLOCK_MS,split=start+newsSplit(block),tick=block*2+(now>=split?1:0);
+  return {tick,fiction:true,nextAt:newsStart(tick+1),serverNow:now,items:[0,1,2].map(i=>{
+    const edition=tick-i,index=((edition*7)%NEWS.length+NEWS.length)%NEWS.length;
+    const [place,title,body]=NEWS[index];
+    return {place,title,body,publishedAt:newsStart(edition)};
+  })};
 }
 app.get("/api/news",(_req,res)=>res.json(newsAt()));
 app.get("/api/market", (_req,res) => res.json(marketQuote()));

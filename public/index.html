@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=16-random"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=17-district-art"></head>
 <body><div class="shell">
 <header class="auth-head" id="authHead"><div class="brand"><span class="sr-only">Menel Game Reborn</span></div></header>
 <main id="auth" class="auth"><section class="panel"><div class="eyebrow">POWRÓT NA ULICĘ</div><h1>Witaj w Szczecinie!</h1><p>Zacznij przygodę na Stołczynie albo wróć do gry.</p><div class="tabs"><button class="tab active" data-mode="login">Logowanie</button><button class="tab" data-mode="register">Rejestracja</button></div><form id="authForm"><label>Login<input name="username" minlength="3" maxlength="20" required autocomplete="username"></label><label>Hasło<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><button class="primary" id="authSubmit">Wejdź do gry</button></form><p id="authMsg" class="msg"></p></section></main>
@@ -38,9 +38,9 @@
   </div>
   <div id="jobBanner" class="job-banner hidden"><strong id="jobBannerText"></strong><button data-city-view="map">Zobacz zbieranie</button></div>
   <div id="city-yard" class="city-view">
-  <div class="city-scene" role="img" aria-label="Ilustrowane podwórko, kiosk, ławka, przechodnie, pies i kamienice"></div>
+  <div class="city-scene scene-stolczyn" id="cityScene" role="img" aria-label="Ilustrowane podwórko Stołczyna"><span class="city-street-character" aria-hidden="true"></span></div>
   <section class="neighborhood-news" aria-labelledby="newsHeading">
-    <div class="news-head"><div><h2 id="newsHeading">Wieści z podwórka</h2><span class="news-subtitle">Szczeciński biuletyn satyryczny · fikcja</span></div><div class="news-refresh">Następne wydanie za <b id="newsClock">—</b></div></div>
+    <div class="news-head"><div><h2 id="newsHeading">Wieści z podwórka</h2><span class="news-subtitle">Szczeciński biuletyn satyryczny · fikcja</span></div></div>
     <div id="newsStories" class="news-stories"><p>Redakcja zbiera wieści z miasta…</p></div>
   </section>
   </div>
@@ -232,6 +232,6 @@
     </div>
   </div>
 </section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.12 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=16-random"></script></body></html>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.13 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=17-district-art"></script></body></html>
 

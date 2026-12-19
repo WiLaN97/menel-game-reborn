@@ -297,3 +297,30 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .hud-cash strong{color:#f5d276}
 .unrevealed-reward{display:flex;flex-direction:column;gap:5px;border:1px solid #aa8d55;border-radius:5px;background:#f9e7b6;padding:10px 12px;margin:9px 0;color:#69491d;font-size:.86em}.unrevealed-reward b{color:#4d651d}.unrevealed-reward span{line-height:1.35}
 @media(max-width:700px){.masthead{height:auto;min-height:0;flex-wrap:wrap;justify-content:center;gap:6px;padding:5px}.masthead .brand{width:53%;height:auto;aspect-ratio:420/115}.compact-hud{width:100%;max-width:none;padding:7px 9px;margin:0}.hud-stat{padding:0 5px}.hud-identity{font-size:12px}.hud-stat strong{font-size:15px}}
+
+/* Original district-specific comic panoramas with street character layers. */
+.city-scene{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:4/1;min-height:0;background-size:100% 400%;background-repeat:no-repeat;background-image:url("/images/district-north-v1.webp");background-position:0 0;background-color:#c5b17d;border:1px solid #5d5135}
+.scene-stolczyn,.scene-skolwin,.scene-golecino-goclaw,.scene-zelechowa{background-image:url("/images/district-north-v1.webp")}
+.scene-niebuszewo,.scene-warszewo,.scene-centrum,.scene-stare-miasto{background-image:url("/images/district-center-v1.webp")}
+.scene-pogodno,.scene-pomorzany,.scene-dabie,.scene-sloneczne{background-image:url("/images/district-south-east-v1.webp")}
+.scene-krzekowo,.scene-bukowe{background-image:url("/images/district-west-forest-v1.webp");background-size:100% 200%}
+.scene-stolczyn,.scene-niebuszewo,.scene-pogodno,.scene-krzekowo{background-position:0 0}
+.scene-skolwin,.scene-warszewo,.scene-pomorzany{background-position:0 33.333333%}
+.scene-golecino-goclaw,.scene-centrum,.scene-dabie{background-position:0 66.666667%}
+.scene-zelechowa,.scene-stare-miasto,.scene-sloneczne,.scene-bukowe{background-position:0 100%}
+.city-street-character{position:absolute;bottom:1%;height:78%;aspect-ratio:1/1;display:block;left:58%;pointer-events:none;background-image:url("/images/district-street-characters-v1.webp");background-size:400% 200%;background-repeat:no-repeat;background-position:0 0;filter:drop-shadow(1px 3px 1px #21170d50)}
+.scene-stolczyn .city-street-character{left:55%;height:70%;background-position:0 0}
+.scene-skolwin .city-street-character{left:12%;height:76%;background-position:100% 0}
+.scene-golecino-goclaw .city-street-character{left:23%;height:76%;background-position:33.333333% 0}
+.scene-zelechowa .city-street-character{left:67%;height:68%;background-position:100% 100%}
+.scene-niebuszewo .city-street-character{left:4%;height:69%;background-position:66.666667% 100%}
+.scene-warszewo .city-street-character{left:8%;height:75%;background-position:100% 0}
+.scene-centrum .city-street-character{left:39%;height:70%;background-position:33.333333% 0}
+.scene-stare-miasto .city-street-character{left:67%;height:72%;background-position:0 100%}
+.scene-pogodno .city-street-character{left:62%;height:68%;background-position:66.666667% 0}
+.scene-pomorzany .city-street-character{left:6%;height:77%;background-position:100% 100%}
+.scene-dabie .city-street-character{left:17%;height:70%;background-position:0 0}
+.scene-sloneczne .city-street-character{left:68%;height:72%;background-position:33.333333% 100%}
+.scene-krzekowo .city-street-character{left:13%;height:70%;background-position:66.666667% 100%}
+.scene-bukowe .city-street-character{left:18%;height:71%;background-position:33.333333% 100%}
+@media(max-width:700px){.city-scene{aspect-ratio:4/1;min-height:0}}
