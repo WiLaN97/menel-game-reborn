@@ -144,3 +144,12 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .image-map-label{font: bold 9px Arial,sans-serif;fill:#28210c;paint-order:stroke;stroke:#fff5d5;stroke-width:1.9;pointer-events:none}
 .image-map .map-zoom{top:6px;left:6px}.image-map .map-zoom button{font-size:11px;padding:4px 7px}
 @media(max-width:700px){.image-map{height:auto;aspect-ratio:1/1}}
+
+/* Original retro vector map */
+.illustrated-map{height:auto;aspect-ratio:790/617;max-height:none;background:#eadbb8}
+.illustrated-map svg{display:block;width:100%;height:100%;aspect-ratio:790/617;background:#eadbb8}
+.illustrated-map .map-zoom{top:7px;left:7px}
+.illustrated-map .map-zoom button{font-size:11px;padding:4px 7px}
+.map-legend span{display:inline-flex;align-items:center;gap:4px}.legend-swatch{display:inline-block;width:12px;height:12px;border:1px solid #6d582e;border-radius:3px;box-shadow:inset 0 1px 2px #fff5}
+.legend-swatch.available{background:#8caf4f}.legend-swatch.chosen{background:#f4c33e}.legend-swatch.locked{background:#dcb879}.legend-swatch.neutral{background:#d6cfb1}
+@media(max-width:700px){.illustrated-map{height:auto;aspect-ratio:790/617}}

@@ -69,21 +69,21 @@ function newsTick(){if(!news)return;const remaining=news.nextAt-(Date.now()+cloc
 async function loadNews(){if(newsLoading)return;newsLoading=true;newsAttempt=Date.now();try{const data=await api("/api/news");if(!news||news.tick!==data.tick){const date=new Intl.DateTimeFormat("pl-PL",{timeZone:"Europe/Warsaw",hour:"2-digit",minute:"2-digit"});$("#newsStories").replaceChildren(...data.items.map((item,i)=>{const a=document.createElement("article");a.className="news-story"+(!i?" latest":"");const meta=document.createElement("div");meta.className="news-meta";meta.textContent=item.place+" · "+date.format(new Date(item.publishedAt));const h=document.createElement("h3");h.textContent=item.title;const p=document.createElement("p");p.textContent=item.body;a.append(meta,h,p);return a}))}news=data;clockOffset=data.serverNow-Date.now();newsTick()}catch(e){if(!news)$("#newsStories").textContent="Redakcja chwilowo niedostępna. Kolejna próba za chwilę."}finally{newsLoading=false}}
 setInterval(()=>{if(player)loadNews()},30000);
 
-// The exact uploaded image and clickable areas share the same 606×606 coordinate space.
-const NS="http://www.w3.org/2000/svg";
-const svgEl=(tag,attrs={})=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el};
-function updateMapSelection(){if(!mapDrawn||!player)return;document.querySelectorAll("#mapCanvas .district-shape").forEach(el=>{const d=districts.find(x=>x.id===el.dataset.id);el.classList.toggle("locked",!!d&&d.minLevel>player.level);el.classList.toggle("chosen",!!d&&d.id===selectedId);if(d)el.setAttribute("aria-pressed",String(d.id===selectedId))})}
-function applyMapZoom(){const w=606/mapZoom,h=w;const target=mapZoom===1?[303,303]:mapCenters.get(selectedId)||[303,303];const x=Math.min(606-w,Math.max(0,target[0]-w/2)),y=Math.min(606-h,Math.max(0,target[1]-h/2));$("#mapCanvas").setAttribute("viewBox",[x,y,w,h].join(" "));$("#zoomIn").disabled=mapZoom>=3;$("#zoomOut").disabled=mapZoom<=1}
+// The illustrated vector map is drawn directly into the page; no old raster is loaded.
+function updateMapSelection(){if(!mapDrawn||!player)return;document.querySelectorAll("#mapCanvas .district-shape, #mapCanvas .map-label-chip").forEach(el=>{const d=districts.find(x=>x.id===el.dataset.id);el.classList.toggle("locked",!!d&&d.minLevel>player.level);el.classList.toggle("chosen",!!d&&d.id===selectedId);if(d&&el.classList.contains("district-shape"))el.setAttribute("aria-pressed",String(d.id===selectedId))})}
+function applyMapZoom(){const [bx,by,bw,bh]=CityMap.bounds,w=bw/mapZoom,h=bh/mapZoom;const target=mapZoom===1?[bx+bw/2,by+bh/2]:mapCenters.get(selectedId)||[bx+bw/2,by+bh/2];const x=Math.min(bx+bw-w,Math.max(bx,target[0]-w/2)),y=Math.min(by+bh-h,Math.max(by,target[1]-h/2));$("#mapCanvas").setAttribute("viewBox",[x,y,w,h].join(" "));$("#zoomIn").disabled=mapZoom>=3;$("#zoomOut").disabled=mapZoom<=1}
 $("#zoomIn").onclick=()=>{mapZoom=Math.min(3,mapZoom*1.5);applyMapZoom()};$("#zoomOut").onclick=()=>{mapZoom=Math.max(1,mapZoom/1.5);applyMapZoom()};$("#zoomReset").onclick=()=>{mapZoom=1;applyMapZoom()};
 function drawImageMap(){
-  if(mapDrawn||!districts.length)return;const svg=$("#mapCanvas");svg.replaceChildren();mapCenters.clear();
-  svg.append(svgEl("image",{href:CityMap.src,x:0,y:0,width:CityMap.width,height:CityMap.height,"aria-hidden":"true"}));
+  if(mapDrawn||!districts.length)return;mapCenters.clear();
   for(const area of CityMap.areas){const d=districts.find(x=>x.id===area.id);if(!d)continue;mapCenters.set(d.id,area.center);
-    const path=svgEl("polygon",{points:area.points.map(x=>x.join(",")).join(" "),"class":"district-shape playable","role":"button","tabindex":"0","aria-label":d.name+" · "+d.rate+" puszek/min · poziom "+d.minLevel});path.dataset.id=d.id;
-    const title=svgEl("title");title.textContent=d.name+" · "+d.rate+" puszek/min · poziom "+d.minLevel;path.append(title);
-    const choose=()=>selectDistrict(d.id);path.addEventListener("click",choose);path.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose()}});
-    svg.append(path);
-    if(area.short&&area.short.length>1){const label=svgEl("text",{x:area.center[0],y:area.center[1]+3,"text-anchor":"middle","class":"image-map-label","aria-hidden":"true"});label.textContent=area.short;svg.append(label)}
+    const choose=()=>selectDistrict(d.id);
+    for(const node of document.querySelectorAll('#mapCanvas [data-id="'+d.id+'"]')){
+      node.addEventListener("click",choose);
+      if(node.classList.contains("district-shape")){
+        const label=d.name+" · "+d.rate+" puszek/min · poziom "+d.minLevel;node.setAttribute("aria-label",label);node.querySelector("title").textContent=label;
+        node.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose()}});
+      }
+    }
   }
   mapDrawn=true;updateMapSelection();applyMapZoom();
 }
