@@ -1004,3 +1004,14 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 #game .potential-display{display:grid;gap:4px;padding:8px 10px;margin:6px 0;border:1px solid #76745e;background:#393d32;color:#e5d7af}
 #game .potential-display small{font-size:11px;color:#bab59f}
 @media(max-width:600px){#game .brand.edition-brand{min-height:52px;padding:8px;gap:8px}#game .edition-wordmark{font-size:clamp(25px,6.1vw,34px)}#game .edition-subtitle{font-size:8px;letter-spacing:.1em;padding-left:7px}}
+
+
+/* Pet shop: consistent high-contrast retro palette, including owned/locked cards. */
+#game .pets-panel :is(.pet-card,.pet-card.pet-active,.pet-card.pet-locked,.active-pet,.pet-walk){background:#383a34;color:#f5ecd7;border-color:#827b65;opacity:1}
+#game .pets-panel :is(h1,h2,h3,h4,p,small,label,strong,b,.pet-owned-head span,.pet-empty,.pet-price span,.pet-bond){color:#f5ecd7}
+#game .pets-panel .pet-price{background:#292c27;border:1px solid #827b65;padding:6px}
+#game .pets-panel .pet-price b{color:#ffdc91;font-weight:700}
+#game .pets-panel .pet-price span{color:#f5ecd7}
+#game .pets-panel :is(.pet-stats span,.pet-status,.pet-wallet){background:#292c27;color:#f5ecd7;border-color:#827b65}
+#game .pets-panel button:disabled{background:#494b43;color:#ded9ca;opacity:1;border-color:#827b65}
+#game .pets-panel :is(input,select){background:#292c27;color:#f5ecd7;border-color:#827b65}
