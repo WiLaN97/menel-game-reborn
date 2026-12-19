@@ -1,6 +1,6 @@
 let pvpData=null,gangData=null,achievementData=[],gearCatalog=[],inventoryData=[],featureBusy=false;
 let skillCatalog=[],skillBusy=false,statePolling=false,skillPollAt=0;
-let skillView="all";let riskMarkup="";let inventoryFilter="all",shopFilter="all";let districtsLoading=false,potentialNextAt=0,potentialPollAt=0;
+let skillView="all";let riskMarkup="";let inventoryFilter="all",shopFilter="all",lombardFilter="all",lombardOwned=false;let districtsLoading=false,potentialNextAt=0,potentialPollAt=0;
 let melinaCatalog=[],melinaHomes=[],melinaSlots=[],melinaView="bed",melinaBusy=false;
 const AVATAR_KEYS=["avatar-1","avatar-2","avatar-3","avatar-4","avatar-5","avatar-6"];let avatarBusy=false;let avatarRequest=0;let petCatalog=[];let petBusy=false;let mode="login";let player=null;let districts=[];let selectedId="stolczyn";let job=null;let clockOffset=0;let market=null;let marketLoading=false;let lastMarketAttempt=0;const DURATIONS=[1,10,30,60,180,360,540,720];let busy=false;let cityView="yard";let news=null,newsLoading=false,newsAttempt=0;let mapDrawn=false,mapZoom=1,mapCenters=new Map();
 const $=s=>document.querySelector(s);
@@ -24,7 +24,7 @@ function renderPlayer(p){const oldJourney=player?.journey,changedDistrict=player
 const CITY_SCENES=new Set(["stolczyn","skolwin","golecino-goclaw","zelechowa","niebuszewo","warszewo","centrum","stare-miasto","pogodno","pomorzany","dabie","sloneczne","krzekowo","bukowe"]);
 function renderDistrict(d){if(!d)return;const scene=$("#cityScene");scene.className="city-scene scene-"+(CITY_SCENES.has(d.id)?d.id:"stolczyn");scene.setAttribute("aria-label","Ilustrowana ulica osiedla "+d.name);$("#headerDistrict").textContent=d.name;$("#panoramaDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
 $("#headerProfile").onclick=()=>navigate("profile");
-function openCityView(view,filter="all"){if(view==="supplies")shopFilter=filter;cityView=view;navigate("city",view);document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));if(view==="map"){renderMap();tick();drawImageMap()}if(view==="yard"){loadNews()}if(view==="collect")renderCollection();if(view==="beg")renderBeg();if(view==="scrap"){closeScrapSale();renderScrap();loadMarket()}if(view==="supplies")renderCondition();if(view==="districts"){renderDistrictDirectory();loadDistricts()}if(view==="music")renderActions()}
+function openCityView(view,filter="all"){if(view==="supplies")shopFilter=filter;cityView=view;navigate("city",view);document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));if(view==="map"){renderMap();tick();drawImageMap()}if(view==="yard"){loadNews()}if(view==="collect")renderCollection();if(view==="beg")renderBeg();if(view==="scrap"){closeScrapSale();renderScrap();loadMarket()}if(view==="supplies")renderCondition();if(view==="districts"){renderDistrictDirectory();loadDistricts()}if(view==="music")renderActions();if(view==="lombard")renderLombard()}
 document.querySelectorAll("[data-city-view]").forEach(b=>b.onclick=()=>openCityView(b.dataset.cityView));
 const CITY_DESTINATIONS={equipment:["melina","furn"],petshop:["pets","adopt"],laundry:["melina","hygiene"],homes:["melina","home"],workshops:["career","work"]};
 function openCityDestination(key){const target=CITY_DESTINATIONS[key];if(!target)return;navigate(target[0],key);chooseSub(target[0],target[1]);}
@@ -137,15 +137,33 @@ $("#actionMusic").onclick=()=>featureAction("/api/action/music",{},d=>{$("#actio
 $("#riskClaim").onclick=()=>featureAction("/api/work/claim",{},d=>{$("#actionResult").textContent=d.message;loadRiskHistory();loadOverview()});
 $("#riskCancel").onclick=()=>{if(confirm("Przerwać akcję bez nagrody?"))featureAction("/api/work/cancel",{},d=>{$("#actionResult").textContent=d.message})};
 async function loadRiskHistory(){if(!player)return;const id=player.id;try{const d=await api("/api/actions/history");if(player?.id!==id)return;$("#riskHistory").innerHTML=(d.history||[]).map(r=>'<div><span>'+esc(r.name)+'<small>'+new Date(r.date).toLocaleString("pl-PL")+'</small></span><b class="'+(r.success?'market-up':'market-down')+'">'+(r.success?'+':'−')+money(r.amount)+'</b></div>').join("")||"<p>Nie masz jeszcze zakończonych akcji.</p>"}catch(e){$("#riskHistory").textContent="Historia chwilowo niedostępna."}}
+function collectibleCard(x,p,inLombard){
+ const quantity=p.collectibles?.[x.id]||0,art=x.art%25,atlas=x.art<25?"a":"b";
+ return '<article class="collectible-card rarity-'+esc(x.rarity)+'"><span role="img" aria-label="'+esc(x.name)+'" class="collectible-art atlas-'+atlas+' tile-'+art+'"></span><div><h3>'+esc(x.name)+'</h3><p class="rarity-label">'+esc(x.label)+'</p><p>Cena: <b>'+money(x.priceCents)+'</b> · Posiadasz: '+quantity+'</p></div>'+(inLombard?(quantity?'<div class="collectible-buttons"><button data-sell-find="'+esc(x.id)+'" data-quantity="1" '+(busy?'disabled':'')+'>Sprzedaj 1</button>'+(quantity>1?'<button data-sell-find="'+esc(x.id)+'" data-quantity="'+quantity+'" '+(busy?'disabled':'')+'>Sprzedaj wszystkie</button>':'')+'</div>':'<small>Nie posiadasz</small>'):'<button data-open-lombard>Do lombardu</button>')+'</article>';
+}
+function renderLombard(){
+ if(!player)return;
+ const p=player,items=(p.collectibleCatalog||[]).filter(x=>(lombardFilter==="all"||lombardFilter===x.rarity)&&(!lombardOwned||p.collectibles?.[x.id]>0));
+ $("#lombardCash").textContent=money(p.cashCents);
+ $("#lombardItems").innerHTML=items.map(x=>collectibleCard(x,p,true)).join("")||"<p>Nie masz przedmiotów w tej kategorii.</p>";
+ document.querySelectorAll("[data-sell-find]").forEach(b=>b.onclick=()=>perform("/api/lombard/sell",{id:b.dataset.sellFind,quantity:Number(b.dataset.quantity)}));
+}
+$("#lombardRarity").onchange=()=>{lombardFilter=$("#lombardRarity").value;renderLombard()};
+$("#lombardOwned").onchange=()=>{lombardOwned=$("#lombardOwned").checked;renderLombard()};
 function renderInventory(){
  if(!player)return;const p=player,owned=(p.supplyCatalog||[]).filter(x=>p.supplies?.[x.id]>0),items=owned.filter(x=>inventoryFilter==="all"||x.stat===inventoryFilter);
- $("#inventoryCash").textContent=money(p.cashCents);$("#inventoryCans").textContent=p.cans;$("#inventoryCount").textContent=owned.reduce((n,x)=>n+p.supplies[x.id],0);
- $("#inventoryCategoryHeading").textContent=inventoryFilter==="all"?"Twój plecak":CONDITION_CATEGORIES[inventoryFilter];
- $("#inventoryCategoryStatus").textContent=inventoryFilter==="all"?"":CONDITION_LABELS[inventoryFilter]+": "+(p[inventoryFilter]??100)+"% · "+items.reduce((n,x)=>n+p.supplies[x.id],0)+" szt. w tej kategorii";
+ $("#inventoryCash").textContent=money(p.cashCents);$("#inventoryCans").textContent=p.cans;const finds=(p.collectibleCatalog||[]).filter(x=>p.collectibles?.[x.id]>0);$("#inventoryCount").textContent=owned.reduce((n,x)=>n+p.supplies[x.id],0)+finds.reduce((n,x)=>n+p.collectibles[x.id],0);
+ $("#inventoryCategoryHeading").textContent=inventoryFilter==="all"?"Twój plecak":inventoryFilter==="collectibles"?"Znaleziska":CONDITION_CATEGORIES[inventoryFilter];
+ $("#inventoryCategoryStatus").textContent=inventoryFilter==="all"?"":inventoryFilter==="collectibles"?finds.reduce((n,x)=>n+p.collectibles[x.id],0)+" szt. znalezisk":CONDITION_LABELS[inventoryFilter]+": "+(p[inventoryFilter]??100)+"% · "+items.reduce((n,x)=>n+p.supplies[x.id],0)+" szt. w tej kategorii";
  selectSupplyFilter("[data-inventory-filter]","inventoryFilter",inventoryFilter);
  $("#inventoryLastFind").textContent=p.lastFind?"Ostatnie znalezisko: "+p.lastFind:"Nie zapisano jeszcze ostatniego znaleziska.";
  $("#inventoryBlock").textContent=p.journey||p.work||job?"Możesz używać zapasów bez przerywania zajęcia.":"";
- $("#inventoryItems").innerHTML=items.map(x=>'<article class="inventory-item"><span class="supply-icon" aria-hidden="true">'+esc(x.icon)+'</span><div><h3>'+esc(x.name)+'</h3><p>'+esc(CONDITION_LABELS[x.stat])+' +'+x.gain+' pkt proc.</p><b>Ilość: '+p.supplies[x.id]+'</b></div><button data-supply-use="'+esc(x.id)+'" '+(busy||p[x.stat]>=100?'disabled':'')+'>Użyj</button></article>').join("")||'<p>'+ (inventoryFilter==="all"?"Plecak jest pusty. Zbieraj puszki lub odwiedź sklep.":"Nie masz przedmiotów w tej kategorii. Skorzystaj z przycisku Sklep.")+'</p>';
+ const supplyHtml=items.map(x=>'<article class="inventory-item"><span class="supply-icon" aria-hidden="true">'+esc(x.icon)+'</span><div><h3>'+esc(x.name)+'</h3><p>'+esc(CONDITION_LABELS[x.stat])+' +'+x.gain+' pkt proc.</p><b>Ilość: '+p.supplies[x.id]+'</b></div><button data-supply-use="'+esc(x.id)+'" '+(busy||p[x.stat]>=100?'disabled':'')+'>Użyj</button></article>').join("");
+ const findHtml=(inventoryFilter==="all"||inventoryFilter==="collectibles")?finds.map(x=>collectibleCard(x,p,false)).join(""):"";
+ $("#inventoryItems").innerHTML=supplyHtml+findHtml||"<p>Nie masz przedmiotów w tej kategorii.</p>";
+ $("#inventoryShop").textContent=inventoryFilter==="collectibles"?"Lombard":"Sklep";
+ document.querySelectorAll("[data-open-lombard]").forEach(b=>b.onclick=()=>openCityView("lombard"));
+ if(cityView==="lombard")renderLombard();
  document.querySelectorAll("#inventoryItems [data-supply-use]").forEach(b=>b.onclick=()=>perform("/api/inventory/use",{id:b.dataset.supplyUse}));
 }
 async function loadInventoryHistory(){if(!player)return;const id=player.id;try{$("#inventoryHistory").textContent="Wczytywanie…";const d=await api("/api/inventory");if(player?.id!==id)return;$("#inventoryHistory").innerHTML=(d.history||[]).map(r=>'<div><span>'+esc(r.district||"Zbieranie puszek")+'<small>'+new Date(r.date).toLocaleString("pl-PL")+'</small><small>'+esc(r.items===null?"Szczegóły znalezisk nie były jeszcze zapisywane":r.items.length?r.items.map(x=>x.name+" ×"+x.quantity).join(", "):"Bez dodatkowych znalezisk")+'</small></span><b>+'+r.cans+' puszek</b></div>').join("")||"<p>Brak zakończonych tras.</p>"}catch(e){$("#inventoryHistory").textContent="Historia chwilowo niedostępna."}}
@@ -301,7 +319,7 @@ function openCondition(key){
 }
 document.querySelectorAll("[data-inventory-filter]").forEach(b=>b.onclick=()=>{inventoryFilter=b.dataset.inventoryFilter;renderInventory()});
 document.querySelectorAll("[data-shop-filter]").forEach(b=>b.onclick=()=>{shopFilter=b.dataset.shopFilter;renderCondition()});
-$("#inventoryShop").onclick=()=>openCityView("supplies",inventoryFilter);
+$("#inventoryShop").onclick=()=>inventoryFilter==="collectibles"?openCityView("lombard"):openCityView("supplies",inventoryFilter);
 
 function renderCondition(){
  if(!player)return;
@@ -533,7 +551,7 @@ async function loadChat(){
  const list=data.messages||[],signature=list.map(m=>m.id).join(",");
  if(signature===chatSignature&&$("#chatMessages").childElementCount)return;
  chatSignature=signature;const box=$("#chatMessages"),atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<45;
- const nodes=list.map(m=>{const line=document.createElement("article"),head=document.createElement("div"),name=document.createElement(m.username===player.username?"b":"button"),time=document.createElement("time"),body=document.createElement("p");name.textContent=m.username;if(m.username!==player.username){name.type="button";name.className="chat-nick";name.title="Napisz prywatnie";name.onclick=()=>m.player_id?openThread({id:String(m.player_id),username:m.username}):composeMail(m.username);}time.textContent=new Date(m.created_at).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Warsaw"});body.textContent=m.body;head.append(name,time);line.append(head,body);if(m.username===player.username)line.className="own-chat";return line});
+ const nodes=list.map(m=>{const line=document.createElement("article"),head=document.createElement("div"),name=document.createElement(m.system_event||m.username===player.username?"b":"button"),time=document.createElement("time"),body=document.createElement("p");name.textContent=m.system_event?"★ SYSTEM":m.username;if(!m.system_event&&m.username!==player.username){name.type="button";name.className="chat-nick";name.title="Napisz prywatnie";name.onclick=()=>m.player_id?openThread({id:String(m.player_id),username:m.username}):composeMail(m.username);}time.textContent=new Date(m.created_at).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Warsaw"});body.textContent=m.body;head.append(name,time);line.append(head,body);if(m.system_event)line.className="rare-chat";else if(m.username===player.username)line.className="own-chat";return line});
  if(!nodes.length){const empty=document.createElement("p");empty.className="chat-empty";empty.textContent="Jeszcze cisza. Napisz pierwszy.";nodes.push(empty)}
  const first=box.querySelector(".chat-empty");box.replaceChildren(...nodes);if(atBottom||first)box.scrollTop=box.scrollHeight;
  }catch(e){if(!$("#chatMessages").querySelector("article"))$("#chatMessages").textContent="Czat chwilowo niedostępny."}

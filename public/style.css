@@ -1029,3 +1029,46 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 #game #mapCanvas .map-label-chip text{fill:#211b12;font-weight:700}
 #game #mapCanvas .map-label-chip.chosen rect{fill:#ffdc75;stroke:#69420b}
 #game #mapCanvas .neutral-label{fill:#332b20;stroke:#f5e8ca;stroke-width:2px}
+
+/* 0.30 – original collectible art and fixed-price pawn shop */
+.lombard-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0;padding:10px;background:#282722;border:1px solid #6d6552}
+.lombard-controls label{display:flex;align-items:center;gap:8px;color:#e5ddc9}
+.lombard-controls select{color:#e5ddc9;background:#35332d;border:1px solid #81765f;padding:5px}
+.lombard-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:8px}
+.collectible-card{--rarity:#b0ada3;display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px;padding:8px;background:linear-gradient(115deg,#35332d,#22221f);border:1px solid #615a4c;border-left:3px solid var(--rarity);min-height:100px;color:#eee6d4}
+.collectible-card h3{margin:0 0 4px;color:var(--rarity);font-size:14px}
+.collectible-card p{margin:3px 0;font-size:12px}
+.collectible-card .rarity-label{color:var(--rarity);font-weight:bold;font-size:11px}
+.collectible-card small{color:#a7a095;font-size:11px}
+.collectible-card>button,.collectible-buttons{grid-column:2;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-start}
+.collectible-card button{font-size:11px;padding:4px 8px}
+.rarity-uncommon{--rarity:#90cf75}.rarity-rare{--rarity:#79b9f4}.rarity-super{--rarity:#d5a1ff;border-color:#9561b1;background:linear-gradient(115deg,#3b2b48,#27222e)}
+.collectible-art{display:block;width:76px;height:76px;grid-row:span 2;background-size:500% 500%;border:1px solid var(--rarity);background-color:#33352e;box-shadow:inset 0 0 5px #0008}
+.atlas-a{background-image:url('/images/lombard-a-v30.webp')}.atlas-b{background-image:url('/images/lombard-b-v30.webp')}
+.rare-chat{border:1px solid #b17ad1!important;background:#392a47!important;color:#e6c6ff!important}
+.rare-chat b{color:#e6b9ff!important}
+.tile-0{background-position:0% 0%}
+.tile-1{background-position:25% 0%}
+.tile-2{background-position:50% 0%}
+.tile-3{background-position:75% 0%}
+.tile-4{background-position:100% 0%}
+.tile-5{background-position:0% 25%}
+.tile-6{background-position:25% 25%}
+.tile-7{background-position:50% 25%}
+.tile-8{background-position:75% 25%}
+.tile-9{background-position:100% 25%}
+.tile-10{background-position:0% 50%}
+.tile-11{background-position:25% 50%}
+.tile-12{background-position:50% 50%}
+.tile-13{background-position:75% 50%}
+.tile-14{background-position:100% 50%}
+.tile-15{background-position:0% 75%}
+.tile-16{background-position:25% 75%}
+.tile-17{background-position:50% 75%}
+.tile-18{background-position:75% 75%}
+.tile-19{background-position:100% 75%}
+.tile-20{background-position:0% 100%}
+.tile-21{background-position:25% 100%}
+.tile-22{background-position:50% 100%}
+.tile-23{background-position:75% 100%}
+.tile-24{background-position:100% 100%}

@@ -1,7 +1,7 @@
 const vm=require('vm'),fs=require('fs'),crypto=require('crypto'),assert=require('node:assert/strict');
 const stub={set(){},use(){},get(){},post(){},listen(){}};const express=()=>stub;express.json=express.static=()=>()=>{};
 class Pool{async query(){return {rows:[],rowCount:0}}}
-const mocks={"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
+const mocks={"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 const backend=vm.createContext({require:k=>mocks[k],process:{env:{DATABASE_URL:"test",SESSION_SECRET:"x".repeat(32)},exit(){}},console});
 vm.runInContext(fs.readFileSync("server.js","utf8"),backend);
 const d=vm.runInContext(`({p:publicPlayer({id:1,username:"Tester",district:"stolczyn",cash:2500,cash_grosze:0,xp:5000,energy:100,cans:12,supplies:{roll:2,beer:1},last_find:"Bułka ×2",pet_key:"roach",owned_pets:["roach"],skill_contacts:3}),DISTRICTS:DISTRICTS.map(x=>publicDistrict(x)),potential:districtPotentialAt(),WORK,BEG_SPOTS,TASKS,SKILLS,HOMES,MELINA_ITEMS,MELINA_SLOTS,PETS,ACHIEVEMENTS,market:marketQuote(),news:newsAt()})`,backend);

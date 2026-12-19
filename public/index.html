@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=37-retro"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=38-lombard"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -66,6 +66,7 @@
   <div class="city-ribbon-row city-ribbon-row-secondary">
     <button data-city-view="collect">Zbieranie puszek</button>
     <button data-city-view="scrap">Skup puszek</button>
+    <button data-city-view="lombard">Lombard</button>
     <button data-city-destination="laundry">Pralnia</button>
     <button data-city-view="beg">Miejsce żebrania</button>
     <button data-city-view="music">Muzyka uliczna</button>
@@ -241,7 +242,11 @@
     <div class="beg-action"><div><h2 id="begSpotName">Ławka pod blokiem</h2><p id="begReward">Losowe datki · koszt 5 MP</p><p id="begClean"></p><button id="begHygiene" class="secondary" type="button">Zadbaj o higienę</button></div><button id="begDistrict" class="primary" disabled>Poproś o datki · 5 MP</button></div>
     <h2>Pojemniki na datki</h2><p>Lepszy pojemnik zachęca przechodniów do hojności. Jednorazowy zakup, stały bonus.</p><div id="begContainers" class="beg-containers"></div>
   </section></div>
-  <div id="city-scrap" class="city-view hidden"><section class="panel scrap-panel">
+  <div id="city-lombard" class="city-view hidden"><section class="panel lombard-panel">
+<div class="page-heading"><div><h1>Lombard</h1><p>Sprzedawaj znaleziska po stałych cenach.</p></div><b id="lombardCash">—</b></div>
+<div class="lombard-controls"><label>Rzadkość <select id="lombardRarity"><option value="all">Wszystkie (50)</option><option value="common">Zwykłe (20)</option><option value="uncommon">Niezwykłe (15)</option><option value="rare">Rzadkie (10)</option><option value="super">Super rzadkie (5)</option></select></label><label><input id="lombardOwned" type="checkbox"> Tylko posiadane</label></div>
+<div id="lombardItems" class="lombard-items"></div></section></div>
+<div id="city-scrap" class="city-view hidden"><section class="panel scrap-panel">
     <div class="page-heading"><div><h1>Skup puszek — <span id="scrapDistrict">—</span></h1><p>Wejdź w interakcję z okienkiem skupu. Kurs znajdziesz na tablicy.</p></div><span class="scrap-owned">Masz puszek: <b id="ownedCans">0</b></span></div>
     <div class="scrap-scene" role="group" aria-label="Interaktywny skup puszek">
       <div id="scrapService" class="scrap-service"><button id="scrapWindow" class="scrap-window" type="button" aria-expanded="false" aria-controls="scrapSale"><span>Sprzedaj puszki</span></button>
@@ -318,7 +323,7 @@
 <h2 class="street-archive-heading">Historia ryzykownych akcji</h2><div id="riskHistory" class="inventory-history"><p>Wczytywanie…</p></div></section></section>
 <section class="page" id="page-inventory"><section class="panel inventory-panel"><div class="page-heading"><div><h1>Inwentarz</h1><p>Przedmioty w plecaku, zapasy i znaleziska.</p></div><button id="inventoryShop">Sklep</button></div>
 <div class="inventory-summary"><div><span>Gotówka</span><strong id="inventoryCash">—</strong></div><div><span>Puszki</span><strong id="inventoryCans">—</strong></div><div><span>Przedmioty</span><strong id="inventoryCount">—</strong></div></div>
-<p id="inventoryLastFind" class="notice"></p><h2 id="inventoryCategoryHeading">Twój plecak</h2><div class="subnav inventory-filter" role="group" aria-label="Kategorie plecaka"><button type="button" class="selected" data-inventory-filter="all">Wszystko</button><button type="button" data-inventory-filter="hunger">Jedzenie</button><button type="button" data-inventory-filter="intoxication">Alkohol</button><button type="button" data-inventory-filter="nicotine">Papierosy</button></div><p id="inventoryCategoryStatus"></p><p id="inventoryBlock"></p><div id="inventoryItems" class="inventory-items"></div>
+<p id="inventoryLastFind" class="notice"></p><h2 id="inventoryCategoryHeading">Twój plecak</h2><div class="subnav inventory-filter" role="group" aria-label="Kategorie plecaka"><button type="button" class="selected" data-inventory-filter="all">Wszystko</button><button type="button" data-inventory-filter="hunger">Jedzenie</button><button type="button" data-inventory-filter="intoxication">Alkohol</button><button type="button" data-inventory-filter="nicotine">Papierosy</button><button type="button" data-inventory-filter="collectibles">Znaleziska</button></div><p id="inventoryCategoryStatus"></p><p id="inventoryBlock"></p><div id="inventoryItems" class="inventory-items"></div>
 <h2 class="street-archive-heading">Historia zbierania i znalezisk</h2><div id="inventoryHistory" class="inventory-history"><p>Wczytywanie…</p></div>
 </section></section><section class="page" id="page-development"><section class="panel development-panel">
   <div class="page-heading"><div><h1>Kształcenie</h1><p>Ucz się nowych sztuczek i zwiększaj swoje możliwości. Jedna nauka naraz, także po wylogowaniu.</p></div><b class="pet-wallet">Gotówka: <span id="skillCash">—</span></b></div>
@@ -336,7 +341,7 @@
 </div><div data-subpane="career:daily" class="subpane hidden"><h2>Cele dzienne</h2><p>Nowa pula o północy czasu polskiego.</p><div id="tasks-day" class="career-grid"></div>
 </div><div data-subpane="career:week" class="subpane hidden"><h2>Cele tygodniowe</h2><p>Nowa pula w poniedziałek. Postęp jest wspólny z celami dziennymi.</p><div id="tasks-week" class="career-grid"></div>
 </div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.28.1 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.30 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
 </div><!-- game-workbench -->
 <aside id="streetChat" class="street-chat" aria-label="Czat uliczny">
 <header class="chat-head"><span class="chat-dot"></span><strong>Czat uliczny</strong><button id="chatToggle" aria-label="Zwiń lub rozwiń czat" aria-expanded="true">−</button></header>
@@ -349,5 +354,5 @@
 <div id="mailConversation" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailThreadBack" type="button" aria-label="Wróć do poczty">‹</button><strong id="mailThreadName"></strong></div><div id="mailThreadMessages" class="chat-messages" role="log" aria-live="polite"></div><form id="mailReplyForm" class="chat-compose"><textarea id="mailReplyInput" aria-label="Prywatna wiadomość" maxlength="1000" rows="2" placeholder="Napisz prywatnie…" required></textarea><button type="submit">Wyślij</button><button id="mailReplyInvite" type="button" class="hidden">Zaproś do bandy</button></form></div>
 <div id="mailCompose" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailComposeBack" type="button" aria-label="Wróć do poczty">‹</button><strong>Nowa wiadomość</strong></div><form id="mailComposeForm" class="chat-compose mail-new-form"><label for="mailRecipient">Do gracza</label><input id="mailRecipient" maxlength="20" placeholder="Login gracza" required><label for="mailInput">Wiadomość</label><textarea id="mailInput" maxlength="1000" rows="5" placeholder="Treść wiadomości…" required></textarea><button type="submit">Wyślij prywatnie</button><button id="mailInviteButton" type="button" class="hidden">Zaproś do bandy</button></form></div><small id="mailStatus" aria-live="polite"></small></div></div>
 </aside>
-<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=37-retro"></script></body></html>
+<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=38-lombard"></script></body></html>
 
