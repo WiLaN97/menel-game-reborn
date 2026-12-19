@@ -4,7 +4,7 @@ const PgSession = require("connect-pg-simple")(session);
 const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
-const { createHmac } = require("node:crypto");
+const { createHmac, randomInt } = require("node:crypto");
 const { rateLimit } = require("express-rate-limit");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
@@ -177,7 +177,13 @@ function marketQuote(now=Date.now()){
   return {tick,priceCents:marketPrice(tick),previousPriceCents:marketPrice(tick-1),nextAt:(tick+1)*MARKET_INTERVAL,serverNow:now,
     history:Array.from({length:12},(_,i)=>({tick:tick-11+i,priceCents:marketPrice(tick-11+i)}))};
 }
-const collectionXP=(minutes,d)=>Math.ceil(minutes/10)*(1+d.tier);
+// Triangular distribution: extremes are rare; stochastic rounding preserves short-route variability.
+function boundedRoll(base,spread,minimum=0){
+  const deviation=(randomInt(0,10001)+randomInt(0,10001))/10000-1;
+  const raw=Math.max(0,base*(1+deviation*spread)),whole=Math.floor(raw);
+  return Math.max(minimum,whole+(randomInt(0,10000)<Math.round((raw-whole)*10000)?1:0));
+}
+const collectionXP=(minutes,d)=>boundedRoll(Math.ceil(minutes/10)*(1+d.tier),.15,1);
 const districtById = id => DISTRICTS.find(d => d.id === id);
 // Independent economy tuned for Szczecin Reborn; bonus is a percentage of the base donation.
 const PETS = [
@@ -495,7 +501,8 @@ function melinaOf(p){
   return {owned,items,collectionBonus:items.reduce((sum,x)=>sum+x.collectionBonus,0),donationBonus:items.reduce((sum,x)=>sum+x.donationBonus,0)};
 }
 const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus;
-const collectionCans=(minutes,d,p)=>Math.floor(minutes*d.rate*(100+melinaOf(p).collectionBonus)/100);
+const collectionCans=(minutes,d,p)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus)/100,.30);
+const donationCents=(d,p)=>boundedRoll((250+(d.tier-1)*25)*(100+totalDonationBonus(p))/100,.30,1);
 const nextMelinaEquipment=(p,item)=>[...melinaOf(p).items.filter(x=>x.slot!==item.slot).map(x=>x.id),item.id];
 
 
@@ -563,7 +570,7 @@ app.get("/healthz", async (_req,res) => {
   try { await pool.query("SELECT 1"); res.json({ok:true}); }
   catch { res.status(503).json({ok:false}); }
 });
-const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes,cans:j.reward_cans,xp:j.reward_xp} : null;
+const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;
 async function getJob(db,id){return (await db.query("SELECT * FROM collection_jobs WHERE player_id=$1",[id])).rows[0]||null;}
 class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 async function withPlayer(req,res,fn){
@@ -682,7 +689,7 @@ app.post("/api/collection/claim",auth,async(req,res)=>withPlayer(req,res,async(c
   const q=await c.query("UPDATE players SET cans=cans+$1,xp=xp+$2 WHERE id=$3 RETURNING *",[job.reward_cans,job.reward_xp,p.id]);
   await c.query("DELETE FROM collection_jobs WHERE player_id=$1",[p.id]);
   await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'collection',$2)",[p.id,job.reward_cans]);
-  return {job:null,player:publicPlayer(q.rows[0]),message:"Zebrano "+job.reward_cans+" puszek i "+job.reward_xp+" XP!"};
+  return {job:null,reward:{cans:job.reward_cans,xp:job.reward_xp},player:publicPlayer(q.rows[0]),message:"Zebrano "+job.reward_cans+" puszek i "+job.reward_xp+" XP!"};
 }));
 app.post("/api/collection/cancel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const job=await getJob(c,p.id);
@@ -736,7 +743,7 @@ app.post("/api/action/:type",auth,async(req,res)=>{
   if(req.params.type==="cans")return res.status(400).json({error:"Wybierz dzielnicę i czas zbierania na mapie."});
   if(req.params.type==="music")return res.status(410).json({error:"Granie na ulicy zostało wyłączone."});
   const actions={
-    beg:{cash:8,cans:0,xp:5,energy:5,hunger:0,msg:"Ktoś wrzucił Ci parę złotych."}
+    beg:{cans:0,energy:5}
   };
   const a=Object.hasOwn(actions,req.params.type)?actions[req.params.type]:null; if(!a) return res.status(404).json({error:"Nieznana akcja."});
   const client=await pool.connect();
@@ -749,12 +756,12 @@ app.post("/api/action/:type",auth,async(req,res)=>{
     if(await getJob(client,p.id)){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw zakończ zbieranie puszek."});}
     if(p.last_action_at && Date.now()-new Date(p.last_action_at).getTime()<8000) { await client.query("ROLLBACK"); return res.status(429).json({error:"Złap oddech. Spróbuj za kilka sekund."}); }
     if(p.energy<a.energy) { await client.query("ROLLBACK"); return res.status(400).json({error:"Brakuje energii. Odpocznij chwilę."}); }
-    const rewardCents=Math.round(a.cash*100*(100+totalDonationBonus(p))/100),total=(p.cash_grosze||0)+rewardCents;
-    await client.query("UPDATE players SET cash=cash+$1,cash_grosze=$7,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6 WHERE id=$5",[Math.floor(total/100),a.cans,a.xp,a.energy,p.id,actionDistrict.id,total%100]);
+    const rewardCents=donationCents(actionDistrict,p),rewardXP=randomInt(4,7),total=(p.cash_grosze||0)+rewardCents;
+    await client.query("UPDATE players SET cash=cash+$1,cash_grosze=$7,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6 WHERE id=$5",[Math.floor(total/100),a.cans,rewardXP,a.energy,p.id,actionDistrict.id,total%100]);
     await client.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,$2,$3)",[p.id,"beg_cents",rewardCents]);
     await client.query("COMMIT");
     const updated=await pool.query("SELECT * FROM players WHERE id=$1",[p.id]);
-    res.json({message:"Otrzymano "+(rewardCents/100).toFixed(2).replace(".",",")+" zł"+(totalDonationBonus(p)?" (z bonusem +"+totalDonationBonus(p)+"%)":"")+".",player:publicPlayer(updated.rows[0])});
+    res.json({message:"Otrzymano "+(rewardCents/100).toFixed(2).replace(".",",")+" zł i "+rewardXP+" XP"+(totalDonationBonus(p)?" (z bonusem +"+totalDonationBonus(p)+"%)":"")+".",player:publicPlayer(updated.rows[0])});
   } catch(e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
 });
 app.post("/api/shop/buy",auth,async(req,res)=>{

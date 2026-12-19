@@ -282,3 +282,18 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
  .mainnav .navlink,.mainnav .navlink:not(:first-child){height:clamp(42px,8cqw,62px);aspect-ratio:auto;font-size:clamp(12px,2.25cqw,18px);gap:7px;padding:5px}
  .nav-icon{width:clamp(24px,5.9cqw,38px)}
 }
+
+/* Compact identity and resource HUD, no separate middle or lower stats strip */
+.masthead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 1.07cqw;height:clamp(86px,6.8cqw,114px);background:linear-gradient(100deg,#343b20,#26351e 42%,#24291b)}
+.masthead .brand{height:100%;width:25.5%;flex:none}
+.compact-hud{margin-left:auto;max-width:680px;width:min(67%,680px);padding:7px 12px;border:1px solid #6f7940;border-radius:6px;box-shadow:inset 0 1px 3px #81934a30;background:#22291b;color:#f8eccb}
+.hud-identity{display:flex;align-items:center;gap:9px;min-width:0;font:clamp(11px,1.05cqw,16px)/1.2 Arial,sans-serif;color:#c5c6a9;padding:0 0 5px;border-bottom:1px solid #546039}
+.hud-identity strong{font-weight:bold;font-size:1.04em;color:#fff4d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
+.hud-identity span:nth-child(2){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hud-identity span:last-child{margin-left:auto;white-space:nowrap;color:#c3d88d}
+.hud-stats{display:grid;grid-template-columns:1.45fr 1fr 1fr 1fr;gap:0;align-items:center;padding-top:5px}
+.hud-stat{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;padding:0 8px;border-left:1px solid #545b39;text-align:center}
+.hud-stat:first-child{border:0;padding-left:0;text-align:left}.hud-stat:last-child{padding-right:0}
+.hud-stat small{font-size:clamp(10px,.87cqw,14px);color:#c3c4a4}.hud-stat strong{font-size:clamp(15px,1.3cqw,21px);line-height:1.05;font-variant-numeric:tabular-nums;color:#f7ecd0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud-cash strong{color:#f5d276}
+.unrevealed-reward{display:flex;flex-direction:column;gap:5px;border:1px solid #aa8d55;border-radius:5px;background:#f9e7b6;padding:10px 12px;margin:9px 0;color:#69491d;font-size:.86em}.unrevealed-reward b{color:#4d651d}.unrevealed-reward span{line-height:1.35}
+@media(max-width:700px){.masthead{height:auto;min-height:0;flex-wrap:wrap;justify-content:center;gap:6px;padding:5px}.masthead .brand{width:53%;height:auto;aspect-ratio:420/115}.compact-hud{width:100%;max-width:none;padding:7px 9px;margin:0}.hud-stat{padding:0 5px}.hud-identity{font-size:12px}.hud-stat strong{font-size:15px}}
