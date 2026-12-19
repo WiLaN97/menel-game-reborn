@@ -179,6 +179,188 @@ function marketQuote(now=Date.now()){
 }
 const collectionXP=(minutes,d)=>Math.ceil(minutes/10)*(1+d.tier);
 const districtById = id => DISTRICTS.find(d => d.id === id);
+// Independent economy tuned for Szczecin Reborn; bonus is a percentage of the base donation.
+const PETS = [
+  {
+    "id": "roach",
+    "name": "Karaluch",
+    "icon": "🪳",
+    "priceCents": 5,
+    "minXP": 0,
+    "attack": 0,
+    "defense": 1,
+    "donationBonus": 0,
+    "description": "Najtańszy towarzysz. Nie wymaga wiele."
+  },
+  {
+    "id": "goldfish",
+    "name": "Złota rybka",
+    "icon": "🐠",
+    "priceCents": 180,
+    "minXP": 0,
+    "attack": 1,
+    "defense": 2,
+    "donationBonus": 2,
+    "description": "Pływa w słoiku i przyciąga wzrok."
+  },
+  {
+    "id": "mouse",
+    "name": "Mysz",
+    "icon": "🐁",
+    "priceCents": 350,
+    "minXP": 0,
+    "attack": 2,
+    "defense": 3,
+    "donationBonus": 5,
+    "description": "Ciekawska i szybka."
+  },
+  {
+    "id": "hamster",
+    "name": "Chomik",
+    "icon": "🐹",
+    "priceCents": 750,
+    "minXP": 50,
+    "attack": 3,
+    "defense": 5,
+    "donationBonus": 8,
+    "description": "Mały specjalista od robienia zapasów."
+  },
+  {
+    "id": "budgie",
+    "name": "Papużka",
+    "icon": "🦜",
+    "priceCents": 1200,
+    "minXP": 100,
+    "attack": 4,
+    "defense": 6,
+    "donationBonus": 12,
+    "description": "Kolorowy kompan głośnych poranków."
+  },
+  {
+    "id": "pigeon",
+    "name": "Gołąb",
+    "icon": "🕊️",
+    "priceCents": 1800,
+    "minXP": 150,
+    "attack": 8,
+    "defense": 4,
+    "donationBonus": 3,
+    "description": "Zna wszystkie dachy w okolicy."
+  },
+  {
+    "id": "rat",
+    "name": "Szczur",
+    "icon": "🐀",
+    "priceCents": 2800,
+    "minXP": 200,
+    "attack": 11,
+    "defense": 7,
+    "donationBonus": 5,
+    "description": "Sprytny znawca osiedlowych piwnic."
+  },
+  {
+    "id": "rabbit",
+    "name": "Królik",
+    "icon": "🐇",
+    "priceCents": 4500,
+    "minXP": 300,
+    "attack": 9,
+    "defense": 13,
+    "donationBonus": 16,
+    "description": "Uszy robią wrażenie na przechodniach."
+  },
+  {
+    "id": "ferret",
+    "name": "Fretka",
+    "icon": "🐾",
+    "priceCents": 7000,
+    "minXP": 400,
+    "attack": 16,
+    "defense": 14,
+    "donationBonus": 18,
+    "description": "Wszędzie się wciśnie."
+  },
+  {
+    "id": "cat",
+    "name": "Kot",
+    "icon": "🐈",
+    "priceCents": 11000,
+    "minXP": 500,
+    "attack": 22,
+    "defense": 18,
+    "donationBonus": 25,
+    "description": "Sam wybiera miejsce do siedzenia."
+  },
+  {
+    "id": "falcon",
+    "name": "Sokół",
+    "icon": "🦅",
+    "priceCents": 15500,
+    "minXP": 650,
+    "attack": 31,
+    "defense": 20,
+    "donationBonus": 12,
+    "description": "Wypatruje okazji z wysoka."
+  },
+  {
+    "id": "snake",
+    "name": "Wąż",
+    "icon": "🐍",
+    "priceCents": 22000,
+    "minXP": 800,
+    "attack": 38,
+    "defense": 28,
+    "donationBonus": 8,
+    "description": "Rzadko szczeka, za to budzi respekt."
+  },
+  {
+    "id": "goat",
+    "name": "Koza",
+    "icon": "🐐",
+    "priceCents": 30000,
+    "minXP": 1000,
+    "attack": 30,
+    "defense": 40,
+    "donationBonus": 22,
+    "description": "Zna smak każdej ulotki reklamowej."
+  },
+  {
+    "id": "dog",
+    "name": "Pies",
+    "icon": "🐕",
+    "priceCents": 45000,
+    "minXP": 1200,
+    "attack": 35,
+    "defense": 34,
+    "donationBonus": 40,
+    "description": "Najwierniejszy kompan na Stołczynie."
+  },
+  {
+    "id": "eagle",
+    "name": "Orzeł",
+    "icon": "🦅",
+    "priceCents": 65000,
+    "minXP": 1600,
+    "attack": 49,
+    "defense": 44,
+    "donationBonus": 28,
+    "description": "Król okolicznych przestworzy."
+  },
+  {
+    "id": "crocodile",
+    "name": "Krokodyl",
+    "icon": "🐊",
+    "priceCents": 100000,
+    "minXP": 2200,
+    "attack": 65,
+    "defense": 58,
+    "donationBonus": 15,
+    "description": "Legenda podwórka. Lepiej nie zgubić smyczy."
+  }
+];
+const petById = id => PETS.find(p=>p.id===id);
+const petOf = p => petById(p.pet_key)||null;
+const petBonus = p => petOf(p)?.donationBonus||0;
 
 async function init() {
   await pool.query(`
@@ -193,6 +375,8 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT 'stolczyn';
     ALTER TABLE players ADD COLUMN IF NOT EXISTS cash_grosze INTEGER NOT NULL DEFAULT 0 CHECK(cash_grosze BETWEEN 0 AND 99);
     ALTER TABLE players ALTER COLUMN home SET DEFAULT 'Stołczyn';
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pet_key TEXT;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS owned_pets TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
     UPDATE players SET home='Stołczyn' WHERE home='Dworzec';
     CREATE TABLE IF NOT EXISTS city_map_cache (
       id INTEGER PRIMARY KEY CHECK(id=1), data JSONB NOT NULL, fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -227,7 +411,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home, district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -258,6 +442,24 @@ function checkDistrict(d,p){if(!d)throw new GameError("Nieznana dzielnica.");if(
 app.get("/api/me", async (req,res) => {
   const p=await me(req);res.json({player:p?publicPlayer(p):null,job:p?publicJob(await getJob(pool,p.id)):null,serverNow:Date.now()});
 });
+app.get("/api/pets",auth,(_req,res)=>res.json({pets:PETS}));
+app.post("/api/pets/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const pet=petById(req.body?.id);
+  if(!pet)throw new GameError("Nieznany zwierzak.");
+  if((p.owned_pets||[]).includes(pet.id))throw new GameError("Masz już tego zwierzaka.");
+  if(p.xp<pet.minXP)throw new GameError("Wymagane "+pet.minXP+" XP.");
+  const balance=p.cash*100+(p.cash_grosze||0);
+  if(balance<pet.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
+  const left=balance-pet.priceCents;
+  const result=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,pet_key=$3,owned_pets=array_append(owned_pets,$3) WHERE id=$4 RETURNING *",[Math.floor(left/100),left%100,pet.id,p.id]);
+  return {player:publicPlayer(result.rows[0]),message:"Twój nowy kompan: "+pet.name+"!"};
+}));
+app.post("/api/pets/activate",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const pet=petById(req.body?.id);
+  if(!pet||!(p.owned_pets||[]).includes(pet.id))throw new GameError("Najpierw przygarnij tego zwierzaka.");
+  const result=await c.query("UPDATE players SET pet_key=$1 WHERE id=$2 RETURNING *",[pet.id,p.id]);
+  return {player:publicPlayer(result.rows[0]),message:pet.name+" jest teraz Twoim kompanem."};
+}));
 app.get("/api/districts", (_req,res) => res.json({city:"Szczecin",start:"stolczyn",districts:DISTRICTS,market:marketQuote(),maxMinutes:MINUTES_MAX}));
 const NEWS=[
  ["Stołczyn","Wielkie liczenie puszek","Podwórkowa komisja doliczyła się 47 puszek. Czterdziesta ósma okazała się skarbonką, więc wynik oprotestowano."],
@@ -377,11 +579,12 @@ app.post("/api/action/:type",auth,async(req,res)=>{
     if(await getJob(client,p.id)){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw zakończ zbieranie puszek."});}
     if(p.last_action_at && Date.now()-new Date(p.last_action_at).getTime()<8000) { await client.query("ROLLBACK"); return res.status(429).json({error:"Złap oddech. Spróbuj za kilka sekund."}); }
     if(p.energy<a.energy) { await client.query("ROLLBACK"); return res.status(400).json({error:"Brakuje energii. Odpocznij chwilę."}); }
-    await client.query("UPDATE players SET cash=cash+$1,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6 WHERE id=$5",[a.cash,a.cans,a.xp,a.energy,p.id,actionDistrict.id]);
-    await client.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,$2,$3)",[p.id,req.params.type,a.cash||a.cans]);
+    const rewardCents=Math.round(a.cash*100*(100+petBonus(p))/100),total=(p.cash_grosze||0)+rewardCents;
+    await client.query("UPDATE players SET cash=cash+$1,cash_grosze=$7,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6 WHERE id=$5",[Math.floor(total/100),a.cans,a.xp,a.energy,p.id,actionDistrict.id,total%100]);
+    await client.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,$2,$3)",[p.id,"beg_cents",rewardCents]);
     await client.query("COMMIT");
     const updated=await pool.query("SELECT * FROM players WHERE id=$1",[p.id]);
-    res.json({message:a.msg,player:publicPlayer(updated.rows[0])});
+    res.json({message:"Otrzymano "+(rewardCents/100).toFixed(2).replace(".",",")+" zł"+(petBonus(p)?" (z bonusem zwierzaka +"+petBonus(p)+"%)":"")+".",player:publicPlayer(updated.rows[0])});
   } catch(e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
 });
 app.post("/api/shop/buy",auth,async(req,res)=>{

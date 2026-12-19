@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=10-retro-map"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=11-pets"></head>
 <body><div class="shell">
 <header class="auth-head" id="authHead"><div class="brand"><span class="sr-only">Menel Game Reborn</span></div></header>
 <main id="auth" class="auth"><section class="panel"><div class="eyebrow">POWRÓT NA ULICĘ</div><h1>Witaj w Szczecinie!</h1><p>Zacznij przygodę na Stołczynie albo wróć do gry.</p><div class="tabs"><button class="tab active" data-mode="login">Logowanie</button><button class="tab" data-mode="register">Rejestracja</button></div><form id="authForm"><label>Login<input name="username" minlength="3" maxlength="20" required autocomplete="username"></label><label>Hasło<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><button class="primary" id="authSubmit">Wejdź do gry</button></form><p id="authMsg" class="msg"></p></section></main>
@@ -10,7 +10,7 @@
     <div class="profile-text"><strong>Gracz: <span id="username"></span></strong><span>Miasto: Szczecin</span><span class="profile-district" id="headerDistrict">Stołczyn</span></div>
     <div class="profile-numbers"><span><i class="coin"></i><b id="headerCash">—</b></span><span><i class="star"></i><b id="headerXP">—</b></span><span><i class="bolt"></i><b id="headerEnergy">—</b></span></div>
   </div>
-  <div class="topinfo"><span>Beta test 0.8 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
+  <div class="topinfo"><span>Beta test 0.9 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
 </header>
 <nav class="mainnav" aria-label="Nawigacja gry">
 <button class="navlink active" data-page="city" aria-current="page"><span class="sr-only">Miasto</span></button><button class="navlink" data-page="shop"><span class="sr-only">Sklep</span></button><button class="navlink" data-page="pets"><span class="sr-only">Zwierzęta</span></button><button class="navlink" data-page="gangs"><span class="sr-only">Bandy</span></button><button class="navlink" data-page="ranking"><span class="sr-only">Rankingi</span></button><button class="navlink" data-page="chat"><span class="sr-only">Czat</span></button><button class="navlink" data-page="settings"><span class="sr-only">Ustawienia</span></button></nav>
@@ -154,7 +154,7 @@
             <div class="range-ends"><span>1 min</span><span>12 godz.</span></div>
             <div class="earnings"><span>Puszki <b id="expectedCans">30</b></span><span>Wartość teraz <b id="expectedCash">—</b></span><span>Doświadczenie <b id="expectedXP">6 XP</b></span></div>
             <button id="startCollect" class="primary" disabled>Rozpocznij zbieranie</button><button id="travelButton" class="secondary" disabled>Przejdź do dzielnicy</button>
-            <p class="job-help" id="collectionHint">Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.</p><div class="district-other"><button id="begDistrict" class="secondary" disabled>Żebraj w tej dzielnicy</button><small>+8 zł · +5 XP</small></div>
+            <p class="job-help" id="collectionHint">Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.</p><div class="district-other"><button id="begDistrict" class="secondary" disabled>Żebraj w tej dzielnicy</button><small id="begReward">+8 zł · +5 XP</small></div>
           </div>
           <div id="collectionActive" class="hidden"><p id="jobLocation"></p><strong class="job-clock" id="jobClock">00:00</strong><progress id="jobProgress" value="0" max="100"></progress><p id="jobRewards"></p><button id="claimCollect" class="primary" disabled>Odbierz puszki</button><button id="cancelCollect" class="secondary">Przerwij bez nagrody</button></div>
         </div>
@@ -172,10 +172,17 @@
 </section>
 <div id="gameMsg" class="msg game-msg" role="status" aria-live="polite"></div>
 <section class="page" id="page-shop"><section class="panel"><div class="page-heading"><div><div class="eyebrow">HANDEL ULICZNY</div><h1>Sklepik pod klatką</h1></div></div><p>Wydaj ciężko zarobione pieniądze na przydatne fanty.</p><button id="shopScrap">Przejdź do skupu puszek</button><div id="shop" class="shop"></div><h2 class="spaced">Twoje graty</h2><div id="inventory" class="inventory">Pusto w kieszeniach.</div></section></section>
-<section class="page" id="page-pets"><section class="panel"><div class="eyebrow">ZWIERZĘTA</div><h1>Przyjaciel z ulicy</h1><p>Nie każdy chodzi sam. Wkrótce będzie można przygarnąć zwierzaka, opiekować się nim i rozwijać waszą więź.</p><div class="coming-art" role="img" aria-label="Pies na podwórku"></div><div class="notice">Ta część gry jest jeszcze w przygotowaniu.</div></section></section>
+<section class="page" id="page-pets"><section class="panel pets-panel">
+  <div class="page-heading"><div><h1>Zwierzęta</h1><p>Przygarnij towarzysza. Aktywny zwierzak zwiększa datki i daje punkty do przyszłych walk.</p></div><b class="pet-wallet">Gotówka: <span id="petCash">—</span></b></div>
+  <div id="activePet" class="active-pet"><div class="pet-portrait">🐾</div><div><h2>Nie masz jeszcze zwierzaka</h2><p>Wybierz pierwszego kompana z listy.</p></div></div>
+  <div class="pet-controls"><h2>Sklep zoologiczny</h2><label><input type="checkbox" id="petsAvailable"> Tylko odblokowane i posiadane</label></div>
+  <div class="pet-legend"><span>⚔ Atak</span><span>🛡 Obrona</span><span>♥ Bonus do datków</span><span>★ Wymagane XP</span></div>
+  <div id="petCatalogue" class="pet-catalogue" aria-live="polite">Wczytywanie zwierząt…</div>
+  <p class="pet-footnote">Jeden kompan jest aktywny naraz. Atak i obrona będą wykorzystywane po dodaniu systemu walk.</p>
+</section></section>
 <section class="page" id="page-gangs"><section class="panel"><div class="eyebrow">EKIPA TO PODSTAWA</div><h1>Bandy</h1><p>Załóż własną ekipę albo dołącz do istniejącej. Maksymalnie 10 osób w bandzie.</p><form id="gangForm" class="inline"><input name="name" placeholder="Nazwa nowej bandy" maxlength="24"><button class="primary">Załóż bandę</button></form><div id="gangs"></div><button id="leaveGang" class="ghost hidden">Opuść bandę</button></section></section>
 <section class="page" id="page-ranking"><section class="panel"><div class="eyebrow">KTO RZĄDZI NA DZIELNI?</div><h1>Ranking ulicy</h1><p>Najbardziej zaradni gracze wspólnego świata.</p><ol id="leaderboard" class="ranking"></ol></section></section>
 <section class="page" id="page-chat"><section class="panel"><div class="eyebrow">POGADUCHY POD BLOKIEM</div><h1>Czat uliczny</h1><p>Tu będzie można rozmawiać z innymi graczami na serwerze.</p><div class="notice">Czat nie jest jeszcze aktywny. Pracujemy nad tą funkcją.</div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.8 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=10-retro-map"></script></body></html>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.9 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=11-pets"></script></body></html>
 
