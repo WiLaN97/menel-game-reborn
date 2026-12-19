@@ -171,11 +171,12 @@ const DISTRICTS = [
 ];
 const MINUTES_MAX=720;
 const MARKET_INTERVAL=5*60*1000;
-const marketPrice = tick => 3 + createHmac("sha256",process.env.SESSION_SECRET).update("can-market-v1:"+tick).digest().readUInt32BE(0)%18;
-function marketQuote(now=Date.now()){
+const marketPrice = (tick,id="stolczyn") => 3 + createHmac("sha256",process.env.SESSION_SECRET).update("can-market-v1:"+tick+(id==="stolczyn"?"":":"+id)).digest().readUInt32BE(0)%18;
+function marketQuote(now=Date.now(),id="stolczyn",all=false){
   const tick=Math.floor(now/MARKET_INTERVAL);
-  return {tick,priceCents:marketPrice(tick),previousPriceCents:marketPrice(tick-1),nextAt:(tick+1)*MARKET_INTERVAL,serverNow:now,
-    history:Array.from({length:12},(_,i)=>({tick:tick-11+i,priceCents:marketPrice(tick-11+i)}))};
+  return {district:id,tick,priceCents:marketPrice(tick,id),previousPriceCents:marketPrice(tick-1,id),nextAt:(tick+1)*MARKET_INTERVAL,serverNow:now,
+    history:Array.from({length:12},(_,i)=>({tick:tick-11+i,priceCents:marketPrice(tick-11+i,id)})),
+    ...(all?{districtPrices:DISTRICTS.map(d=>({id:d.id,name:d.name,priceCents:marketPrice(tick,d.id),minLevel:d.minLevel}))}:{})};
 }
 // Triangular distribution: extremes are rare; stochastic rounding preserves short-route variability.
 function boundedRoll(base,spread,minimum=0){
@@ -492,16 +493,56 @@ const MELINA_ITEMS = [
     "description": "Podwórkowy król zbierania puszek."
   }
 ];
+// Each slot increases maximum MenelPower; best equipment totals 500.
+const COMFORT_VALUES={cardboard:[40,1],mattress:[80,3],cot:[120,6],mat:[20,1],"torn-rug":[40,2],carpet:[80,4],crate:[20,1],stool:[60,2],table:[100,4],sack:[20,0],trolley:[50,1],cart:[100,2]};
+for(const item of MELINA_ITEMS){[item.powerCapacity,item.comfort]=COMFORT_VALUES[item.id];}
+const SKILLS=[
+ {id:"eagle",name:"Sokole Oko",description:"Wyłapujesz puszki szybciej i lepiej znasz okolice.",levels:[15,50,100,200,400,500,750,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000].map((price,i)=>({level:i+1,priceCents:price*100,minutes:[1,2,30,60,120][i]||300,bonus:(i+1)*5}))},
+ {id:"wise",name:"Wszechwiedzący",description:"Sprawdzaj ceny skupu na wszystkich osiedlach bez podróży.",levels:[{level:1,priceCents:30000,minutes:360,bonus:0}]}
+];
+const skillLevels=p=>({eagle:Math.max(0,Math.min(20,Number(p.skill_eagle)||0)),wise:Math.max(0,Math.min(1,Number(p.skill_wise)||0))});
+function publicSkills(p){return {levels:skillLevels(p),training:p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString()}:null};}
+const warsawDate=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"});
+function dailyPeriod(now){
+ const parts=Object.fromEntries(warsawDate.formatToParts(new Date(now)).map(x=>[x.type,x.value]));
+ const day=Math.floor(Date.UTC(+parts.year,+parts.month-1,+parts.day)/86400000);
+ return day-(+parts.hour<7?1:0);
+}
+function powerState(p,now=Date.now()){
+ const {powerMax,comfort}=melinaOf(p),current=Math.max(0,Math.min(powerMax,Number(p.energy)||0));
+ let anchor=p.power_updated_at?new Date(p.power_updated_at).getTime():now;
+ if(!Number.isFinite(anchor)||anchor>now)anchor=now;
+ const hours=Math.floor((now-anchor)/3600000),day=dailyPeriod(now);
+ const afterSeven=+warsawDate.formatToParts(new Date(now)).find(x=>x.type==="hour").value>=7;
+ const previous=p.power_day==null?day-(afterSeven?1:0):Math.min(day,Number(p.power_day));
+ const gained=3*hours+Math.max(0,day-previous)*comfort;
+ const energy=Math.min(powerMax,current+gained);
+ return {energy,powerMax,comfort,anchor:energy===powerMax?now:anchor+hours*3600000,day};
+}
+async function settlePlayer(c,p,now=Date.now()){
+ const power=powerState(p,now),levels=skillLevels(p);
+ let training=p.training_skill||null,ends=p.training_ends_at||null;
+ if(training&&ends&&new Date(ends).getTime()<=now){
+  if(training==="eagle")levels.eagle=Math.min(20,levels.eagle+1);
+  if(training==="wise")levels.wise=1;
+  training=null;ends=null;
+ }
+ if(p.energy!==power.energy||Number(p.power_day)!==power.day||!p.power_updated_at||Math.abs(new Date(p.power_updated_at).getTime()-power.anchor)>=60000||p.training_skill!==training||p.skill_eagle!==levels.eagle||p.skill_wise!==levels.wise){
+  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7 WHERE id=$8 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,p.id]);
+  return q.rows[0];
+ }
+ return p;
+}
 const melinaItem=id=>MELINA_ITEMS.find(x=>x.id===id);
 function melinaOf(p){
   const owned=(p.melina_owned||[]).filter(id=>!!melinaItem(id));
   const equipped=new Map();
   for(const id of (p.melina_equipped||[])){const item=melinaItem(id);if(item&&owned.includes(id))equipped.set(item.slot,item)}
   const items=[...equipped.values()];
-  return {owned,items,collectionBonus:items.reduce((sum,x)=>sum+x.collectionBonus,0),donationBonus:items.reduce((sum,x)=>sum+x.donationBonus,0)};
+  return {owned,items,powerMax:Math.min(500,100+items.reduce((sum,x)=>sum+x.powerCapacity,0)),comfort:4+items.reduce((sum,x)=>sum+x.comfort,0),collectionBonus:items.reduce((sum,x)=>sum+x.collectionBonus,0),donationBonus:items.reduce((sum,x)=>sum+x.donationBonus,0)};
 }
 const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus;
-const collectionCans=(minutes,d,p)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus)/100,.30);
+const collectionCans=(minutes,d,p)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus+skillLevels(p).eagle*5)/100,.30);
 const donationCents=(d,p)=>boundedRoll((250+(d.tier-1)*25)*(100+totalDonationBonus(p))/100,.30,1);
 const nextMelinaEquipment=(p,item)=>[...melinaOf(p).items.filter(x=>x.slot!==item.slot).map(x=>x.id),item.id];
 
@@ -516,6 +557,12 @@ async function init() {
       home TEXT NOT NULL DEFAULT 'Stołczyn', district TEXT NOT NULL DEFAULT 'stolczyn', last_action_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS power_updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS power_day INTEGER;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_eagle INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_wise INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS training_skill TEXT;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS training_ends_at TIMESTAMPTZ;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT 'stolczyn';
     ALTER TABLE players ADD COLUMN IF NOT EXISTS cash_grosze INTEGER NOT NULL DEFAULT 0 CHECK(cash_grosze BETWEEN 0 AND 99);
     ALTER TABLE players ALTER COLUMN home SET DEFAULT 'Stołczyn';
@@ -558,7 +605,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, avatarKey:avatarOf(p), melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, avatarKey:avatarOf(p), melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -579,7 +626,7 @@ async function withPlayer(req,res,fn){
     await c.query("BEGIN");
     const q=await c.query("SELECT * FROM players WHERE id=$1 FOR UPDATE",[req.session.playerId]);
     if(!q.rows[0])throw new GameError("Zaloguj się ponownie.",401);
-    const result=await fn(c,q.rows[0]);
+    const result=await fn(c,await settlePlayer(c,q.rows[0]));
     await c.query("COMMIT");
     res.json({...result,serverNow:Date.now()});
   }catch(e){await c.query("ROLLBACK");if(e instanceof GameError)return res.status(e.status).json({error:e.message});console.error(e);return res.status(500).json({error:"Błąd serwera. Spróbuj ponownie."});}
@@ -587,13 +634,27 @@ async function withPlayer(req,res,fn){
 }
 function checkDistrict(d,p){if(!d)throw new GameError("Nieznana dzielnica.");if(publicPlayer(p).level<d.minLevel)throw new GameError("Wymagany poziom "+d.minLevel+".");}
 app.get("/api/me", async (req,res) => {
-  const p=await me(req);res.json({player:p?publicPlayer(p):null,job:p?publicJob(await getJob(pool,p.id)):null,serverNow:Date.now()});
+  if(!req.session.playerId)return res.json({player:null,job:null,serverNow:Date.now()});
+  return withPlayer(req,res,async(c,p)=>({player:publicPlayer(p),job:publicJob(await getJob(c,p.id))}));
 });
 app.post("/api/profile/avatar",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const key=req.body?.avatarKey;
   if(!AVATAR_KEYS.includes(key))throw new GameError("Wybierz awatar z dostępnych w grze.");
   const result=await c.query("UPDATE players SET avatar_key=$1 WHERE id=$2 RETURNING *",[key,p.id]);
   return {avatarKey:avatarOf(result.rows[0]),message:"Awatar zapisany."};
+}));
+app.get("/api/skills",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({catalog:SKILLS,player:publicPlayer(p)})));
+app.post("/api/skills/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const skill=SKILLS.find(x=>x.id===req.body?.id);
+ if(!skill)throw new GameError("Nieznana umiejętność.");
+ if(p.training_skill)throw new GameError("Najpierw ukończ rozpoczętą naukę.");
+ const next=skill.levels[skillLevels(p)[skill.id]];
+ if(!next)throw new GameError("Masz już maksymalny poziom.");
+ const balance=p.cash*100+(p.cash_grosze||0);
+ if(balance<next.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
+ const left=balance-next.priceCents,ends=new Date(Date.now()+next.minutes*60000);
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4 WHERE id=$5 RETURNING *",[Math.floor(left/100),left%100,skill.id,ends,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto naukę: "+skill.name+" — poziom "+next.level+"."};
 }));
 app.get("/api/melina",auth,(_req,res)=>res.json({items:MELINA_ITEMS,slots:MELINA_SLOTS}));
 app.post("/api/melina/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
@@ -605,19 +666,19 @@ app.post("/api/melina/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   if(balance<item.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
   const left=balance-item.priceCents;
   const result=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,melina_owned=array_append(melina_owned,$3),melina_equipped=$4::text[] WHERE id=$5 RETURNING *",[Math.floor(left/100),left%100,item.id,nextMelinaEquipment(p,item),p.id]);
-  return {player:publicPlayer(result.rows[0]),message:"Kupiono i ustawiono: "+item.name+"."};
+  return {player:publicPlayer(await settlePlayer(c,result.rows[0])),message:"Kupiono i ustawiono: "+item.name+"."};
 }));
 app.post("/api/melina/equip",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const item=melinaItem(req.body?.id);
   if(!item||!(p.melina_owned||[]).includes(item.id))throw new GameError("Najpierw kup ten przedmiot.");
   const result=await c.query("UPDATE players SET melina_equipped=$1::text[] WHERE id=$2 RETURNING *",[nextMelinaEquipment(p,item),p.id]);
-  return {player:publicPlayer(result.rows[0]),message:"Ustawiono: "+item.name+"."};
+  return {player:publicPlayer(await settlePlayer(c,result.rows[0])),message:"Ustawiono: "+item.name+"."};
 }));
 app.post("/api/melina/remove",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const item=melinaItem(req.body?.id),equipped=melinaOf(p).items;
   if(!item||!equipped.some(x=>x.id===item.id))throw new GameError("Ten przedmiot nie jest ustawiony.");
   const result=await c.query("UPDATE players SET melina_equipped=$1::text[] WHERE id=$2 RETURNING *",[equipped.filter(x=>x.id!==item.id).map(x=>x.id),p.id]);
-  return {player:publicPlayer(result.rows[0]),message:"Schowano: "+item.name+"."};
+  return {player:publicPlayer(await settlePlayer(c,result.rows[0])),message:"Schowano: "+item.name+"."};
 }));
 app.get("/api/pets",auth,(_req,res)=>res.json({pets:PETS}));
 app.post("/api/pets/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
@@ -637,7 +698,7 @@ app.post("/api/pets/activate",auth,async(req,res)=>withPlayer(req,res,async(c,p)
   const result=await c.query("UPDATE players SET pet_key=$1 WHERE id=$2 RETURNING *",[pet.id,p.id]);
   return {player:publicPlayer(result.rows[0]),message:pet.name+" jest teraz Twoim kompanem."};
 }));
-app.get("/api/districts", (_req,res) => res.json({city:"Szczecin",start:"stolczyn",districts:DISTRICTS,market:marketQuote(),maxMinutes:MINUTES_MAX}));
+app.get("/api/districts", (_req,res) => res.json({city:"Szczecin",start:"stolczyn",districts:DISTRICTS,maxMinutes:MINUTES_MAX}));
 const NEWS=[
  ["Stołczyn","Wielkie liczenie puszek","Podwórkowa komisja doliczyła się 47 puszek. Czterdziesta ósma okazała się skarbonką, więc wynik oprotestowano."],
  ["Wały Chrobrego","Gołębie przejmują taras","Mewy twierdzą, że mają pierwszeństwo. Gołębie złożyły protest i zażądały okruszków w ramach odszkodowania."],
@@ -690,7 +751,7 @@ function newsAt(now=Date.now()){
   })};
 }
 app.get("/api/news",(_req,res)=>res.json(newsAt()));
-app.get("/api/market", (_req,res) => res.json(marketQuote()));
+app.get("/api/market",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>marketQuote(Date.now(),p.district,skillLevels(p).wise===1)));
 app.post("/api/districts/travel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const d=districtById(req.body?.district);checkDistrict(d,p);
   if(await getJob(c,p.id))throw new GameError("Najpierw zakończ i odbierz zbieranie puszek.");
@@ -703,9 +764,11 @@ app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c
   checkDistrict(d,p);
   if(!Number.isInteger(minutes)||minutes<1||minutes>MINUTES_MAX)throw new GameError("Wybierz od 1 do 720 minut.");
   if(await getJob(c,p.id))throw new GameError("Masz już rozpoczęte zbieranie.");
+  const cost=Math.ceil(minutes/15);
+  if(p.energy<cost)throw new GameError("Brakuje MenelPower. Potrzebujesz "+cost+" MP.");
   const started=new Date(),ends=new Date(started.getTime()+minutes*60000);
   const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[p.id,d.id,started,ends,minutes,collectionCans(minutes,d,p),collectionXP(minutes,d)]);
-  const q=await c.query("UPDATE players SET district=$1 WHERE id=$2 RETURNING *",[d.id,p.id]);
+  const q=await c.query("UPDATE players SET district=$1,energy=energy-$2 WHERE id=$3 RETURNING *",[d.id,cost,p.id]);
   return {job:publicJob(result.rows[0]),player:publicPlayer(q.rows[0]),message:"Rozpoczęto zbieranie na osiedlu "+d.name+"."};
 }));
 app.post("/api/collection/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
@@ -727,8 +790,8 @@ app.post("/api/collection/cancel",auth,async(req,res)=>withPlayer(req,res,async(
 app.post("/api/cans/sell",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const quantity=req.body?.quantity;
   if(!Number.isSafeInteger(quantity)||quantity<1||quantity>p.cans)throw new GameError("Podaj liczbę posiadanych puszek.");
-  const quote=marketQuote();
-  if(req.body?.tick!==quote.tick)throw new GameError("Kurs właśnie się zmienił. Sprawdź aktualną cenę i ponów sprzedaż.",409);
+  const quote=marketQuote(Date.now(),p.district,skillLevels(p).wise===1);
+  if(req.body?.tick!==quote.tick || req.body?.district!==p.district)throw new GameError("Kurs właśnie się zmienił. Sprawdź aktualną cenę i ponów sprzedaż.",409);
   const amount=quantity*quote.priceCents;
   const total=(p.cash_grosze||0)+amount;
   const q=await c.query("UPDATE players SET cans=cans-$1,cash=cash+$2,cash_grosze=$3 WHERE id=$4 RETURNING *",[quantity,Math.floor(total/100),total%100,p.id]);
@@ -776,12 +839,12 @@ app.post("/api/action/:type",auth,async(req,res)=>{
   try {
     await client.query("BEGIN");
     const q=await client.query("SELECT * FROM players WHERE id=$1 FOR UPDATE",[req.session.playerId]);
-    const p=q.rows[0];
+    const p=await settlePlayer(client,q.rows[0]);
     const actionDistrict=districtById(req.body?.district || p.district);
     if(!actionDistrict||publicPlayer(p).level<actionDistrict.minLevel){await client.query("ROLLBACK");return res.status(400).json({error:"Ta dzielnica jest dla Ciebie niedostępna."});}
     if(await getJob(client,p.id)){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw zakończ zbieranie puszek."});}
     if(p.last_action_at && Date.now()-new Date(p.last_action_at).getTime()<8000) { await client.query("ROLLBACK"); return res.status(429).json({error:"Złap oddech. Spróbuj za kilka sekund."}); }
-    if(p.energy<a.energy) { await client.query("ROLLBACK"); return res.status(400).json({error:"Brakuje energii. Odpocznij chwilę."}); }
+    if(p.energy<a.energy) { await client.query("ROLLBACK"); return res.status(400).json({error:"Brakuje MenelPower. Odzyskujesz 3 MP na godzinę."}); }
     const rewardCents=donationCents(actionDistrict,p),rewardXP=randomInt(4,7),total=(p.cash_grosze||0)+rewardCents;
     await client.query("UPDATE players SET cash=cash+$1,cash_grosze=$7,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6 WHERE id=$5",[Math.floor(total/100),a.cans,rewardXP,a.energy,p.id,actionDistrict.id,total%100]);
     await client.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,$2,$3)",[p.id,"beg_cents",rewardCents]);

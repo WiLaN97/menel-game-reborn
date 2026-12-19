@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=19-street-theme"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=20-menelpower-skills"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -33,7 +33,7 @@
       <div class="hud-stat hud-cash"><small>Gotówka</small><strong id="cash">—</strong></div>
       <div class="hud-stat"><small>Puszki</small><strong id="cans">—</strong></div>
       <div class="hud-stat"><small>Poziom</small><strong id="level">—</strong></div>
-      <div class="hud-stat"><small>Energia</small><strong id="energy">—</strong></div>
+      <div class="hud-stat"><small>MenelPower</small><strong id="energy">—</strong></div>
     </div>
   </div>
 </header>
@@ -46,6 +46,7 @@
 <button class="navlink" data-page="ranking"><span class="nav-icon nav-icon-ranking" aria-hidden="true"></span><span class="nav-label">Rankingi</span></button>
 <button class="navlink" data-page="chat"><span class="nav-icon nav-icon-chat" aria-hidden="true"></span><span class="nav-label">Czat</span></button>
 <button class="navlink" data-page="profile"><span class="nav-icon nav-icon-profile" aria-hidden="true"></span><span class="nav-label">Profil</span></button>
+<button class="navlink" data-page="development"><span class="nav-icon nav-icon-development" aria-hidden="true"></span><span class="nav-label">Rozwój</span></button>
 <button class="navlink" data-page="settings"><span class="nav-icon nav-icon-settings" aria-hidden="true"></span><span class="nav-label">Ustawienia</span></button>
 </nav>
 <section class="page active" id="page-city">
@@ -179,10 +180,10 @@
             <label for="durationSlider">Czas zbierania <output id="durationLabel">30 min</output></label>
             <input id="durationSlider" type="range" min="0" max="7" value="2" step="1">
             <div class="range-ends"><span>1 min</span><span>12 godz.</span></div>
-            <p id="collectionBonusHint" class="collection-bonus-hint"></p>
+            <p class="collection-bonus-hint" id="collectionPowerCost"></p><p id="collectionBonusHint" class="collection-bonus-hint"></p>
             <div class="unrevealed-reward"><b>Wynik jest niespodzianką.</b><span>Liczbę puszek i XP poznasz dopiero po odebraniu nagrody.</span></div>
             <button id="startCollect" class="primary" disabled>Rozpocznij zbieranie</button><button id="travelButton" class="secondary" disabled>Przejdź do dzielnicy</button>
-            <p class="job-help" id="collectionHint">Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.</p><div class="district-other"><button id="begDistrict" class="secondary" disabled>Żebraj w tej dzielnicy</button><small id="begReward">Losowe datki · koszt 5% energii</small></div>
+            <p class="job-help" id="collectionHint">Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.</p><div class="district-other"><button id="begDistrict" class="secondary" disabled>Żebraj w tej dzielnicy</button><small id="begReward">Losowe datki · koszt 5 MP</small></div>
           </div>
           <div id="collectionActive" class="hidden"><p id="jobLocation"></p><strong class="job-clock" id="jobClock">00:00</strong><progress id="jobProgress" value="0" max="100"></progress><p id="jobRewards"></p><button id="claimCollect" class="primary" disabled>Odbierz puszki</button><button id="cancelCollect" class="secondary">Przerwij bez nagrody</button></div>
         </div>
@@ -190,12 +191,12 @@
     </section>
   </div>
   <div id="city-scrap" class="city-view hidden"><section class="panel scrap-panel">
-    <h1>Skup puszek</h1><p>Oddaj zebrane puszki i wymień je na gotówkę.</p>
+    <h1>Skup puszek — <span id="scrapDistrict">—</span></h1><p>Oddaj zebrane puszki i wymień je na gotówkę.</p>
     <div class="scrap-grid"><div class="scrap-illustration" aria-hidden="true"></div><div><div class="scrap-stats"><span>Masz puszek <strong id="ownedCans">0</strong></span><span>Kurs za puszkę <strong id="canPrice">—</strong><small id="marketTrend"></small></span></div>
-    <div class="market-chart" aria-label="Historia kursu puszek"><div class="market-chart-head"><strong>Ostatnie 60 minut</strong><span>Zmiana za <b id="marketClock">—</b></span></div><div id="marketBars" class="market-bars"></div><small>Cena wspólna dla wszystkich graczy, aktualizacja co 5 minut.</small></div>
+    <div class="market-chart" aria-label="Historia kursu puszek"><div class="market-chart-head"><strong>Ostatnie 60 minut</strong><span>Zmiana za <b id="marketClock">—</b></span></div><div id="marketBars" class="market-bars"></div><small>Kurs osiedla wspólny dla wszystkich graczy, zmiana co 5 minut.</small></div>
     <label for="sellQuantity">Ile puszek sprzedajesz?</label><div class="sell-row"><input id="sellQuantity" type="number" min="1" step="1" value="1"><button id="sellAll">Wszystkie</button></div>
     <p>Otrzymasz: <strong id="sellTotal">0 zł</strong></p><button id="sellCans" class="primary" disabled>Sprzedaj puszki</button></div></div>
-    <button data-city-view="map" class="secondary">Wróć do zbierania</button>
+    <div id="districtPrices" class="remote-prices"></div><button data-city-view="map" class="secondary">Wróć do zbierania</button>
   </section></div>
 </section>
 <div id="gameMsg" class="msg game-msg" role="status" aria-live="polite"></div>
@@ -204,7 +205,7 @@
   <div class="page-heading"><div><h1>Twoja melina</h1><p>Urządź własny kąt. Kupuj sprzęt i zmieniaj wyposażenie według uznania.</p></div><b class="pet-wallet">Gotówka: <span id="melinaCash">—</span></b></div>
   <div class="melina-summary">
     <div><h2>Aktualne wyposażenie</h2><p id="melinaHome"></p></div>
-    <div class="melina-total"><span>Puszki <b id="melinaCansBonus">+0%</b></span><span>Datki <b id="melinaDonationBonus">+0%</b></span></div>
+    <div class="melina-total"><span>Puszki <b id="melinaCansBonus">+0%</b></span><span>Datki <b id="melinaDonationBonus">+0%</b></span><span>Limit MP <b id="melinaPowerMax">100</b></span><span>Komfort o 7:00 <b id="melinaComfort">+4 MP</b></span></div>
   </div>
   <div id="melinaRoom" class="melina-room" aria-label="Wyposażenie meliny"></div>
   <div class="melina-catalogue-head"><h2>Graty na sprzedaż</h2><label><input id="melinaAvailable" type="checkbox"> Tylko odblokowane i posiadane</label></div>
@@ -234,14 +235,14 @@
       <h2>Statystyki</h2>
       <div class="character-stats">
         <div><span>Gotówka</span><b id="characterCash">—</b></div><div><span>Puszki</span><b id="characterCans">—</b></div>
-        <div><span>Energia</span><b id="characterEnergy">—</b><progress id="characterEnergyBar" value="0" max="100" aria-label="Energia"></progress></div>
+        <div><span>MenelPower</span><b id="characterEnergy">—</b><progress id="characterEnergyBar" value="0" max="100" aria-label="MenelPower"></progress></div>
         <div><span>Baza</span><b id="characterHome">Stołczyn</b></div><div><span>Aktualne zajęcie</span><b id="characterActivity">—</b></div>
       </div>
       <h2>Twój kompan</h2>
       <div id="characterPet" class="character-pet"></div>
       <div class="character-stats combat-stats">
         <div><span>Bonus ataku</span><b id="characterAttack">+0</b></div><div><span>Bonus obrony</span><b id="characterDefense">+0</b></div>
-        <div><span>Bonus do datków łącznie</span><b id="characterDonation">+0%</b></div><div><span>Bonus do puszek (melina)</span><b id="characterCollectionBonus">+0%</b></div><div><span>Posiadane zwierzęta</span><b id="characterPetCount">0</b></div>
+        <div><span>Bonus do datków łącznie</span><b id="characterDonation">+0%</b></div><div><span>Bonus do puszek łącznie</span><b id="characterCollectionBonus">+0%</b></div><div><span>Posiadane zwierzęta</span><b id="characterPetCount">0</b></div>
       </div>
       <small class="character-note">Bonusy bojowe pochodzą od aktywnego zwierzaka. System walk nie jest jeszcze dostępny.</small>
     </div>
@@ -253,6 +254,12 @@
     </div>
   </div>
 </section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.15 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=19-street-theme"></script></body></html>
+<section class="page" id="page-development"><section class="panel development-panel">
+  <div class="page-heading"><div><h1>Rozwój menela</h1><p>Ucz się nowych sztuczek i zwiększaj swoje możliwości. Jedna nauka naraz, także po wylogowaniu.</p></div><b class="pet-wallet">Gotówka: <span id="skillCash">—</span></b></div>
+  <div class="power-overview"><div><h2>MenelPower</h2><strong id="powerOverview">—</strong><progress id="powerBar" value="0" max="100" aria-label="MenelPower"></progress></div><div><b>+3 MP / godz.</b><p>Automatyczna regeneracja do limitu meliny.</p></div><div><b id="powerDaily">+4 MP</b><p>Codziennie od 7:00 (czas polski), zależnie od komfortu.</p></div></div>
+  <div id="skillTraining" class="skill-training hidden" role="status"></div>
+  <div id="skillCards" class="skill-grid"><p>Wczytywanie umiejętności…</p></div>
+</section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.16 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=20-menelpower-skills"></script></body></html>
 
