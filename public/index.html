@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=27-hygiene-pets"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=28-zaopatrzenie"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -35,6 +35,7 @@
       <div class="hud-stat"><small>Poziom</small><strong id="level">—</strong></div>
       <div class="hud-stat"><small>MenelPower</small><strong id="energy">—</strong></div>
     </div>
+    <div class="condition-hud" id="conditionHud" aria-label="Kondycja postaci"></div>
   </div>
 </header>
 <nav class="mainnav" aria-label="Nawigacja gry">
@@ -56,7 +57,7 @@
     <div class="city-tabs" aria-label="Miejsca w mieście">
       <button data-city-view="yard" class="selected">Podwórko</button>
       <button data-city-view="map">Mapa</button><button data-city-view="collect">Puszki</button><button data-city-view="beg">Datki</button>
-      <button data-city-view="scrap">Skup puszek</button>
+      <button data-city-view="scrap">Skup puszek</button><button data-city-view="supplies">Sklep</button>
     </div>
   </div>
   <div id="jobBanner" class="job-banner hidden"><strong id="jobBannerText"></strong><button data-city-view="collect">Zobacz zbieranie</button></div>
@@ -191,7 +192,7 @@
             <label for="durationSlider">Czas zbierania <output id="durationLabel">30 min</output></label>
             <input id="durationSlider" type="range" min="0" max="7" value="2" step="1">
             <div class="range-ends"><span>1 min</span><span>12 godz.</span></div>
-            <p class="collection-bonus-hint" id="collectionPowerCost"></p><p id="collectionBonusHint" class="collection-bonus-hint"></p>
+            <p class="collection-bonus-hint" id="collectionPowerCost"></p><p id="collectionBonusHint" class="collection-bonus-hint"></p><p class="collection-bonus-hint" id="collectionConditionHint"></p><button data-city-view="supplies" class="secondary" type="button">Uzupełnij zapasy</button>
             <div id="collectWeather" class="weather-pill"></div><label class="cart-rental"><input id="rentCart" type="checkbox"><span>Wynajmij wózek (+12% puszek)<small id="rentCartCost"></small></span></label><div class="unrevealed-reward"><b>Wynik jest niespodzianką.</b><span>Liczbę puszek i XP poznasz dopiero po odebraniu nagrody.</span></div>
             <button id="startCollect" class="primary" disabled>Rozpocznij zbieranie</button>
             <p class="job-help" id="collectionHint">Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.</p>
@@ -212,6 +213,11 @@
     </div>
     <div id="districtPrices" class="remote-prices"></div><button data-city-view="collect" class="secondary">Wróć do zbierania</button>
   </section></div>
+  <div id="city-supplies" class="city-view hidden"><section class="panel supply-panel">
+    <div class="page-heading"><div><h1>Sklep osiedlowy</h1><p>Zaopatrzenie i przedmioty znalezione podczas zbierania.</p></div><b class="pet-wallet">Gotówka: <span id="supplyCash">—</span></b></div>
+    <div class="supply-summary"><strong>Wydajność zbierania: <span id="supplyEfficiency">—</span></strong><p id="supplyBlock"></p><button data-city-view="collect">Idź zbierać</button></div>
+    <div class="supply-grid" id="supplyCards"></div>
+  </section></div>
 </section>
 <div id="gameMsg" class="msg game-msg" role="status" aria-live="polite"></div>
 <section class="page" id="page-melina"><section class="panel melina-panel">
@@ -228,7 +234,7 @@
   <p class="melina-note">Jeden przedmiot z każdej kategorii daje bonus. Kupione przedmioty zostają u Ciebie, nawet gdy zmienisz wyposażenie. Bonus do zbierania jest ustalany przy rozpoczęciu trasy; losowa liczba puszek uwzględnia bonusy w chwili rozpoczęcia.</p>
 </div><div data-subpane="melina:stash" class="subpane hidden">  <section class="stash-panel"><div><h2>Schowek na gotówkę</h2><p>Pieniądze odłożone tutaj nie podlegają stratom w pojedynkach.</p><b id="stashBalance">—</b> <small id="stashLimit"></small></div><div><label for="stashAmount">Kwota (zł)</label><div class="stash-controls"><input id="stashAmount" type="number" step="0.01" min="0.01" placeholder="0.00"><button id="stashDeposit">Schowaj</button><button id="stashWithdraw" class="secondary">Wyjmij</button></div></div></section>
 </div><div data-subpane="melina:hygiene" class="subpane hidden">  <div class="hygiene-panel hygiene-overview"><span class="hygiene-art" aria-hidden="true"></span><div><h2>Czystość: <span id="melinaClean">100%</span></h2><progress id="melinaCleanBar" value="100" max="100"></progress><p id="hygienePenalty"></p><small id="hygieneBlock"></small></div></div>
-  <div class="hygiene-options"><article><h3>Umyj się przy kranie</h3><p>+25% higieny · bez kosztów</p><small id="freeWashStatus">Dostępne co 30 minut.</small><button id="freeWash" type="button">Umyj się za darmo</button></article><article><h3>Odśwież się w melinie</h3><p id="melinaWashGain">+35% higieny · 3 MP</p><small>Natychmiast. Lepsza melina daje większy efekt.</small><button id="melinaWash" type="button">Odśwież się · 3 MP</button></article><article><h3>Publiczny prysznic</h3><p>Pełna regeneracja higieny · 3 zł</p><small>Bez zużycia MenelPower.</small><button id="paidWash" type="button">Weź prysznic · 3 zł</button></article></div>
+  <div class="hygiene-options"><article><h3>Umyj się przy kranie</h3><p>+25% higieny · bez kosztów</p><small id="freeWashStatus">Dostępne co 30 minut.</small><button id="freeWash" type="button">Umyj się za darmo</button></article><article><h3>Odśwież się w melinie</h3><p id="melinaWashGain">+35% higieny · 3 MP</p><small>Natychmiast. Lepsza melina daje większy efekt.</small><button id="melinaWash" type="button">Odśwież się · 3 MP</button></article><article><h3>Publiczny prysznic</h3><p id="paidWashGain">Pełna regeneracja higieny · 3 zł</p><small>Bez zużycia MenelPower.</small><button id="paidWash" type="button">Weź prysznic · 3 zł</button></article></div>
 </div></section></section>
 <section class="page" id="page-pets"><section class="panel pets-panel">
   <div class="page-heading"><div><h1>Zwierzęta</h1><p>Twoje zwierzaki, ich statystyki i spacery.</p></div><b class="pet-wallet">Gotówka: <span id="petCash">—</span></b></div>
@@ -258,7 +264,7 @@
         <div><span>MenelPower</span><b id="characterEnergy">—</b><progress id="characterEnergyBar" value="0" max="100" aria-label="MenelPower"></progress></div>
         <div><span>Baza</span><b id="characterHome">Stołczyn</b></div><div><span>Czystość</span><b id="characterClean">100%</b><button type="button" class="secondary mini-action" id="profileHygiene">Popraw higienę</button></div><div><span>Aktualne zajęcie</span><b id="characterActivity">—</b></div>
       </div>
-      <h2>Twój kompan</h2>
+      <h2>Kondycja</h2><div id="profileCondition" class="condition-profile"></div><button id="profileSupplies" class="secondary" type="button">Otwórz sklep i zapasy</button><h2>Twój kompan</h2>
       <div id="characterPet" class="character-pet"></div>
       <div class="character-stats combat-stats">
         <div><span>Atak (bez bandy)</span><b id="characterAttack">+0</b></div><div><span>Obrona (bez bandy)</span><b id="characterDefense">+0</b></div>
@@ -297,5 +303,5 @@
 <div id="mailConversation" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailThreadBack" type="button" aria-label="Wróć do poczty">‹</button><strong id="mailThreadName"></strong></div><div id="mailThreadMessages" class="chat-messages" role="log" aria-live="polite"></div><form id="mailReplyForm" class="chat-compose"><textarea id="mailReplyInput" aria-label="Prywatna wiadomość" maxlength="1000" rows="2" placeholder="Napisz prywatnie…" required></textarea><button type="submit">Wyślij</button><button id="mailReplyInvite" type="button" class="hidden">Zaproś do bandy</button></form></div>
 <div id="mailCompose" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailComposeBack" type="button" aria-label="Wróć do poczty">‹</button><strong>Nowa wiadomość</strong></div><form id="mailComposeForm" class="chat-compose mail-new-form"><label for="mailRecipient">Do gracza</label><input id="mailRecipient" maxlength="20" placeholder="Login gracza" required><label for="mailInput">Wiadomość</label><textarea id="mailInput" maxlength="1000" rows="5" placeholder="Treść wiadomości…" required></textarea><button type="submit">Wyślij prywatnie</button><button id="mailInviteButton" type="button" class="hidden">Zaproś do bandy</button></form></div><small id="mailStatus" aria-live="polite"></small></div></div>
 </aside>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=27-hygiene-pets"></script></body></html>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=28-zaopatrzenie"></script></body></html>
 

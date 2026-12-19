@@ -728,3 +728,26 @@ body.chat-closed #game .game-msg{left:50%;max-width:90vw}
 #game .pets-panel .pet-walk{background:linear-gradient(140deg,#e1d5bc,#cbb898);border:1px solid #96775b;box-shadow:none}
 @media(max-width:1100px){#game .pets-panel .pet-catalogue{grid-template-columns:1fr}}
 @media(max-width:650px){#game .hygiene-options{grid-template-columns:1fr}#game .character-portrait{width:105px}#game .pets-panel .active-pet .pet-art{width:84px;height:84px;min-width:84px;min-height:84px;flex-basis:84px}#game .pets-panel .pet-card{flex-wrap:nowrap}}
+
+/* Condition and supplies — use the existing retro palette. */
+#game .condition-hud,#game .condition-profile{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#game .condition-hud{padding-top:7px;margin-top:6px;border-top:1px solid #665344}
+#game .condition-meter{min-width:0;font-size:11px;line-height:1.3}
+#game .condition-meter span{display:flex;justify-content:space-between;gap:3px;white-space:nowrap}
+#game .condition-meter progress{display:block;width:100%;height:8px;accent-color:#c49b4d;margin-top:3px}
+#game .condition-hunger progress{accent-color:#d7ad62}
+#game .condition-intoxication progress{accent-color:#ac88ce}
+#game .condition-nicotine progress{accent-color:#c18c63}
+#game .condition-cleanliness progress{accent-color:#68b99b}
+#game .condition-profile{margin:8px 0 12px;gap:10px}
+#game .condition-profile .condition-meter{background:#e6d3ad;border:1px solid #a68b6c;border-radius:4px;padding:8px;font-size:12px}
+#game .supply-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#d9c6a9;border:1px solid #a68b6c;padding:12px;margin:12px 0;border-radius:4px}
+#game .supply-summary p{margin:0;flex:1;min-width:160px;font-size:13px}
+#game .supply-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#game .supply-card{display:grid;grid-template-columns:55px 1fr;gap:8px;align-items:center;padding:12px;background:linear-gradient(140deg,#e1d5bc,#cbb898);border:1px solid #9c8066;border-radius:4px}
+#game .supply-icon{font-size:30px;text-align:center;background:#b8a283;border:1px solid #9c8066;border-radius:4px;padding:8px 0}
+#game .supply-card h3,#game .supply-card p{margin:0 0 4px}
+#game .supply-card p,#game .supply-card b{font-size:13px}
+#game .supply-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#game .supply-actions button{font-size:12px;min-width:0;padding:7px 4px}
+@media(max-width:600px){#game .supply-grid{grid-template-columns:1fr}#game .condition-hud,#game .condition-profile{grid-template-columns:repeat(2,minmax(0,1fr))}}

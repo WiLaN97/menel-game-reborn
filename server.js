@@ -6,6 +6,7 @@ const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
 const { createHmac, randomInt } = require("node:crypto");
 const { rateLimit } = require("express-rate-limit");
+const {SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies}=require("./supplies.cjs");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
@@ -668,7 +669,7 @@ const tripOf=p=>p.pet_trip_key?{id:p.pet_trip_key,name:petById(p.pet_trip_key)?.
 const petRank=(p,id=p.pet_key)=>Math.min(20,Math.floor(Math.sqrt(Math.max(0,Number(p.pet_walks?.[id])||0)))+1);
 const petRankBonus=p=>p.pet_key?Math.max(0,petRank(p)-1):0;
 const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus+skillLevels(p).resourceful*3+begSpot(p).bonus+petRankBonus(p)+begContainer(p).bonus;
-const collectionCans=(minutes,d,p,weatherBonus=0,rentalBonus=0)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus+skillLevels(p).eagle*5+bagBonus(p)+rentalBonus)/100*(100+weatherBonus)/100,.30);
+const collectionCans=(minutes,d,p,weatherBonus=0,rentalBonus=0)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus+skillLevels(p).eagle*5+bagBonus(p)+rentalBonus)/100*(100+weatherBonus)/100*efficiency(p),.30);
 const donationCents=(d,p)=>boundedRoll((250+(d.tier-1)*25)*(100+totalDonationBonus(p))/100*(80+cleanliness(p)*.2)/100,.30,1);
 const nextMelinaEquipment=(p,item)=>[...melinaOf(p).items.filter(x=>x.slot!==item.slot).map(x=>x.id),item.id];
 
@@ -691,6 +692,9 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_focus INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_resourceful INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS cleanliness INTEGER NOT NULL DEFAULT 100;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS intoxication INTEGER NOT NULL DEFAULT 100;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS nicotine INTEGER NOT NULL DEFAULT 100;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS supplies JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS last_free_wash_at TIMESTAMPTZ;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_attack INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_defense INTEGER NOT NULL DEFAULT 0;
@@ -743,6 +747,7 @@ async function init() {
       minutes INTEGER NOT NULL CHECK(minutes BETWEEN 1 AND 720), reward_cans INTEGER NOT NULL,
       reward_xp INTEGER NOT NULL
     );
+    ALTER TABLE collection_jobs ADD COLUMN IF NOT EXISTS reward_supplies JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE collection_jobs DROP CONSTRAINT IF EXISTS collection_jobs_minutes_check;
     ALTER TABLE collection_jobs ADD CONSTRAINT collection_jobs_minutes_check CHECK(minutes BETWEEN 1 AND 720);
     CREATE TABLE IF NOT EXISTS inventory (
@@ -826,7 +831,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:showerPrice(p),supplies:p.supplies||{},supplyCatalog:SUPPLIES, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -927,8 +932,9 @@ app.post("/api/melina/wash",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>
   if(p.last_free_wash_at&&Date.now()-new Date(p.last_free_wash_at).getTime()<1800000)throw new GameError("Darmowe mycie dostępne raz na 30 minut.",429);
   q=await c.query("UPDATE players SET cleanliness=LEAST(100,cleanliness+25),last_free_wash_at=NOW() WHERE id=$1 RETURNING *",[p.id]);
  }else if(mode==="paid"){
-  if(wallet(p)<300)throw new GameError("Prysznic kosztuje 3 zł.");
-  const left=wallet(p)-300;
+  const price=showerPrice(p);
+  if(wallet(p)<price)throw new GameError("Prysznic kosztuje "+(price/100).toFixed(2).replace(".",",")+" zł.");
+  const left=wallet(p)-price;
   q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,cleanliness=100 WHERE id=$3 RETURNING *",[Math.floor(left/100),left%100,p.id]);
  }else{
   if(p.energy<3)throw new GameError("Potrzebujesz 3 MP.");
@@ -1058,18 +1064,21 @@ app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c
   const rented=req.body?.rentCart===true,rental=rented?cartRentalCost(minutes):0;
   if(wallet(p)<rental)throw new GameError("Brakuje gotówki na wynajem wózka.");
   if(rental){const left=wallet(p)-rental;await c.query("UPDATE players SET cash=$1,cash_grosze=$2 WHERE id=$3 RETURNING *",[Math.floor(left/100),left%100,p.id]);}
-  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[p.id,d.id,started,ends,minutes,collectionCans(minutes,d,p,weatherAt(started.getTime()).bonus,rented?12:0),collectionXP(minutes,d)]);
-  const q=await c.query("UPDATE players SET district=$1,energy=energy-$2,cleanliness=GREATEST(0,cleanliness-$4) WHERE id=$3 RETURNING *",[d.id,cost,p.id,Math.min(24,Math.ceil(minutes/30))]);
+  const found=loot(p,minutes),wear=decay(p,minutes);
+  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp,reward_supplies) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",[p.id,d.id,started,ends,minutes,collectionCans(minutes,d,p,weatherAt(started.getTime()).bonus,rented?12:0),collectionXP(minutes,d),JSON.stringify(found)]);
+  const q=await c.query("UPDATE players SET district=$1,energy=energy-$2,cleanliness=GREATEST(0,cleanliness-$4),hunger=GREATEST(0,hunger-$5),intoxication=GREATEST(0,intoxication-$6),nicotine=GREATEST(0,nicotine-$7) WHERE id=$3 RETURNING *",[d.id,cost,p.id,wear.cleanliness,wear.hunger,wear.intoxication,wear.nicotine]);
   return {job:publicJob(result.rows[0]),player:publicPlayer(q.rows[0]),message:"Rozpoczęto zbieranie na osiedlu "+d.name+"."};
 }));
 app.post("/api/collection/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const job=await getJob(c,p.id);
   if(!job)throw new GameError("Nie masz rozpoczętego zbierania.");
   if(Date.now()<new Date(job.ends_at).getTime())throw new GameError("Zbieranie jeszcze trwa.");
-  const q=await c.query("UPDATE players SET cans=cans+$1,xp=xp+$2 WHERE id=$3 RETURNING *",[job.reward_cans,job.reward_xp,p.id]);
+  const found=job.reward_supplies||{},supplies=mergeSupplies(p.supplies,found);
+  const q=await c.query("UPDATE players SET cans=cans+$1,xp=xp+$2,supplies=$4 WHERE id=$3 RETURNING *",[job.reward_cans,job.reward_xp,p.id,JSON.stringify(supplies)]);
   await c.query("DELETE FROM collection_jobs WHERE player_id=$1",[p.id]);
   await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'collection',$2)",[p.id,job.reward_cans]);
-  return {job:null,reward:{cans:job.reward_cans,xp:job.reward_xp},player:publicPlayer(q.rows[0]),message:"Zebrano "+job.reward_cans+" puszek i "+job.reward_xp+" XP!"};
+  const list=SUPPLIES.filter(x=>found[x.id]).map(x=>x.name+" ×"+found[x.id]).join(", ");
+  return {job:null,reward:{cans:job.reward_cans,xp:job.reward_xp,supplies:found},player:publicPlayer(q.rows[0]),message:"Zebrano "+job.reward_cans+" puszek i "+job.reward_xp+" XP!"+(list?" Znaleziono również: "+list+".":"")};
 }));
 app.post("/api/collection/cancel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const job=await getJob(c,p.id);
@@ -1112,9 +1121,31 @@ app.get("/api/leaderboard", async (_req,res) => {
   const r=await pool.query("SELECT username,cash,cash_grosze,xp FROM players ORDER BY xp DESC,cash DESC,cash_grosze DESC LIMIT 20");
   res.json({players:r.rows.map(p=>({username:p.username,cash:p.cash+(p.cash_grosze||0)/100,xp:p.xp,level:Math.floor(p.xp/100)+1}))});
 });
-app.get("/api/shop", (_req,res)=>res.json({items:[]}));
-app.get("/api/inventory",auth,(_req,res)=>res.json({items:[]}));
-app.post("/api/shop/buy",auth,(_req,res)=>res.status(410).json({error:"Sklep uliczny został tymczasowo zamknięty."}));
+app.get("/api/shop", (_req,res)=>res.json({items:SUPPLIES}));
+app.get("/api/inventory",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({items:SUPPLIES.map(x=>({...x,quantity:p.supplies?.[x.id]||0})).filter(x=>x.quantity>0)})));
+app.post("/api/shop/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ requireStationary(p);
+ if(p.work_key||await getJob(c,p.id))throw new GameError("Najpierw zakończ aktualne zajęcie.");
+ const item=SUPPLIES.find(x=>x.id===req.body?.id);
+ if(!item)throw new GameError("Nieznany produkt.");
+ if(wallet(p)<item.priceCents)throw new GameError("Brakuje gotówki.");
+ if((p.supplies?.[item.id]||0)>=1000000)throw new GameError("Za dużo tego produktu.");
+ const cash=wallet(p)-item.priceCents,supplies=mergeSupplies(p.supplies,{[item.id]:1});
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,supplies=$3 WHERE id=$4 RETURNING *",[Math.floor(cash/100),cash%100,JSON.stringify(supplies),p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Kupiono: "+item.name+"."};
+}));
+app.post("/api/inventory/use",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ requireStationary(p);
+ if(p.work_key||await getJob(c,p.id))throw new GameError("Najpierw zakończ aktualne zajęcie.");
+ const item=SUPPLIES.find(x=>x.id===req.body?.id);
+ if(!item||!(p.supplies?.[item.id]>0))throw new GameError("Nie masz tego produktu.");
+ const before=condition(p)[item.stat];
+ if(before>=100)throw new GameError("Ten wskaźnik jest już pełny.");
+ const after=Math.min(100,before+item.gain),supplies=mergeSupplies(p.supplies,{[item.id]:-1});
+ // stat is a server-owned catalog constant, never a request parameter.
+ const q=await c.query("UPDATE players SET "+item.stat+"=$1,supplies=$2 WHERE id=$3 RETURNING *",[after,JSON.stringify(supplies),p.id]);
+ return {player:publicPlayer(q.rows[0]),message:item.name+": "+before+"% → "+after+"%."};
+}));
 app.post("/api/inventory/equip",auth,(_req,res)=>res.status(410).json({error:"Ekwipunek uliczny został tymczasowo wyłączony."}));
 app.post("/api/stash",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const amount=req.body?.amountCents,deposit=req.body?.action==="deposit";
