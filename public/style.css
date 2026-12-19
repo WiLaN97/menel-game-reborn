@@ -1138,3 +1138,47 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 
 /* v0.37: always show eager-loading location photos in both lists */
 #game .beg-place .beg-place-photo{display:block;width:136px;height:112px;min-width:136px;flex:0 0 136px;object-fit:contain;object-position:center;background:#262821}#game #begCurrentPhoto{float:left;width:105px;height:88px;min-width:105px;margin:0 12px 4px 0;object-fit:contain} @media(max-width:620px){#game .beg-place .beg-place-photo{width:94px;height:88px;min-width:94px;flex-basis:94px}#game #begCurrentPhoto{width:76px;height:72px;min-width:76px;margin-right:8px}}
+
+/* v0.38 — compact character dashboard, in the existing retro palette. */
+#game .profile-more-menu{margin:0 0 9px;border-bottom:1px solid #6f6b5b;padding:5px 0;color:#d4c7aa;font-size:12px}
+#game .profile-more-menu summary,#game .profile-extra-stats summary{cursor:pointer;color:#e3c88e;font-size:13px;font-weight:bold}
+#game .profile-more-menu .profile-menu{margin:8px 0}
+#game .character-info .profile-summary{display:grid;grid-template-columns:minmax(124px,168px) minmax(0,1fr);gap:17px;border:1px solid #77705e;background:#30332d;padding:12px;margin:0 0 18px;align-items:start}
+#game .profile-identity{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:2px 6px 6px 2px}
+#game .profile-identity .character-portrait{width:112px;min-width:0;max-width:100%;margin-bottom:7px}
+#game .profile-identity .character-avatar{width:100%;aspect-ratio:3/4;border:2px solid #8a806b;border-radius:2px;background-size:contain;background-position:center}
+#game .profile-identity h2{color:#f1ddad;font-size:16px;line-height:1.2;margin:0;padding:0;border:0;overflow-wrap:anywhere;max-width:100%}
+#game .profile-identity p{font-size:12px;line-height:1.35;margin:5px 0 8px;overflow-wrap:anywhere}
+#game .profile-xp{width:100%;font-size:11px;color:#cfc6ac}
+#game .profile-xp progress{height:7px;margin:3px 0 4px;accent-color:#7a9261}
+#game .profile-xp small{font-size:10px;display:block}
+#game .profile-main-data{min-width:0;max-width:100%}
+#game .profile-activity{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;padding:5px 7px;background:#282c26;color:#c8c0ac;border-bottom:1px solid #686453}
+#game .profile-activity b{color:#e5cc98;font-size:12px}
+#game .profile-cleanliness{margin:8px 0 6px}
+#game .profile-cleanliness progress{display:block;width:100%;height:13px;margin:0 0 3px;border:1px solid #9a9280;border-radius:1px;appearance:none;background:#242721;accent-color:#c5c6b8}
+#game .profile-cleanliness progress::-webkit-progress-bar{background:#242721;border-radius:0}
+#game .profile-cleanliness progress::-webkit-progress-value{background:repeating-linear-gradient(130deg,#d9dbcc 0px,#d9dbcc 8px,#95998b 16px,#c3c5b6 24px);border:0;border-radius:0}
+#game .profile-cleanliness progress::-moz-progress-bar{background:repeating-linear-gradient(130deg,#d9dbcc 0px,#d9dbcc 8px,#95998b 16px,#c3c5b6 24px)}
+#game .profile-cleanliness>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#e4ddcb;font-size:12px}
+#game .profile-text-link{appearance:none;display:inline;color:#e1cc9c;background:transparent;border:0;box-shadow:none;text-shadow:none;text-decoration:underline;text-underline-offset:2px;padding:1px 0;min-height:0;font:inherit;font-weight:600;cursor:pointer;text-align:left;white-space:normal}
+#game .profile-text-link:hover,#game .profile-text-link:focus-visible{color:#fff3cc;background:transparent;outline:1px solid #a68e58;outline-offset:2px}
+#game .profile-summary-stats{margin:0;padding:0;border:1px solid #656354;background:#292d27}
+#game .profile-summary-stats>div{display:grid;grid-template-columns:minmax(95px,36%) minmax(0,1fr);gap:7px;align-items:center;min-height:25px;padding:3px 7px;border-bottom:1px solid #474b40;font-size:13px;line-height:1.2}
+#game .profile-summary-stats>div:nth-child(even){background:#373a32}
+#game .profile-summary-stats>div:last-child{border-bottom:0}
+#game .profile-summary-stats dt{color:#c7c3b4}
+#game .profile-summary-stats dd{margin:0;font-weight:600;color:#f0e5cb;overflow-wrap:anywhere}
+#game .profile-summary-stats .profile-alcohol{color:#d99a86}
+#game .profile-food-links{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#game .profile-stat-icon{font-size:15px;line-height:1}
+#game .profile-daily-task{display:flex;align-items:center;gap:8px;width:100%;min-height:35px;margin-top:8px;padding:6px 8px;background:#3a3e34;border:1px solid #9a875e;border-left:3px solid #c0a266;border-radius:2px;color:#f2e7ca;text-align:left;font:inherit;font-size:12px;line-height:1.3;box-shadow:none;text-shadow:none}
+#game .profile-daily-task:hover{background:#494e40}
+#game .profile-daily-task.daily-ready{border-color:#d6ab5a;background:#52432a}
+#game .profile-daily-task.daily-completed{border-color:#7d9c67;background:#344633}
+#game .profile-daily-icon{color:#ddc487;font-size:17px}
+#game .profile-daily-arrow{margin-left:auto;font-size:18px}
+#game .profile-summary-footer{display:flex;justify-content:flex-end;margin-top:5px;font-size:11px}
+#game .profile-extra-stats{margin:11px 0;padding:8px;border:1px solid #716e5f;background:#32352d;color:#d4cbb9}
+#game .profile-extra-stats .character-stats{margin:9px 0}
+@media(max-width:600px){#game .character-info .profile-summary{grid-template-columns:minmax(82px,105px) minmax(0,1fr);gap:9px;padding:8px}#game .profile-identity .character-portrait{width:85px}#game .profile-summary-stats>div{grid-template-columns:minmax(64px,40%) minmax(0,1fr);font-size:12px;gap:4px;padding:4px}#game .profile-identity h2{font-size:13px}#game .profile-cleanliness>div{gap:4px}#game .profile-activity{font-size:11px}#game .profile-daily-task{font-size:11px}#game .profile-identity p{font-size:11px}}

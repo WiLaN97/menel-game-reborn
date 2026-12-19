@@ -16,7 +16,7 @@ function updateCityRibbon(key){
  $("#cityPanorama").classList.toggle("city-context",!!key);
  document.querySelectorAll("#cityRibbon button").forEach(b=>{const selected=(b.dataset.cityView||b.dataset.cityDestination)===key;b.classList.toggle("selected",selected);if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
-function navigate(page,cityKey=null){const key=cityKey||(page==="city"?cityView:({pets:"petshop",melina:"homes",career:"workshops"}[page]||null));updateCityRibbon(key);document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===(key?"city":page);b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="pets")loadPets();if(page==="melina")loadMelina();if(page==="profile"){renderProfile();loadAchievements();loadRanking().catch(()=>{});loadOverview();loadRelations()}if(page==="actions"){showActionView("main");renderActions();loadOverview();loadRiskHistory()}if(page==="inventory"){renderInventory();loadInventoryHistory()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="gangs")loadGangs();if(page==="career")loadCareer()}
+function navigate(page,cityKey=null){const key=cityKey||(page==="city"?cityView:({pets:"petshop",melina:"homes",career:"workshops"}[page]||null));updateCityRibbon(key);document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===(key?"city":page);b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="pets")loadPets();if(page==="melina")loadMelina();if(page==="profile"){chooseSub("profile","stats");renderProfile();loadAchievements();loadRanking().catch(()=>{});loadRelations()}if(page==="actions"){showActionView("main");renderActions();loadOverview();loadRiskHistory()}if(page==="inventory"){renderInventory();loadInventoryHistory()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="gangs")loadGangs();if(page==="career")loadCareer()}
 document.querySelectorAll(".navlink").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.page==="inventory")inventoryFilter="all";if(b.dataset.page==="city")openCityView("yard");else navigate(b.dataset.page)}));
 function renderPlayer(p){const oldJourney=player?.journey,changedDistrict=player?.district?.id!==p.district?.id;player=p;
  $("#starterPanel").classList.toggle("hidden",p.xp>0);
@@ -368,7 +368,7 @@ function renderCondition(){
  if(!player)return;
  const p=player,block="";
  function bars(){return Object.entries(CONDITION_LABELS).map(([k,label])=>{const val=Math.min(100,Math.max(0,Number(p[k]??100)));return '<button type="button" class="condition-meter condition-link condition-'+k+'" data-condition-link="'+k+'" aria-label="'+label+' '+val+'%, otwórz '+(CONDITION_CATEGORIES[k]||"higienę")+'" title="Otwórz '+(CONDITION_CATEGORIES[k]||"higienę")+'"><span>'+label+' <b>'+val+'%</b></span><progress max="100" value="'+val+'" aria-hidden="true"></progress></button>'}).join("")}
- $("#conditionHud").innerHTML=bars();$("#profileCondition").innerHTML=bars();
+ $("#conditionHud").innerHTML=bars();
  document.querySelectorAll("[data-condition-link]").forEach(b=>b.onclick=()=>openCondition(b.dataset.conditionLink));
  selectSupplyFilter("[data-shop-filter]","shopFilter",shopFilter);
  $("#supplyCash").textContent=money(p.cashCents);$("#supplyEfficiency").textContent=(p.collectionEfficiency??100)+"%";
@@ -397,6 +397,23 @@ $("#paidWash").onclick=()=>updateMelina("wash","paid");
 $("#spongeWash").onclick=()=>updateMelina("wash","sponge");
 function openHygiene(){navigate("melina","laundry");chooseSub("melina","hygiene");renderHygieneControls()}
 $("#profileHygiene").onclick=$("#begHygiene").onclick=openHygiene;
+$("#profileIntoxication").onclick=$("#profileDrink").onclick=()=>openCondition("intoxication");
+$("#profileEat").onclick=()=>openCondition("hunger");
+$("#profileNicotine").onclick=()=>openCondition("nicotine");
+$("#profileSettings").onclick=()=>navigate("settings");
+$("#profileDailyTask").onclick=()=>{navigate("career");chooseSub("career","daily")};
+function renderProfileDaily(){
+ const button=$("#profileDailyTask"),status=$("#profileDailyStatus");
+ const tasks=careerData?.tasks?.filter(t=>t.period==="day");
+ button.classList.remove("daily-ready","daily-completed");
+ if(!tasks?.length){status.textContent="Sprawdź zadania dzienne";return;}
+ const done=tasks.filter(t=>t.claimed||t.progress>=t.target).length,ready=tasks.filter(t=>!t.claimed&&t.progress>=t.target).length;
+ if(ready){button.classList.add("daily-ready");status.textContent="Zadania dnia: "+done+"/"+tasks.length+" · nagrody do odebrania: "+ready;}
+ else if(done===tasks.length){button.classList.add("daily-completed");status.textContent="Wykonano wszystkie zadania dnia ("+done+"/"+tasks.length+")";}
+ else if(done===0)status.textContent="Nie wykonano jeszcze żadnego zadania dnia";
+ else status.textContent="Zadania dnia: "+done+"/"+tasks.length+" ukończone";
+}
+
 function renderProfileActivity(){
   if(!player)return;$("#characterActivity").textContent=player.journey?"Podróż do "+player.journey.destination.name:job?"Zbieranie puszek":player.work?player.work.name:"Wolny czas";
 }
@@ -409,7 +426,8 @@ function renderProfile(){
   $("#characterCash").textContent=money(p.cashCents);$("#characterCans").textContent=p.cans;
   $("#characterEnergy").textContent=p.energy+"/"+p.powerMax+" MP";$("#characterEnergyBar").max=p.powerMax;$("#characterEnergyBar").value=p.energy;
   
-  $("#characterHome").textContent=p.melina?.home?.name||"Stołczyn";$("#characterClean").textContent=p.cleanliness+"%";
+  $("#characterHome").textContent=p.melina?.home?.name||"Stołczyn";$("#characterClean").textContent=p.cleanliness+"%";$("#profileCleanBar").value=p.cleanliness;
+  $("#profileIntoxication").textContent=p.intoxication+"%";$("#profileEat").textContent="Jedz · "+p.hunger+"%";$("#profileNicotine").textContent=p.nicotine+"%";renderProfileDaily();
   $("#characterPet").innerHTML=pet?petPortrait(pet)+'<div><b>'+esc(p.petNickname||pet.name)+'</b>'+petStats(pet,Math.max(0,(p.petRank||1)-1))+'<p>Aktywny zwierzak</p></div>':'<p>Nie masz aktywnego zwierzaka.</p>';
   $("#characterAttack").textContent=p.combat.attack;$("#characterDefense").textContent=p.combat.defense;
   $("#characterDonation").textContent="+"+donationBonus()+"% · +"+money(p.begSpot?.bonusCents||0);$("#characterCollectionBonus").textContent="+"+collectionBonus()+"%";$("#characterPetCount").textContent=(p.ownedPets||[]).length;
@@ -537,8 +555,8 @@ function renderExtras(){if(!player)return;
 let careerData=null,careerLoading=false;
 async function loadCareer(){
  if(careerLoading||!player)return;careerLoading=true;const id=player.id;
- try{const d=await api("/api/career");if(player?.id!==id)return;careerData=d;renderCareer()}
- catch(e){$("#careerNotice").textContent=e.message}
+ try{const d=await api("/api/career");if(player?.id!==id)return;careerData=d;renderCareer();renderProfileDaily()}
+ catch(e){$("#careerNotice").textContent=e.message;$("#profileDailyStatus").textContent="Sprawdź zadania dzienne"}
  finally{careerLoading=false}
 }
 function renderCareer(){
@@ -575,7 +593,7 @@ $("#petWalkStart").onclick=()=>featureAction("/api/pets/trip/start",{},loadCaree
 $("#petWalkClaim").onclick=()=>featureAction("/api/pets/trip/claim",{},loadCareer);
 $("#openWorkBanner").onclick=()=>{if(player?.work?.kind==="risk"){navigate("actions");requestAnimationFrame(()=>{$("#riskActive").scrollIntoView({behavior:"auto",block:"center"});});}else{navigate("career");chooseSub("career","work");}};
 
-setInterval(()=>{if(player&&$("#page-career").classList.contains("active"))loadCareer()},30000);
+setInterval(()=>{if(player&&($("#page-career").classList.contains("active")||$("#page-profile").classList.contains("active")))loadCareer()},30000);
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 // A synchronized fictional local news edition every 10 minutes.
@@ -606,7 +624,7 @@ function chooseSub(group,key){
  document.querySelectorAll("[data-subpane]").forEach(p=>{if(p.dataset.subpane.startsWith(group+":"))p.classList.toggle("hidden",p.dataset.subpane!==group+":"+key)});
  if(group==="skill"){skillView=key;renderSkills()}
  if(group==="profile"&&key==="ranking")loadRanking().catch(()=>{});
- if(group==="profile"&&key==="ach")loadAchievements();if(group==="profile"&&["balance","donations","stats"].includes(key))loadOverview();if(group==="profile"&&key==="social")loadRelations();
+ if(group==="profile"&&key==="ach")loadAchievements();if(group==="profile"&&["balance","donations","stats"].includes(key))loadOverview();if(group==="profile"&&key==="stats")loadCareer();if(group==="profile"&&key==="social")loadRelations();
  const cityServiceTab={melina:{home:"homes",furn:"equipment",stash:"homes",hygiene:"laundry"},pets:{active:"petshop",adopt:"petshop",walk:"petshop",training:"petshop"},career:{work:"workshops",spots:"beg",daily:"workshops",week:"workshops"}}[group]?.[key];
  if(cityServiceTab&&!$("#cityRibbon").classList.contains("hidden"))updateCityRibbon(cityServiceTab);
  if(group==="career")loadCareer();
