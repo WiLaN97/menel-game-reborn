@@ -426,3 +426,33 @@ body.auth-screen .shell{max-width:none;position:relative;z-index:1;min-height:10
 .achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.achievement-grid article{padding:10px;background:#d3bfa4;border:1px solid #977b61;border-radius:4px}.achievement-grid h3{font-size:1em;margin:0 0 5px}.achievement-grid p{font-size:.8em;margin:5px 0}.achievement-grid progress{width:100%;accent-color:#966342}.achievement-grid button{width:100%;font-size:.8em}
 @media(max-width:1100px){.mainnav{grid-template-columns:repeat(6,minmax(0,1fr))}.inventory{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.mainnav{grid-template-columns:repeat(3,minmax(0,1fr))}.mainnav .navlink,.mainnav .navlink:not(:first-child){font-size:clamp(12px,2.25cqw,18px)}.street-event{flex-wrap:wrap}.street-event button{width:100%}.fight-overview{grid-template-columns:repeat(2,1fr)}.gear-equipped{gap:4px}.gear-equipped>div{padding:5px;font-size:12px}.gear-art{width:66px;flex-basis:66px}.inventory,.achievement-grid{grid-template-columns:1fr}.gang-metrics{grid-template-columns:1fr}.fight-row{flex-wrap:wrap}}
+
+/* 0.19: career and long-term progression */
+.mainnav{grid-template-columns:repeat(12,minmax(0,1fr))}
+.nav-icon-career{background-image:url('/images/gear-v1.webp');background-size:400% 200%;background-position:100% 100%;border-radius:4px;border:1px solid #aa8461}
+.career-panel h2{margin-top:24px;padding-bottom:7px;border-bottom:1px solid #9a7954}
+.career-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 20px}
+.career-grid article,.career-active{background:linear-gradient(145deg,#f9e9c0,#e5c998);border:1px solid #98754c;border-radius:4px;padding:13px;box-shadow:0 2px 3px #4c342022}
+.career-grid article{display:flex;flex-direction:column;gap:6px;min-width:0}
+.career-grid article h3,.career-grid article p{margin:0}.career-grid article button{margin-top:auto;min-height:34px}
+.career-grid article.current-spot{outline:2px solid #88724d;background:#f4dfb2}
+.career-grid progress{width:100%;height:13px;accent-color:#88613d}.career-active{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pet-walk #petWalkPanel>div{display:flex;align-items:center;gap:14px}.pet-walk .pet-portrait{width:90px;min-width:90px;height:90px}
+#petWalkStatus{flex:1;min-width:160px}#workBanner{margin:6px 0}
+#petCareerLink{margin:10px 0}
+@media(max-width:1100px){.mainnav{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:700px){.mainnav{grid-template-columns:repeat(3,minmax(0,1fr))}.career-grid{grid-template-columns:1fr}.career-active{align-items:flex-start}}
+
+.melina-art-blanket-bed{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:0.00000% 0%}
+.melina-art-quilt-bed{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:33.33333% 0%}
+.melina-art-rag-rug{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:66.66667% 0%}
+.melina-art-old-persian{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:100.00000% 0%}
+.melina-art-old-dresser{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:0.00000% 50%}
+.melina-art-repaired-cabinet{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:33.33333% 50%}
+.melina-art-metal-trolley{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:66.66667% 50%}
+.melina-art-big-cart{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:100.00000% 50%}
+.gear-art-8{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:0.00000% 100%}
+.gear-art-9{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:33.33333% 100%}
+.gear-art-10{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:66.66667% 100%}
+.gear-art-11{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:100.00000% 100%}
+.nav-icon-career{background-image:url("/images/long-grind-v1.webp");background-size:400% 300%;background-position:0 100%}

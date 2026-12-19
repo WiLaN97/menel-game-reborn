@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=22-street-systems"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=23-long-grind"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -48,8 +48,10 @@
 <button class="navlink" data-page="chat"><span class="nav-icon nav-icon-chat" aria-hidden="true"></span><span class="nav-label">Czat</span></button>
 <button class="navlink" data-page="profile"><span class="nav-icon nav-icon-profile" aria-hidden="true"></span><span class="nav-label">Profil</span></button>
 <button class="navlink" data-page="development"><span class="nav-icon nav-icon-development" aria-hidden="true"></span><span class="nav-label">Rozwój</span></button>
+<button class="navlink" data-page="career"><span class="nav-icon nav-icon-career" aria-hidden="true"></span><span class="nav-label">Fuchy i cele</span></button>
 <button class="navlink" data-page="settings"><span class="nav-icon nav-icon-settings" aria-hidden="true"></span><span class="nav-label">Ustawienia</span></button>
 </nav>
+<div id="workBanner" class="job-banner hidden"><strong id="workBannerText"></strong><button id="openWorkBanner">Zobacz fuchę</button></div>
 <section class="page active" id="page-city">
   <div class="district-bar">
     <div class="district-copy"><strong id="districtName">Stołczyn</strong><span id="districtDescription">Twoja baza wypadowa na północy Szczecina.</span></div>
@@ -223,7 +225,8 @@
   <div id="activePet" class="active-pet"><div><h2>Nie masz jeszcze zwierzaka</h2><p>Wybierz pierwszego kompana z listy.</p></div></div>
   <div class="pet-controls"><h2>Sklep zoologiczny</h2><label><input type="checkbox" id="petsAvailable"> Tylko odblokowane i posiadane</label></div>
   <div class="pet-legend"><span>⚔ Atak</span><span>🛡 Obrona</span><span>♥ Bonus do datków</span><span>★ Wymagane XP</span></div>
-  <div id="petCatalogue" class="pet-catalogue" aria-live="polite">Wczytywanie zwierząt…</div>
+  <button id="petCareerLink" class="primary">Spacery i rozwój więzi</button>
+<div id="petCatalogue" class="pet-catalogue" aria-live="polite">Wczytywanie zwierząt…</div>
   <p class="pet-footnote">Jeden kompan jest aktywny naraz. Atak i obrona będą wykorzystywane po dodaniu systemu walk.</p>
 </section></section>
 <section class="page" id="page-pvp"><section class="panel pvp-panel"><div class="page-heading"><div><h1>Uliczne pojedynki</h1><p>Dobrowolne walki wirtualne na Twoim osiedlu. Od poziomu 2, z graczami w granicach dwóch poziomów.</p></div><button id="pvpToggle">Włącz pojedynki</button></div>
@@ -269,6 +272,17 @@
   <div id="skillTraining" class="skill-training hidden" role="status"></div>
   <div id="skillCards" class="skill-grid"><p>Wczytywanie umiejętności…</p></div>
 </section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.18 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=22-street-systems"></script></body></html>
+<section class="page" id="page-career"><section class="panel career-panel">
+<div class="page-heading"><div><h1>Fuchy i cele</h1><p>Rozwijaj się od dorywczych prac po miejską legendę.</p></div><b id="careerBalance"></b></div>
+<div id="careerNotice" aria-live="polite"></div>
+<h2>Fuchy na mieście</h2><p>Wynagrodzenie jest losowe w podanym przedziale. Jednocześnie możesz zbierać puszki albo wykonywać fuchę. Czas biegnie również offline.</p>
+<div id="workActive" class="career-active hidden"><b id="workActiveName"></b><strong id="workClock"></strong><button id="workClaim">Odbierz wypłatę</button><button id="workCancel" class="ghost">Przerwij</button></div>
+<div id="workCards" class="career-grid">Wczytywanie…</div>
+<h2>Miejscówki do żebrania</h2><p>Jednorazowy zakup kolejnej miejscówki na stałe zwiększa datki na każdym odblokowanym osiedlu.</p><div id="begSpotCards" class="career-grid"></div>
+<section id="petWalkSection"><h2>Więź ze zwierzakiem</h2><div class="career-active pet-walk"><div id="petWalkPanel"></div><p id="petWalkStatus"></p><button id="petWalkStart">Wyślij na spacer · 3 MP</button><button id="petWalkClaim" class="hidden">Odbierz wynik spaceru</button></div></section>
+<h2>Cele dzienne</h2><p>Nowa pula o północy czasu polskiego.</p><div id="tasks-day" class="career-grid"></div>
+<h2>Cele tygodniowe</h2><p>Nowa pula w poniedziałek. Postęp jest wspólny z celami dziennymi.</p><div id="tasks-week" class="career-grid"></div>
+</section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.19 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=23-long-grind"></script></body></html>
 

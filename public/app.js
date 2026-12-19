@@ -8,7 +8,7 @@ const duration=()=>DURATIONS[Number($("#durationSlider").value)];
 async function api(url,opts={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...opts});const d=await r.json();if(!r.ok)throw new Error(d.error||"Coś poszło nie tak.");return d}
 function showAuth(){document.body.classList.add("auth-screen");$("#authHead").classList.remove("hidden");$("#auth").classList.remove("hidden");$("#game").classList.add("hidden")}
 function showGame(){document.body.classList.remove("auth-screen");$("#authHead").classList.add("hidden");$("#auth").classList.add("hidden");$("#game").classList.remove("hidden")}
-function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===page;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="shop"){loadShop();loadInventory()}if(page==="pets")loadPets();if(page==="melina")loadMelina();if(page==="profile"){renderProfile();loadAchievements()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="ranking")loadRanking();if(page==="gangs")loadGangs()}
+function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===page;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="shop"){loadShop();loadInventory()}if(page==="pets")loadPets();if(page==="melina")loadMelina();if(page==="profile"){renderProfile();loadAchievements()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="ranking")loadRanking();if(page==="gangs")loadGangs();if(page==="career")loadCareer()}
 document.querySelectorAll(".navlink").forEach(b=>b.addEventListener("click",()=>b.dataset.page==="city"?openCityView("yard"):navigate(b.dataset.page)));
 function renderPlayer(p){const changedDistrict=player?.district?.id!==p.district?.id;player=p;$("#headerXP").textContent=p.xp+" XP";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"/"+p.powerMax;renderDistrict(p.district);renderPets();renderProfile();renderMelina();renderSkills();renderExtras();if(changedDistrict){market=null;$("#marketBars").replaceChildren();$("#marketTrend").textContent="";$("#marketClock").textContent="—";renderScrap();loadMarket()}}
 const CITY_SCENES=new Set(["stolczyn","skolwin","golecino-goclaw","zelechowa","niebuszewo","warszewo","centrum","stare-miasto","pogodno","pomorzany","dabie","sloneczne","krzekowo","bukowe"]);
@@ -27,13 +27,13 @@ function renderMap(){
   $("#selectedName").textContent=d.name;$("#selectedDescription").textContent=d.description;$("#selectedRate").textContent="Potencjał: "+districtQuality(d);$("#selectedRequirement").textContent="Poziom "+d.minLevel;
   $("#collectionSetup").classList.toggle("hidden",!!job);$("#collectionActive").classList.toggle("hidden",!job);
   $("#begReward").textContent="Losowe datki · koszt 5 MP"+(donationBonus()?" · bonus +"+donationBonus()+"%":"")+(player.cleanliness<100?" · czystość "+player.cleanliness+"%":"");
-  const locked=d.minLevel>player.level;$("#startCollect").disabled=busy||locked||!!job||player.energy<Math.ceil(duration()/15);$("#travelButton").disabled=busy||locked||!!job||d.id===player.district.id;$("#begDistrict").disabled=busy||locked||!!job||player.energy<5;
-  $("#collectionHint").textContent=locked?"Odblokujesz to osiedle na poziomie "+d.minLevel+".":"Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.";
+  const locked=d.minLevel>player.level;$("#startCollect").disabled=busy||locked||!!job||!!player.work||player.energy<Math.ceil(duration()/15);$("#travelButton").disabled=busy||locked||!!job||!!player.work||d.id===player.district.id;$("#begDistrict").disabled=busy||locked||!!job||!!player.work||player.energy<5;
+  $("#collectionHint").textContent=locked?"Odblokujesz to osiedle na poziomie "+d.minLevel+".":player.work?"Najpierw zakończ fuchę.":"Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.";
   updateEstimate();tick();
 }
-function updateEstimate(){const m=duration();$("#durationLabel").textContent=m>=60?Math.floor(m/60)+" godz. "+(m%60)+" min":m+" min";$("#collectionBonusHint").textContent=collectionBonus()?"Łączny bonus: +"+collectionBonus()+"%":"";$("#collectionPowerCost").textContent="Koszt: "+Math.ceil(m/15)+" MP · masz "+(player?.energy??0)+" MP";if(player){const d=districts.find(x=>x.id===selectedId);$("#startCollect").disabled=busy||!!job||!d||d.minLevel>player.level||player.energy<Math.ceil(m/15)}}
+function updateEstimate(){const m=duration();$("#durationLabel").textContent=m>=60?Math.floor(m/60)+" godz. "+(m%60)+" min":m+" min";$("#collectionBonusHint").textContent=collectionBonus()?"Łączny bonus: +"+collectionBonus()+"%":"";$("#collectionPowerCost").textContent="Koszt: "+Math.ceil(m/15)+" MP · masz "+(player?.energy??0)+" MP";if(player){const d=districts.find(x=>x.id===selectedId);$("#startCollect").disabled=busy||!!job||!!player.work||!d||d.minLevel>player.level||player.energy<Math.ceil(m/15)}}
 $("#durationSlider").oninput=updateEstimate;
-function setJob(data){job=data.job||null;renderProfileActivity();if(Number.isFinite(data.serverNow))clockOffset=data.serverNow-Date.now();if(job)selectedId=job.district.id;renderMap();tick()}
+function setJob(data){job=data.job||null;renderProfileActivity();if(Number.isFinite(data.serverNow))clockOffset=data.serverNow-Date.now();if(job)selectedId=job.district.id;renderMap();renderCareer();tick()}
 function countdown(ms){const t=Math.max(0,Math.ceil(ms/1000));return [Math.floor(t/3600),Math.floor(t%3600/60),t%60].map(n=>String(n).padStart(2,"0")).join(":")}
 function tick(){
   marketTick();newsTick();skillTick();extraTick();$("#jobBanner").classList.toggle("hidden",!job);if(!job)return;
@@ -62,7 +62,7 @@ async function loadDistricts(){if(districts.length)return;try{const d=await api(
 async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();navigate("city");await loadDistricts();loadMarket();loadNews();openCityView(cityView)}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$("#authForm input[name=password]").autocomplete=mode==="login"?"current-password":"new-password";document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
-async function logout(){pvpData=null;gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="all";avatarRequest++;avatarBusy=false;petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
+async function logout(){careerData=null;pvpData=null;gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="all";avatarRequest++;avatarBusy=false;petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
 function renderDistrictPrices(){
  const el=$("#districtPrices");if(!player)return;
  if(!player.skills?.levels?.wise){el.innerHTML='<p class="skill-note">Naucz się Wszechwiedzącego w zakładce Rozwój, aby porównać kursy wszystkich osiedli.</p>';return;}
@@ -80,7 +80,7 @@ function skillEffect(id,lvl){
  if(id==="attack")return "+"+lvl*2+" ataku";
  if(id==="defense")return "+"+lvl*2+" obrony";
  if(id==="resourceful")return "+"+lvl*3+"% do datków";
- if(id==="contacts")return lvl>=5?"Dostęp do kwatery":lvl>=3?"Dostęp do domku na działkach":"Dostęp do budki kolejarskiej";
+ if(id==="contacts")return lvl>=15?"Dostęp do kwatery":lvl>=8?"Dostęp do domku na działkach":lvl>=3?"Dostęp do budki kolejarskiej":"Znajomości "+lvl+" / 3 do budki";
  return "";
 }
 function skillDuration(minutes){const secs=Math.ceil(minutes*60*(100-(player.skills?.levels?.focus||0)*5)/100);return Math.floor(secs/60)+" min"+(secs%60?" "+secs%60+" s":"")}
@@ -110,7 +110,7 @@ function skillTick(){
 }
 async function loadPets(){try{const d=await api("/api/pets");petCatalog=d.pets;renderPets()}catch(e){$("#petCatalogue").textContent="Nie udało się wczytać zwierząt. Spróbuj ponownie."}}
 function collectionBonus(){return (player?.melina?.collectionBonus||0)+(player?.skills?.levels?.eagle||0)*5+(player?.bagBonus||0)}
-function donationBonus(){return (player?.pet?.donationBonus||0)+(player?.melina?.donationBonus||0)+(player?.skills?.levels?.resourceful||0)*3}
+function donationBonus(){return (player?.pet?.donationBonus||0)+(player?.melina?.donationBonus||0)+(player?.skills?.levels?.resourceful||0)*3+(player?.begSpot?.bonus||0)+Math.max(0,(player?.petRank||0)-1)}
 function melinaArt(item){return '<div class="melina-art melina-art-'+esc(item.id)+'" role="img" aria-label="'+esc(item.name)+'"></div>'}
 function melinaStats(item){return '<div class="melina-stats"><span> Puszki <b>+'+item.collectionBonus+'%</b></span><span>Datki <b>+'+item.donationBonus+'%</b></span><span>Limit MP <b>+'+item.powerCapacity+'</b></span><span>Komfort <b>+'+item.comfort+'</b></span></div>'}
 async function loadMelina(){
@@ -158,7 +158,7 @@ function renderMelina(){
 }
 $("#melinaAvailable").onchange=renderMelina;$("#melinaWash").onclick=()=>updateMelina("wash");
 function renderProfileActivity(){
-  if(!player)return;$("#characterActivity").textContent=job?"Zbieranie puszek":"Wolny czas";
+  if(!player)return;$("#characterActivity").textContent=job?"Zbieranie puszek":player.work?player.work.name:"Wolny czas";
 }
 function renderProfile(){
   if(!player)return;
@@ -231,7 +231,7 @@ async function loadPvp(){try{pvpData=await api("/api/pvp");renderPvp()}catch(e){
 function renderPvp(){if(!player)return;const p=player,pvp=p.pvp,stats=pvpData?.stats||p.combat;
  $("#pvpAttack").textContent=stats.attack;$("#pvpDefense").textContent=stats.defense;$("#pvpWins").textContent=pvp.wins;$("#pvpLosses").textContent=pvp.losses;
  $("#pvpToggle").textContent=pvp.enabled?"Wyłącz pojedynki":"Włącz pojedynki";$("#pvpToggle").disabled=featureBusy||(!pvp.enabled&&p.level<2);
- const eligible=pvp.enabled&&!job&&p.energy>=10&&Date.now()+clockOffset>=pvp.nextAt;
+ const eligible=pvp.enabled&&!job&&!p.work&&p.energy>=10&&Date.now()+clockOffset>=pvp.nextAt;
  const targets=pvpData?.targets||[];
  $("#pvpTargets").innerHTML=targets.map(t=>'<div class="fight-row"><div><b>'+esc(t.username)+'</b><small>Poziom '+t.level+' · Obrona '+t.defense+' · Wygrane '+t.wins+'</small></div><button data-fight="'+esc(String(t.id))+'" '+(!eligible||featureBusy?'disabled':'')+'>Pojedynek · 10 MP</button></div>').join("")||"<p>Brak dostępnych rywali na tym osiedlu.</p>";
  $("#pvpHistory").innerHTML=(pvpData?.history||[]).map(h=>'<div class="fight-row"><div><b>'+esc(h.attacker)+' kontra '+esc(h.defender)+'</b><small>'+new Date(h.created_at).toLocaleString("pl-PL")+'</small></div><b class="'+(h.won?'market-up':'market-down')+'">'+(h.won?'Wygrana +':'Przegrana −')+money(h.loot_cents)+'</b></div>').join("")||"<p>Brak walk.</p>";
@@ -253,18 +253,65 @@ function renderGangs(){if(!gangData)return;const g=gangData.own;$("#gangForm").c
 $("#gangForm").onsubmit=e=>{e.preventDefault();featureAction("/api/gangs",{name:new FormData(e.target).get("name")},async()=>{e.target.reset();await loadGangs()})};
 $("#leaveGang").onclick=()=>{if(confirm("Opuścić bandę?"))featureAction("/api/gangs/leave",{},async()=>{await loadGangs();const d=await api("/api/me");if(d.player)renderPlayer(d.player)})};
 $("#streetEventButton").onclick=()=>featureAction("/api/events/search",{},d=>{$("#streetEventResult").textContent=d.message});
-function extraTick(){if(!player)return;const now=Date.now()+clockOffset,remain=player.streetEventAt-now;
- $("#streetEventButton").disabled=featureBusy||!!job||player.energy<4||remain>0;
+function extraTick(){if(!player)return;careerTick();const now=Date.now()+clockOffset,remain=player.streetEventAt-now;
+ $("#streetEventButton").disabled=featureBusy||!!job||!!player.work||player.energy<4||remain>0;
  $("#streetEventHint").textContent=remain>0?"Kolejna okazja za "+countdown(remain):"Rozejrzyj się za okazją. Wynik jest losowy.";
- const wait=player.pvp.nextAt-now,eligible=player.pvp.enabled&&!job&&player.energy>=10&&wait<=0&&!featureBusy;
- $("#pvpStatus").textContent=!player.pvp.enabled?"Włącz pojedynki, aby walczyć.":job?"Zakończ zbieranie.":wait>0?"Kolejny pojedynek za "+countdown(wait):player.energy<10?"Brakuje MenelPower.":"Możesz rozpocząć pojedynek.";
+ const wait=player.pvp.nextAt-now,eligible=player.pvp.enabled&&!job&&!player.work&&player.energy>=10&&wait<=0&&!featureBusy;
+ $("#pvpStatus").textContent=!player.pvp.enabled?"Włącz pojedynki, aby walczyć.":job||player.work?"Zakończ aktualne zajęcie.":wait>0?"Kolejny pojedynek za "+countdown(wait):player.energy<10?"Brakuje MenelPower.":"Możesz rozpocząć pojedynek.";
  document.querySelectorAll("[data-fight]").forEach(b=>b.disabled=!eligible);
 }
 function renderExtras(){if(!player)return;
  $("#stashBalance").textContent=money(player.stashCents);$("#stashLimit").textContent=" / "+money(player.stashMax);
  $("#stashDeposit").disabled=featureBusy||player.cashCents<=0||player.stashCents>=player.stashMax;$("#stashWithdraw").disabled=featureBusy||player.stashCents<=0;
- renderGear();renderPvp();renderAchievements();extraTick();
+ renderGear();renderPvp();renderAchievements();renderCareer();extraTick();
 }
+let careerData=null,careerLoading=false;
+async function loadCareer(){
+ if(careerLoading||!player)return;careerLoading=true;const id=player.id;
+ try{const d=await api("/api/career");if(player?.id!==id)return;careerData=d;renderCareer()}
+ catch(e){$("#careerNotice").textContent=e.message}
+ finally{careerLoading=false}
+}
+function renderCareer(){
+ if(!player)return;
+ const p=player,t=p.work,trip=p.petTrip;
+ $("#careerBalance").textContent=money(p.cashCents);
+ $("#workActive").classList.toggle("hidden",!t);
+ $("#workActiveName").textContent=t?.name||"";
+ $("#workBanner").classList.toggle("hidden",!t);
+ $("#petWalkPanel").innerHTML=p.pet?'<div>'+petPortrait(p.pet)+'<div><h3>'+esc(p.pet.name)+' · więź '+p.petRank+'/20</h3><p>Spacery: '+(p.petWalks[p.pet.id]||0)+' · bonus do ataku, obrony i datków: +'+(p.petRank-1)+'</p><p>Kolejny poziom po '+(p.petRank<20?p.petRank*p.petRank:"—")+' spacerach.</p></div></div>':'<p>Przygarnij zwierzaka w zakładce Zwierzęta.</p>';
+ $("#petWalkStatus").textContent=trip?trip.name+" jest na spacerze.":"Spacer trwa 4 godziny, kosztuje 3 MP i może trwać w czasie zbierania puszek.";
+ if(careerData){
+  $("#workCards").innerHTML=careerData.work.map(w=>'<article><h3>'+esc(w.name)+'</h3><p>'+w.minutes+' min · '+w.mp+' MP · '+w.minXP.toLocaleString("pl-PL")+' XP wymagane</p><p><b>'+money(Math.floor(w.cents*.8))+' – '+money(Math.ceil(w.cents*1.2))+'</b> · +'+w.xp+' XP</p><button data-work-start="'+w.id+'" '+(featureBusy||t||job||p.xp<w.minXP||p.energy<w.mp?'disabled':'')+'>'+(p.xp<w.minXP?"Zablokowane":t||job?"Masz już zajęcie":"Rozpocznij fuchę")+'</button></article>').join("");
+  $("#begSpotCards").innerHTML=careerData.spots.map(s=>{
+   const current=s.id===p.begSpot.id,previous=s.id<p.begSpot.id,next=s.id===p.begSpot.id+1;
+   return '<article class="'+(current?"current-spot":"")+'"><h3>'+esc(s.name)+'</h3><p>Datki +'+s.bonus+'% · '+s.minXP.toLocaleString("pl-PL")+' XP</p><p><b>'+money(s.priceCents)+'</b></p><button data-spot-buy="'+s.id+'" '+(featureBusy||!next||s.minXP>p.xp||s.priceCents>p.cashCents?'disabled':'')+'>'+(current?"Twoja miejscówka":previous?"Odblokowano":!next?"Najpierw poprzednia":p.xp<s.minXP?"Brakuje XP":p.cashCents<s.priceCents?"Brakuje gotówki":"Wykup miejscówkę")+'</button></article>'
+  }).join("");
+  for(const period of ["day","week"]){
+   $("#tasks-"+period).innerHTML=careerData.tasks.filter(x=>x.period===period).map(x=>'<article><h3>'+esc(x.name)+'</h3><progress max="'+x.target+'" value="'+Math.min(x.target,x.progress)+'"></progress><p>'+Math.min(x.progress,x.target).toLocaleString("pl-PL")+' / '+x.target.toLocaleString("pl-PL")+' · '+money(x.rewardCents)+' · '+x.xp+' XP</p><button data-task-id="'+x.id+'" data-cycle="'+x.cycle+'" '+(featureBusy||x.claimed||x.progress<x.target?'disabled':'')+'>'+(x.claimed?"Odebrano":"Odbierz nagrodę")+'</button></article>').join("");
+  }
+  document.querySelectorAll("[data-work-start]").forEach(b=>b.onclick=()=>featureAction("/api/work/start",{id:b.dataset.workStart},loadCareer));
+  document.querySelectorAll("[data-spot-buy]").forEach(b=>b.onclick=()=>featureAction("/api/beg-spot/buy",{id:Number(b.dataset.spotBuy)},loadCareer));
+  document.querySelectorAll("[data-task-id]").forEach(b=>b.onclick=()=>featureAction("/api/tasks/claim",{id:b.dataset.taskId,cycle:b.dataset.cycle},loadCareer));
+ }
+ careerTick();
+}
+function careerTick(){
+ if(!player)return;
+ const t=player.work,trip=player.petTrip,now=Date.now()+clockOffset;
+ if(t){const left=Date.parse(t.endsAt)-now;$("#workClock").textContent=left>0?countdown(left):"Gotowe!";$("#workBannerText").textContent=left>0?t.name+" · "+countdown(left):"Fucha ukończona — odbierz wypłatę!";$("#workClaim").disabled=featureBusy||left>0;$("#workCancel").disabled=featureBusy||left<=0;}
+ $("#petWalkStart").disabled=featureBusy||!player.pet||!!trip||player.energy<3;
+ $("#petWalkClaim").classList.toggle("hidden",!trip);$("#petWalkStart").classList.toggle("hidden",!!trip);
+ if(trip){const left=Date.parse(trip.endsAt)-now;$("#petWalkStatus").textContent=trip.name+" · "+(left>0?countdown(left):"Spacer ukończony!");$("#petWalkClaim").disabled=featureBusy||left>0}
+}
+$("#workClaim").onclick=()=>featureAction("/api/work/claim",{},loadCareer);
+$("#workCancel").onclick=()=>{if(confirm("Przerwać fuchę bez wynagrodzenia?"))featureAction("/api/work/cancel",{},loadCareer)};
+$("#petWalkStart").onclick=()=>featureAction("/api/pets/trip/start",{},loadCareer);
+$("#petWalkClaim").onclick=()=>featureAction("/api/pets/trip/claim",{},loadCareer);
+$("#openWorkBanner").onclick=()=>navigate("career");
+$("#petCareerLink").onclick=()=>{navigate("career");$("#petWalkSection").scrollIntoView({behavior:"smooth"})};
+setInterval(()=>{if(player&&$("#page-career").classList.contains("active"))loadCareer()},30000);
+
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 // A synchronized fictional local news edition every 10 minutes.
 function newsTick(){if(!news)return;const remaining=news.nextAt-(Date.now()+clockOffset);if(player&&remaining<=0&&!newsLoading&&Date.now()-newsAttempt>3000)loadNews()}

@@ -62,7 +62,7 @@ const DISTRICTS = [
     "id": "zelechowa",
     "name": "Żelechowa",
     "description": "Kolejny przystanek na trasie przez północ miasta.",
-    "minLevel": 3,
+    "minLevel": 5,
     "rate": 3,
     "tier": 3,
     "x": 40,
@@ -72,7 +72,7 @@ const DISTRICTS = [
     "id": "niebuszewo",
     "name": "Niebuszewo",
     "description": "Ulice, kamienice i codzienny rytm miasta.",
-    "minLevel": 3,
+    "minLevel": 7,
     "rate": 3,
     "tier": 3,
     "x": 24,
@@ -82,7 +82,7 @@ const DISTRICTS = [
     "id": "warszewo",
     "name": "Warszewo",
     "description": "Wyprawa w wyżej położone rejony Szczecina.",
-    "minLevel": 10,
+    "minLevel": 45,
     "rate": 6,
     "tier": 6,
     "x": 17,
@@ -92,7 +92,7 @@ const DISTRICTS = [
     "id": "centrum",
     "name": "Centrum",
     "description": "Ruchliwe ulice i miejski zgiełk.",
-    "minLevel": 4,
+    "minLevel": 12,
     "rate": 4,
     "tier": 4,
     "x": 37,
@@ -102,7 +102,7 @@ const DISTRICTS = [
     "id": "stare-miasto",
     "name": "Stare Miasto",
     "description": "Spacer w stronę zabytków i nadodrzańskich bulwarów.",
-    "minLevel": 5,
+    "minLevel": 16,
     "rate": 4,
     "tier": 4,
     "x": 49,
@@ -112,7 +112,7 @@ const DISTRICTS = [
     "id": "pogodno",
     "name": "Pogodno",
     "description": "Zielone ulice i spokojniejsze zaułki.",
-    "minLevel": 8,
+    "minLevel": 32,
     "rate": 5,
     "tier": 5,
     "x": 15,
@@ -122,7 +122,7 @@ const DISTRICTS = [
     "id": "pomorzany",
     "name": "Pomorzany",
     "description": "Południowa część miejskiej wyprawy.",
-    "minLevel": 3,
+    "minLevel": 9,
     "rate": 3,
     "tier": 3,
     "x": 31,
@@ -132,7 +132,7 @@ const DISTRICTS = [
     "id": "dabie",
     "name": "Dąbie",
     "description": "Wypad na prawobrzeże, w okolice jeziora.",
-    "minLevel": 2,
+    "minLevel": 3,
     "rate": 2,
     "tier": 2,
     "x": 78,
@@ -142,7 +142,7 @@ const DISTRICTS = [
     "id": "sloneczne",
     "name": "Słoneczne",
     "description": "Osiedlowe ścieżki po drugiej stronie Odry.",
-    "minLevel": 5,
+    "minLevel": 18,
     "rate": 4,
     "tier": 4,
     "x": 72,
@@ -152,7 +152,7 @@ const DISTRICTS = [
     "id": "krzekowo",
     "name": "Krzekowo-Bezrzecze",
     "description": "Zachodnie osiedle miasta.",
-    "minLevel": 7,
+    "minLevel": 23,
     "rate": 5,
     "tier": 5,
     "x": 13,
@@ -162,7 +162,7 @@ const DISTRICTS = [
     "id": "bukowe",
     "name": "Bukowe-Klęskowo",
     "description": "Zielone zakątki na prawobrzeżu.",
-    "minLevel": 7,
+    "minLevel": 26,
     "rate": 5,
     "tier": 5,
     "x": 84,
@@ -184,7 +184,7 @@ function boundedRoll(base,spread,minimum=0){
   const raw=Math.max(0,base*(1+deviation*spread)),whole=Math.floor(raw);
   return Math.max(minimum,whole+(randomInt(0,10000)<Math.round((raw-whole)*10000)?1:0));
 }
-const collectionXP=(minutes,d)=>boundedRoll(Math.ceil(minutes/10)*(1+d.tier),.15,1);
+const collectionXP=(minutes,d)=>boundedRoll(minutes/10*(1+d.tier),.15,1);
 const districtById = id => DISTRICTS.find(d => d.id === id);
 // Independent economy tuned for Szczecin Reborn; bonus is a percentage of the base donation.
 const PETS = [
@@ -225,8 +225,8 @@ const PETS = [
     "id": "hamster",
     "name": "Chomik",
     "icon": "🐹",
-    "priceCents": 750,
-    "minXP": 50,
+    "priceCents": 2500,
+    "minXP": 100,
     "attack": 3,
     "defense": 5,
     "donationBonus": 8,
@@ -236,8 +236,8 @@ const PETS = [
     "id": "budgie",
     "name": "Papużka",
     "icon": "🦜",
-    "priceCents": 1200,
-    "minXP": 100,
+    "priceCents": 6000,
+    "minXP": 250,
     "attack": 4,
     "defense": 6,
     "donationBonus": 12,
@@ -247,8 +247,8 @@ const PETS = [
     "id": "pigeon",
     "name": "Gołąb",
     "icon": "🕊️",
-    "priceCents": 1800,
-    "minXP": 150,
+    "priceCents": 10000,
+    "minXP": 500,
     "attack": 8,
     "defense": 4,
     "donationBonus": 3,
@@ -258,8 +258,8 @@ const PETS = [
     "id": "rat",
     "name": "Szczur",
     "icon": "🐀",
-    "priceCents": 2800,
-    "minXP": 200,
+    "priceCents": 22000,
+    "minXP": 800,
     "attack": 11,
     "defense": 7,
     "donationBonus": 5,
@@ -269,8 +269,8 @@ const PETS = [
     "id": "rabbit",
     "name": "Królik",
     "icon": "🐇",
-    "priceCents": 4500,
-    "minXP": 300,
+    "priceCents": 40000,
+    "minXP": 1200,
     "attack": 9,
     "defense": 13,
     "donationBonus": 16,
@@ -280,8 +280,8 @@ const PETS = [
     "id": "ferret",
     "name": "Fretka",
     "icon": "🐾",
-    "priceCents": 7000,
-    "minXP": 400,
+    "priceCents": 75000,
+    "minXP": 2200,
     "attack": 16,
     "defense": 14,
     "donationBonus": 18,
@@ -291,8 +291,8 @@ const PETS = [
     "id": "cat",
     "name": "Kot",
     "icon": "🐈",
-    "priceCents": 11000,
-    "minXP": 500,
+    "priceCents": 130000,
+    "minXP": 3500,
     "attack": 22,
     "defense": 18,
     "donationBonus": 25,
@@ -302,8 +302,8 @@ const PETS = [
     "id": "falcon",
     "name": "Sokół",
     "icon": "🦅",
-    "priceCents": 15500,
-    "minXP": 650,
+    "priceCents": 250000,
+    "minXP": 5000,
     "attack": 31,
     "defense": 20,
     "donationBonus": 12,
@@ -313,8 +313,8 @@ const PETS = [
     "id": "snake",
     "name": "Wąż",
     "icon": "🐍",
-    "priceCents": 22000,
-    "minXP": 800,
+    "priceCents": 420000,
+    "minXP": 7800,
     "attack": 38,
     "defense": 28,
     "donationBonus": 8,
@@ -324,8 +324,8 @@ const PETS = [
     "id": "goat",
     "name": "Koza",
     "icon": "🐐",
-    "priceCents": 30000,
-    "minXP": 1000,
+    "priceCents": 700000,
+    "minXP": 11500,
     "attack": 30,
     "defense": 40,
     "donationBonus": 22,
@@ -335,8 +335,8 @@ const PETS = [
     "id": "dog",
     "name": "Pies",
     "icon": "🐕",
-    "priceCents": 45000,
-    "minXP": 1200,
+    "priceCents": 1100000,
+    "minXP": 17000,
     "attack": 35,
     "defense": 34,
     "donationBonus": 40,
@@ -346,8 +346,8 @@ const PETS = [
     "id": "eagle",
     "name": "Orzeł",
     "icon": "🦅",
-    "priceCents": 65000,
-    "minXP": 1600,
+    "priceCents": 1800000,
+    "minXP": 25000,
     "attack": 49,
     "defense": 44,
     "donationBonus": 28,
@@ -357,8 +357,8 @@ const PETS = [
     "id": "crocodile",
     "name": "Krokodyl",
     "icon": "🐊",
-    "priceCents": 100000,
-    "minXP": 2200,
+    "priceCents": 3000000,
+    "minXP": 38000,
     "attack": 65,
     "defense": 58,
     "donationBonus": 15,
@@ -493,14 +493,16 @@ const MELINA_ITEMS = [
     "description": "Podwórkowy król zbierania puszek."
   }
 ];
+MELINA_ITEMS.push(...[{"id": "blanket-bed", "name": "Prycza z wełnianym kocem", "slot": "bed", "priceCents": 120000, "minXP": 3500, "collectionBonus": 9, "donationBonus": 3, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "quilt-bed", "name": "Łóżko z grubą pierzyną", "slot": "bed", "priceCents": 1100000, "minXP": 26000, "collectionBonus": 14, "donationBonus": 5, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "rag-rug", "name": "Dywan ze ścinków", "slot": "rug", "priceCents": 95000, "minXP": 3200, "collectionBonus": 4, "donationBonus": 3, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "old-persian", "name": "Perski dywan z wystawki", "slot": "rug", "priceCents": 850000, "minXP": 22000, "collectionBonus": 8, "donationBonus": 7, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "old-dresser", "name": "Komoda po sąsiadach", "slot": "furniture", "priceCents": 190000, "minXP": 5000, "collectionBonus": 5, "donationBonus": 7, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "repaired-cabinet", "name": "Szafa po renowacji", "slot": "furniture", "priceCents": 1450000, "minXP": 31000, "collectionBonus": 8, "donationBonus": 12, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "metal-trolley", "name": "Wózek na dwóch kołach", "slot": "gear", "priceCents": 280000, "minXP": 6000, "collectionBonus": 23, "donationBonus": 0, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "big-cart", "name": "Wóz złomiarza", "slot": "gear", "priceCents": 1800000, "minXP": 36000, "collectionBonus": 35, "donationBonus": 0, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}]);
 // Each slot increases maximum MenelPower; best equipment totals 500.
 const COMFORT_VALUES={cardboard:[40,1],mattress:[80,3],cot:[120,6],mat:[20,1],"torn-rug":[40,2],carpet:[80,4],crate:[20,1],stool:[60,2],table:[100,4],sack:[20,0],trolley:[50,1],cart:[100,2]};
+Object.assign(COMFORT_VALUES,{"blanket-bed": [150, 9], "quilt-bed": [170, 15], "rag-rug": [90, 6], "old-persian": [110, 11], "old-dresser": [115, 7], "repaired-cabinet": [140, 12], "metal-trolley": [110, 4], "big-cart": [140, 7]});
 for(const item of MELINA_ITEMS){[item.powerCapacity,item.comfort]=COMFORT_VALUES[item.id];}
 const HOMES=[
  {level:1,name:"Opuszczona fabryka",description:"Beton, przeciągi i stary kąt przy hali na północy miasta.",priceCents:0,minXP:0,contacts:0,basePower:100,cap:200,comfort:4},
- {level:2,name:"Budka kolejarska",description:"Stary budynek przy bocznicy. Wreszcie drzwi, które można domknąć.",priceCents:8000,minXP:50,contacts:1,basePower:160,cap:300,comfort:7},
- {level:3,name:"Domek na działkach",description:"Zaciszny zakątek z odzyskanymi meblami i piecykiem.",priceCents:30000,minXP:250,contacts:3,basePower:240,cap:400,comfort:11},
- {level:4,name:"Kwatera w kamienicy",description:"Własny ciepły kąt w starej szczecińskiej kamienicy.",priceCents:100000,minXP:600,contacts:5,basePower:320,cap:500,comfort:16}
+ {level:2,name:"Budka kolejarska",description:"Stary budynek przy bocznicy. Wreszcie drzwi, które można domknąć.",priceCents:150000,minXP:1000,contacts:3,basePower:160,cap:300,comfort:7},
+ {level:3,name:"Domek na działkach",description:"Zaciszny zakątek z odzyskanymi meblami i piecykiem.",priceCents:2200000,minXP:12000,contacts:8,basePower:240,cap:400,comfort:11},
+ {level:4,name:"Kwatera w kamienicy",description:"Własny ciepły kąt w starej szczecińskiej kamienicy.",priceCents:12000000,minXP:45000,contacts:15,basePower:320,cap:500,comfort:16}
 ];
 const homeOf=p=>HOMES[Math.max(0,Math.min(3,(Number(p.melina_level)||1)-1))]||HOMES[0];
 const cleanliness=p=>Math.max(0,Math.min(100,p.cleanliness==null?100:Number(p.cleanliness)));
@@ -515,15 +517,16 @@ const GEAR=[
  {key:"coat",name:"Ciepły płaszcz",slot:"defense",priceCents:6000,minXP:100,attack:0,defense:8,bonus:0,art:6,description:"Ciężki płaszcz z lumpeksu."},
  {key:"backpack",name:"Plecak z odzysku",slot:"bag",priceCents:4500,minXP:50,attack:0,defense:0,bonus:10,art:7,description:"Dodatkowe 10% zbieranych puszek."}
 ];
+GEAR.push(...[{"key": "duffel", "name": "Torba z demobilu", "slot": "bag", "priceCents": 220000, "minXP": 4000, "attack": 0, "defense": 0, "bonus": 18, "art": 8, "description": "Wyposażenie dla ulicznego weterana."}, {"key": "trekpack", "name": "Plecak ekspedycyjny", "slot": "bag", "priceCents": 1250000, "minXP": 24000, "attack": 0, "defense": 0, "bonus": 30, "art": 9, "description": "Wyposażenie dla ulicznego weterana."}, {"key": "padded", "name": "Kurtka z grubą podszewką", "slot": "defense", "priceCents": 350000, "minXP": 7000, "attack": 0, "defense": 25, "bonus": 0, "art": 10, "description": "Wyposażenie dla ulicznego weterana."}, {"key": "leather", "name": "Łatana kamizelka skórzana", "slot": "defense", "priceCents": 1950000, "minXP": 31000, "attack": 0, "defense": 48, "bonus": 0, "art": 11, "description": "Wyposażenie dla ulicznego weterana."}]);
 const gearByKey=k=>GEAR.find(x=>x.key===k);
 const equippedGear=p=>[p.equipped_attack,p.equipped_defense,p.equipped_bag].map(gearByKey).filter(Boolean);
 const bagBonus=p=>gearByKey(p.equipped_bag)?.bonus||0;
 const wallet=p=>p.cash*100+(p.cash_grosze||0);
-const stashMax=p=>[20000,100000,500000,2000000][homeOf(p).level-1];
-const combatStats=(p,gangLevel=0)=>({attack:5+skillLevels(p).attack*2+(petOf(p)?.attack||0)+equippedGear(p).reduce((a,e)=>a+e.attack,0)+gangLevel*2,defense:5+skillLevels(p).defense*2+(petOf(p)?.defense||0)+equippedGear(p).reduce((a,e)=>a+e.defense,0)+homeOf(p).level-1+gangLevel*2});
+const stashMax=p=>[50000,500000,5000000,30000000][homeOf(p).level-1];
+const combatStats=(p,gangLevel=0)=>({attack:5+skillLevels(p).attack*2+(petOf(p)?.attack||0)+petRankBonus(p)+equippedGear(p).reduce((a,e)=>a+e.attack,0)+gangLevel*2,defense:5+skillLevels(p).defense*2+(petOf(p)?.defense||0)+petRankBonus(p)+equippedGear(p).reduce((a,e)=>a+e.defense,0)+homeOf(p).level-1+gangLevel*2});
 const fightChance=(a,d)=>Math.max(15,Math.min(85,Math.round(a/(a+d)*100)));
 const fightLoot=p=>Math.max(0,Math.min(500,Math.floor(wallet(p)*.05)));
-const GANG_UPGRADES=[0,10000,30000,75000,150000];
+const GANG_UPGRADES=[0,10000,30000,75000,150000,400000,900000,1800000,3500000,6500000];
 const ACHIEVEMENTS=[
  {id:"first-cans",name:"Pierwszy worek",description:"Zbierz 100 puszek łącznie.",metric:"collected",target:100,rewardCents:500,xp:5},
  {id:"can-king",name:"Król skupu",description:"Zbierz 1000 puszek łącznie.",metric:"collected",target:1000,rewardCents:2500,xp:20},
@@ -534,6 +537,16 @@ const ACHIEVEMENTS=[
  {id:"street-veteran",name:"Weteran dzielnicy",description:"Wygraj 10 pojedynków.",metric:"wins",target:10,rewardCents:2000,xp:20},
  {id:"explorer",name:"Szczęście na ulicy",description:"Sprawdź 5 wydarzeń ulicznych.",metric:"events",target:5,rewardCents:1000,xp:10}
 ];
+for(const [metric,targets,unit] of [
+ ["collected",[5000,25000,100000,300000,750000,1500000],"puszek"],
+ ["donations",[100,300,1000,2500],"datków"],
+ ["events",[25,100,250,500],"wydarzeń"],
+ ["skills",[20,40,65,90],"poziomów nauki"],
+ ["wins",[30,100,300,1000],"zwycięstw"],
+ ["home",[3,4],"poziom meliny"],
+ ["jobs",[10,50,150,400],"ukończonych fuch"],
+ ["petTrips",[10,50,150,365],"spacerów ze zwierzakiem"]
+])for(const [i,target] of targets.entries())ACHIEVEMENTS.push({id:metric+"-"+target,name:({collected:"Złomiarz",donations:"Znajoma twarz",events:"Osiedlowy tropiciel",skills:"Samouk",wins:"Uliczna legenda",home:"Własny dach",jobs:"Złota rączka",petTrips:"Wierny kompan"}[metric])+" "+(i+1),description:"Cel: "+target.toLocaleString("pl-PL")+" "+unit+".",metric,target,rewardCents:Math.round(1000*(i+1)**2*(metric==="collected"?3:1)),xp:10*(i+1)});
 const SKILLS=[
  {id:"eagle",name:"Sokole Oko",description:"Wyłapujesz puszki szybciej i lepiej znasz okolice.",levels:[15,50,100,200,400,500,750,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000].map((price,i)=>({level:i+1,priceCents:price*100,minutes:[1,2,30,60,120][i]||300,bonus:(i+1)*5}))},
  {id:"wise",name:"Wszechwiedzący",description:"Sprawdzaj ceny skupu na wszystkich osiedlach bez podróży.",levels:[{level:1,priceCents:30000,minutes:360,bonus:0}]},
@@ -543,6 +556,11 @@ const SKILLS=[
  {id:"attack",name:"Atak",description:"Trenuj sprawność w wirtualnych pojedynkach. +2 ataku na poziom.",levels:makeLevels([15,40,80,150,250,400,600,900,1200,1600],[2,10,30,60,90,120,180,240,300,300],2)},
  {id:"defense",name:"Obrona",description:"Zwiększ odporność w pojedynkach. +2 obrony na poziom.",levels:makeLevels([15,40,80,150,250,400,600,900,1200,1600],[2,10,30,60,90,120,180,240,300,300],2)}
 ];
+// Retain the original early training tables; add long-term mastery levels.
+for(const [id,max,base,step] of [["contacts",15,650,1],["focus",10,900,5],["resourceful",20,1600,3],["attack",25,2000,2],["defense",25,2000,2]]){
+ const skill=SKILLS.find(x=>x.id===id),first=skill.levels.length;
+ for(let level=first+1;level<=max;level++){const offset=level-first-1;skill.levels.push({level,priceCents:Math.round(base*(1+offset*.48))*100,minutes:Math.min(1440,360+offset*90),bonus:level*step});}
+}
 const skillLevels=p=>Object.fromEntries(SKILLS.map(s=>[s.id,Math.max(0,Math.min(s.levels.length,Number(p["skill_"+s.id])||0))]));
 const trainingSeconds=(next,p)=>Math.max(10,Math.ceil(next.minutes*60*(100-skillLevels(p).focus*5)/100));
 function publicSkills(p){return {levels:skillLevels(p),training:p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString()}:null};}
@@ -586,7 +604,29 @@ function melinaOf(p){
   const home=homeOf(p);
   return {owned,items,home,powerMax:Math.min(home.cap,home.basePower+items.reduce((sum,x)=>sum+x.powerCapacity,0)),comfort:home.comfort+items.reduce((sum,x)=>sum+x.comfort,0),collectionBonus:items.reduce((sum,x)=>sum+x.collectionBonus,0),donationBonus:items.reduce((sum,x)=>sum+x.donationBonus,0)};
 }
-const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus+skillLevels(p).resourceful*3;
+const BEG_SPOTS=[
+ {id:1,name:"Ławka pod blokiem",priceCents:0,minXP:0,bonus:0},
+ {id:2,name:"Przystanek tramwajowy",priceCents:18000,minXP:300,bonus:6},
+ {id:3,name:"Brama targowiska",priceCents:110000,minXP:2200,bonus:14},
+ {id:4,name:"Wejście na rynek",priceCents:480000,minXP:7000,bonus:24},
+ {id:5,name:"Okolice dworca",priceCents:1800000,minXP:20000,bonus:38},
+ {id:6,name:"Miejscówka przy bulwarach",priceCents:5500000,minXP:42000,bonus:55}
+];
+const begSpot=p=>BEG_SPOTS[Math.max(0,Math.min(BEG_SPOTS.length-1,(p.beg_spot||1)-1))];
+const WORK=[
+ {id:"papers",name:"Sortowanie makulatury",minutes:30,mp:3,minXP:0,cents:420,xp:10},
+ {id:"stairs",name:"Zamiatanie klatek",minutes:60,mp:5,minXP:100,cents:950,xp:24},
+ {id:"crates",name:"Rozładunek skrzynek",minutes:120,mp:8,minXP:600,cents:2800,xp:55},
+ {id:"garden",name:"Porządki na działkach",minutes:180,mp:12,minXP:1800,cents:6500,xp:100},
+ {id:"garage",name:"Porządki w garażu",minutes:360,mp:24,minXP:5000,cents:19500,xp:230},
+ {id:"yard",name:"Sortownia złomu",minutes:480,mp:32,minXP:15000,cents:34000,xp:350},
+ {id:"warehouse",name:"Nocna zmiana w magazynie",minutes:720,mp:48,minXP:35000,cents:65000,xp:550}
+];
+const workOf=p=>p.work_key?{id:p.work_key,name:WORK.find(x=>x.id===p.work_key)?.name||"Fucha",endsAt:p.work_ends_at}:null;
+const tripOf=p=>p.pet_trip_key?{id:p.pet_trip_key,name:petById(p.pet_trip_key)?.name||"Zwierzak",endsAt:p.pet_trip_ends_at}:null;
+const petRank=(p,id=p.pet_key)=>Math.min(20,Math.floor(Math.sqrt(Math.max(0,Number(p.pet_walks?.[id])||0)))+1);
+const petRankBonus=p=>p.pet_key?Math.max(0,petRank(p)-1):0;
+const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus+skillLevels(p).resourceful*3+begSpot(p).bonus+petRankBonus(p);
 const collectionCans=(minutes,d,p)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus+skillLevels(p).eagle*5+bagBonus(p))/100,.30);
 const donationCents=(d,p)=>boundedRoll((250+(d.tier-1)*25)*(100+totalDonationBonus(p))/100*(80+cleanliness(p)*.2)/100,.30,1);
 const nextMelinaEquipment=(p,item)=>[...melinaOf(p).items.filter(x=>x.slot!==item.slot).map(x=>x.id),item.id];
@@ -692,9 +732,21 @@ async function init() {
       event_type TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS game_events_player_type_idx ON game_events(player_id,event_type);
+    CREATE INDEX IF NOT EXISTS game_events_player_date_idx ON game_events(player_id,created_at);
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS beg_spot INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS work_key TEXT;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS work_ends_at TIMESTAMPTZ;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS work_reward INTEGER;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pet_trip_key TEXT;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pet_trip_ends_at TIMESTAMPTZ;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pet_walks JSONB NOT NULL DEFAULT '{}'::jsonb;
+    CREATE TABLE IF NOT EXISTS task_claims (
+      player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      cycle TEXT NOT NULL, task_id TEXT NOT NULL, PRIMARY KEY(player_id,cycle,task_id)
+    );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, avatarKey:avatarOf(p), cleanliness:cleanliness(p), combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, work:workOf(p), begSpot:begSpot(p), petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p), combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -862,6 +914,7 @@ app.get("/api/news",(_req,res)=>res.json(newsAt()));
 app.get("/api/market",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>marketQuote(Date.now(),p.district,skillLevels(p).wise===1)));
 app.post("/api/districts/travel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const d=districtById(req.body?.district);checkDistrict(d,p);
+  if(p.work_key)throw new GameError("Najpierw zakończ fuchę.");
   if(await getJob(c,p.id))throw new GameError("Najpierw zakończ i odbierz zbieranie puszek.");
   const q=await c.query("UPDATE players SET district=$1 WHERE id=$2 RETURNING *",[d.id,p.id]);
   return {player:publicPlayer(q.rows[0]),message:"Jesteś teraz na osiedlu: "+d.name+"."};
@@ -871,6 +924,7 @@ app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c
   const d=districtById(req.body?.district),minutes=req.body?.minutes;
   checkDistrict(d,p);
   if(!Number.isInteger(minutes)||minutes<1||minutes>MINUTES_MAX)throw new GameError("Wybierz od 1 do 720 minut.");
+  if(p.work_key)throw new GameError("Najpierw zakończ fuchę.");
   if(await getJob(c,p.id))throw new GameError("Masz już rozpoczęte zbieranie.");
   const cost=Math.ceil(minutes/15);
   if(p.energy<cost)throw new GameError("Brakuje MenelPower. Potrzebujesz "+cost+" MP.");
@@ -977,7 +1031,7 @@ app.post("/api/action/:type",auth,async(req,res)=>{
     const p=await settlePlayer(client,q.rows[0]);
     const actionDistrict=districtById(req.body?.district || p.district);
     if(!actionDistrict||publicPlayer(p).level<actionDistrict.minLevel){await client.query("ROLLBACK");return res.status(400).json({error:"Ta dzielnica jest dla Ciebie niedostępna."});}
-    if(await getJob(client,p.id)){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw zakończ zbieranie puszek."});}
+    if(p.work_key||await getJob(client,p.id)){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw zakończ zbieranie puszek."});}
     if(p.last_action_at && Date.now()-new Date(p.last_action_at).getTime()<8000) { await client.query("ROLLBACK"); return res.status(429).json({error:"Złap oddech. Spróbuj za kilka sekund."}); }
     if(p.energy<a.energy) { await client.query("ROLLBACK"); return res.status(400).json({error:"Brakuje MenelPower. Odzyskujesz 3 MP na godzinę."}); }
     const rewardCents=donationCents(actionDistrict,p),rewardXP=randomInt(4,7),total=(p.cash_grosze||0)+rewardCents;
@@ -1024,7 +1078,7 @@ app.post("/api/gangs/leave",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>
 app.post("/api/gangs/contribute",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const amount=req.body?.amountCents;if(!Number.isSafeInteger(amount)||amount<=0||amount>1000000||amount>wallet(p))throw new GameError("Podaj poprawną kwotę.");
  const own=await gangOf(c,p.id,true);if(!own)throw new GameError("Nie należysz do bandy.");
- if(own.treasury_cents+amount>10000000)throw new GameError("Skarbiec bandy jest pełny.");
+ if(own.treasury_cents+amount>50000000)throw new GameError("Skarbiec bandy jest pełny.");
  const left=wallet(p)-amount;
  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2 WHERE id=$3 RETURNING *",[Math.floor(left/100),left%100,p.id]);
  await c.query("UPDATE gangs SET treasury_cents=treasury_cents+$1 WHERE id=$2",[amount,own.id]);return {player:publicPlayer(q.rows[0]),message:"Wpłacono do wspólnego skarbca."};
@@ -1042,7 +1096,7 @@ app.post("/api/pvp/toggle",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
 }));
 app.get("/api/pvp",auth,async(req,res)=>{
  const p=await me(req);if(!p)return res.status(401).json({error:"Zaloguj się."});
- const own=await gangOf(pool,p.id),r=await pool.query("SELECT p.*,g.level AS gang_level,gm.gang_id FROM players p LEFT JOIN gang_members gm ON gm.player_id=p.id LEFT JOIN gangs g ON g.id=gm.gang_id WHERE p.id<>$1 AND p.pvp_enabled AND p.xp>=100 AND p.district=$2 AND ABS(p.xp/100-$3)<=2 AND NOT EXISTS(SELECT 1 FROM collection_jobs j WHERE j.player_id=p.id) AND (p.last_targeted_at IS NULL OR p.last_targeted_at<NOW()-INTERVAL '10 minutes') ORDER BY p.xp LIMIT 40",[p.id,p.district,Math.floor(p.xp/100)]);
+ const own=await gangOf(pool,p.id),r=await pool.query("SELECT p.*,g.level AS gang_level,gm.gang_id FROM players p LEFT JOIN gang_members gm ON gm.player_id=p.id LEFT JOIN gangs g ON g.id=gm.gang_id WHERE p.id<>$1 AND p.pvp_enabled AND p.xp>=100 AND p.district=$2 AND ABS(p.xp/100-$3)<=2 AND p.work_key IS NULL AND NOT EXISTS(SELECT 1 FROM collection_jobs j WHERE j.player_id=p.id) AND (p.last_targeted_at IS NULL OR p.last_targeted_at<NOW()-INTERVAL '10 minutes') ORDER BY p.xp LIMIT 40",[p.id,p.district,Math.floor(p.xp/100)]);
  const hist=await pool.query("SELECT d.id,d.created_at,d.loot_cents,d.winner_id,a.username AS attacker,b.username AS defender FROM duel_history d JOIN players a ON a.id=d.attacker_id JOIN players b ON b.id=d.defender_id WHERE d.attacker_id=$1 OR d.defender_id=$1 ORDER BY d.id DESC LIMIT 20",[p.id]);
  res.json({stats:combatStats(p,own?.level||0),gangBonus:(own?.level||0)*2,targets:r.rows.filter(t=>!own||String(t.gang_id)!==String(own.id)).map(t=>({id:t.id,username:t.username,level:Math.floor(t.xp/100)+1,wins:t.pvp_wins,defense:combatStats(t,t.gang_level||0).defense})),history:hist.rows.map(h=>({...h,won:String(h.winner_id)===String(p.id)}))});
 });
@@ -1058,7 +1112,7 @@ app.post("/api/pvp/fight",auth,async(req,res)=>{
  if(a.energy<10)throw new GameError("Potrzebujesz 10 MP.");
  if(a.last_fight_at&&Date.now()-new Date(a.last_fight_at).getTime()<180000)throw new GameError("Odczekaj 3 minuty między pojedynkami.");
  if(d.last_targeted_at&&Date.now()-new Date(d.last_targeted_at).getTime()<600000)throw new GameError("Przeciwnik jest chwilowo chroniony.");
- if(await getJob(c,a.id)||await getJob(c,d.id))throw new GameError("Nie można walczyć podczas zbierania.");
+ if(a.work_key||d.work_key||await getJob(c,a.id)||await getJob(c,d.id))throw new GameError("Nie można walczyć podczas zbierania.");
  const ga=await gangOf(c,a.id),gd=await gangOf(c,d.id);if(ga&&gd&&String(ga.id)===String(gd.id))throw new GameError("Nie walczysz z własną bandą.");
  const chance=fightChance(combatStats(a,ga?.level||0).attack,combatStats(d,gd?.level||0).defense),win=randomInt(0,100)<chance,w=win?a:d,l=win?d:a,loot=fightLoot(l);
  for(const p of [a,d]){
@@ -1071,8 +1125,8 @@ app.post("/api/pvp/fight",auth,async(req,res)=>{
  }catch(e){await c.query("ROLLBACK");if(e instanceof GameError)return res.status(e.status).json({error:e.message});console.error(e);return res.status(500).json({error:"Błąd pojedynku."});}finally{c.release();}
 });
 async function achievementState(db,p){
- const q=await db.query("SELECT COALESCE(SUM(amount) FILTER(WHERE event_type='collection'),0)::bigint AS collected,COUNT(*) FILTER(WHERE event_type='beg_cents')::int AS donations,COUNT(*) FILTER(WHERE event_type='street_event')::int AS events FROM game_events WHERE player_id=$1",[p.id]);
- const r=q.rows[0]||{},metrics={collected:Number(r.collected)||0,donations:Number(r.donations)||0,events:Number(r.events)||0,wins:p.pvp_wins||0,home:homeOf(p).level,skills:Object.values(skillLevels(p)).reduce((a,b)=>a+b,0)};
+ const q=await db.query("SELECT COALESCE(SUM(amount) FILTER(WHERE event_type='collection'),0)::bigint AS collected,COUNT(*) FILTER(WHERE event_type='beg_cents')::int AS donations,COUNT(*) FILTER(WHERE event_type='street_event')::int AS events,COUNT(*) FILTER(WHERE event_type='work')::int AS jobs,COUNT(*) FILTER(WHERE event_type='pet_trip')::int AS pet_trips FROM game_events WHERE player_id=$1",[p.id]);
+ const r=q.rows[0]||{},metrics={collected:Number(r.collected)||0,donations:Number(r.donations)||0,events:Number(r.events)||0,jobs:Number(r.jobs)||0,petTrips:Number(r.pet_trips)||0,wins:p.pvp_wins||0,home:homeOf(p).level,skills:Object.values(skillLevels(p)).reduce((a,b)=>a+b,0)};
  return ACHIEVEMENTS.map(a=>({...a,progress:metrics[a.metric],claimed:(p.claimed_achievements||[]).includes(a.id)}));
 }
 app.get("/api/achievements",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({achievements:await achievementState(c,p)})));
@@ -1082,6 +1136,10 @@ app.post("/api/achievements/claim",auth,async(req,res)=>withPlayer(req,res,async
  const cash=wallet(p)+a.rewardCents,q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,xp=xp+$3,claimed_achievements=array_append(claimed_achievements,$4) WHERE id=$5 RETURNING *",[Math.floor(cash/100),cash%100,a.xp,a.id,p.id]);return {player:publicPlayer(q.rows[0]),message:"Odebrano nagrodę: "+a.name+"."};
 }));
 const streetOutcomes=[
+ {label:"Pod starą bramą w Stołczynie ktoś wystawił torbę z puszkami.",cans:24,cents:0,xp:3},
+ {label:"Pan z działek odwdzięczył się za przestawienie skrzynki.",cans:0,cents:420,xp:4},
+ {label:"Pod wiaduktem znaleziono worek aluminiowych skarbów.",cans:40,cents:0,xp:5},
+ {label:"Gołąb wystraszył się tramwaju. Zostały tylko trzy puszki.",cans:3,cents:0,xp:1},
  {label:"Pod ławką leżało kilka zapomnianych puszek.",cans:8,cents:0,xp:1},
  {label:"Ktoś zostawił drobne w automacie.",cans:0,cents:150,xp:2},
  {label:"Sąsiad podarował worek aluminiowych puszek.",cans:15,cents:0,xp:2},
@@ -1097,6 +1155,91 @@ app.post("/api/events/search",auth,async(req,res)=>withPlayer(req,res,async(c,p)
  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'street_event',1)",[p.id]);
  return {player:publicPlayer(q.rows[0]),message:e.label+" +"+e.cans+" puszek, +"+(e.cents/100).toFixed(2)+" zł, +"+e.xp+" XP."};
 }));
+app.get("/api/career",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({player:publicPlayer(p),spots:BEG_SPOTS,work:WORK,tasks:await taskState(c,p)})));
+app.post("/api/beg-spot/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const next=BEG_SPOTS[begSpot(p).id];
+ if(!next||req.body?.id!==next.id)throw new GameError("Wybierz kolejną miejscówkę.");
+ if(p.xp<next.minXP||wallet(p)<next.priceCents)throw new GameError("Nie spełniasz wymagań miejscówki.");
+ const left=wallet(p)-next.priceCents;
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,beg_spot=$3 WHERE id=$4 RETURNING *",[Math.floor(left/100),left%100,next.id,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Nowa miejscówka: "+next.name+"."};
+}));
+app.post("/api/work/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const w=WORK.find(x=>x.id===req.body?.id);
+ if(!w)throw new GameError("Nieznana fucha.");
+ if(p.work_key||await getJob(c,p.id))throw new GameError("Najpierw zakończ aktualne zajęcie.");
+ if(p.xp<w.minXP||p.energy<w.mp)throw new GameError("Brakuje doświadczenia lub MenelPower.");
+ const reward=boundedRoll(w.cents,.20,1),end=new Date(Date.now()+w.minutes*60000);
+ const q=await c.query("UPDATE players SET work_key=$1,work_ends_at=$2,work_reward=$3,energy=energy-$4 WHERE id=$5 RETURNING *",[w.id,end,reward,w.mp,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto: "+w.name+"."};
+}));
+app.post("/api/work/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const w=WORK.find(x=>x.id===p.work_key);
+ if(!w||!p.work_ends_at||Date.now()<new Date(p.work_ends_at).getTime())throw new GameError("Nie ma ukończonej fuchy.");
+ const prize=p.work_reward||w.cents,cash=wallet(p)+prize;
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,xp=xp+$3,work_key=NULL,work_ends_at=NULL,work_reward=NULL WHERE id=$4 RETURNING *",[Math.floor(cash/100),cash%100,w.xp,p.id]);
+ await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'work',$2)",[p.id,1]);
+ return {player:publicPlayer(q.rows[0]),message:"Fucha zakończona: +"+(prize/100).toFixed(2)+" zł, +"+w.xp+" XP."};
+}));
+app.post("/api/work/cancel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(!p.work_key||Date.now()>=new Date(p.work_ends_at).getTime())throw new GameError("Nie można przerwać ukończonej fuchy.");
+ const q=await c.query("UPDATE players SET work_key=NULL,work_ends_at=NULL,work_reward=NULL WHERE id=$1 RETURNING *",[p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Przerwano fuchę bez wynagrodzenia."};
+}));
+app.post("/api/pets/trip/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(!petOf(p)||!(p.owned_pets||[]).includes(p.pet_key))throw new GameError("Najpierw wybierz zwierzaka.");
+ if(p.pet_trip_key)throw new GameError("Twój zwierzak ma już rozpoczęty spacer.");
+ if(p.energy<3)throw new GameError("Potrzebujesz 3 MP.");
+ const q=await c.query("UPDATE players SET pet_trip_key=$1,pet_trip_ends_at=$2,energy=energy-3 WHERE id=$3 RETURNING *",[p.pet_key,new Date(Date.now()+4*3600000),p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Zwierzak wyruszył na 4-godzinny spacer."};
+}));
+app.post("/api/pets/trip/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const id=p.pet_trip_key,pet=petById(id);
+ if(!pet||!p.pet_trip_ends_at||Date.now()<new Date(p.pet_trip_ends_at).getTime())throw new GameError("Spacer jeszcze się nie zakończył.");
+ const walks={...(p.pet_walks||{}),[id]:Math.min(100000,(Number(p.pet_walks?.[id])||0)+1)},cans=boundedRoll(10+petRank(p,id)*2,.35),xp=4;
+ const q=await c.query("UPDATE players SET pet_walks=$1::jsonb,pet_trip_key=NULL,pet_trip_ends_at=NULL,cans=cans+$2,xp=xp+$3 WHERE id=$4 RETURNING *",[JSON.stringify(walks),cans,xp,p.id]);
+ await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'pet_trip',1)",[p.id]);
+ return {player:publicPlayer(q.rows[0]),message:pet.name+" wraca ze spaceru! +"+cans+" puszek, +"+xp+" XP. Liczba spacerów: "+walks[id]+"."};
+}));
+const TASKS=[
+ {id:"daily-cans",period:"day",name:"Pełny worek",metric:"collection",target:300,rewardCents:300,xp:4},
+ {id:"daily-cans-big",period:"day",name:"Pracowite popołudnie",metric:"collection",target:1500,rewardCents:1800,xp:12},
+ {id:"daily-work",period:"day",name:"Dobra robota",metric:"work",target:1,rewardCents:500,xp:5},
+ {id:"daily-beg",period:"day",name:"Rozmowy na mieście",metric:"beg_cents",target:3,rewardCents:300,xp:5},
+ {id:"daily-pet",period:"day",name:"Spacerowicz",metric:"pet_trip",target:1,rewardCents:200,xp:3},
+ {id:"weekly-cans",period:"week",name:"Tydzień na skupie",metric:"collection",target:5000,rewardCents:5000,xp:30},
+ {id:"weekly-cans-big",period:"week",name:"Maraton złomiarza",metric:"collection",target:25000,rewardCents:22000,xp:75},
+ {id:"weekly-work",period:"week",name:"Pracownik tygodnia",metric:"work",target:7,rewardCents:8000,xp:50},
+ {id:"weekly-beg",period:"week",name:"Znajoma twarz",metric:"beg_cents",target:25,rewardCents:4500,xp:25},
+ {id:"weekly-pet",period:"week",name:"Najlepszy przyjaciel",metric:"pet_trip",target:7,rewardCents:3000,xp:20}
+];
+async function taskState(c,p){
+ // The same instant defines the Warsaw period key and the event window, even at midnight/DST.
+ const result=await c.query(`WITH periods AS (
+ SELECT date_trunc('day',now() AT TIME ZONE 'Europe/Warsaw') AS day,
+ date_trunc('week',now() AT TIME ZONE 'Europe/Warsaw') AS week
+ ) SELECT to_char(day,'YYYY-MM-DD') AS day, to_char(week,'YYYY-MM-DD') AS week,
+ COALESCE((SELECT jsonb_object_agg(event_type,n) FROM (
+ SELECT event_type,SUM(CASE WHEN event_type='collection' THEN amount ELSE 1 END) AS n FROM game_events
+ WHERE player_id=$1 AND created_at>=day AT TIME ZONE 'Europe/Warsaw' GROUP BY event_type
+ ) e),'{}'::jsonb) AS daily,
+ COALESCE((SELECT jsonb_object_agg(event_type,n) FROM (
+ SELECT event_type,SUM(CASE WHEN event_type='collection' THEN amount ELSE 1 END) AS n FROM game_events
+ WHERE player_id=$1 AND created_at>=week AT TIME ZONE 'Europe/Warsaw' GROUP BY event_type
+ ) e),'{}'::jsonb) AS weekly FROM periods`,[p.id]);
+ const r=result.rows[0],claims=await c.query("SELECT cycle,task_id FROM task_claims WHERE player_id=$1 AND cycle=ANY($2::text[])",[p.id,["day:"+r.day,"week:"+r.week]]);
+ const claimed=new Set(claims.rows.map(x=>x.cycle+"/"+x.task_id));
+ return TASKS.map(t=>{const cycle=t.period+":"+r[t.period];return {...t,cycle,progress:Number((t.period==="day"?r.daily:r.weekly)?.[t.metric])||0,claimed:claimed.has(cycle+"/"+t.id)}});
+}
+app.post("/api/tasks/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const t=(await taskState(c,p)).find(x=>x.id===req.body?.id);
+ if(!t||t.claimed||t.progress<t.target||t.cycle!==req.body?.cycle)throw new GameError("Nagroda niedostępna lub okres już się zmienił.");
+ const inserted=await c.query("INSERT INTO task_claims(player_id,cycle,task_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING task_id",[p.id,t.cycle,t.id]);
+ if(!inserted.rowCount)throw new GameError("Nagroda została już odebrana.");
+ const cash=wallet(p)+t.rewardCents,q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,xp=xp+$3 WHERE id=$4 RETURNING *",[Math.floor(cash/100),cash%100,t.xp,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Odebrano nagrodę: "+t.name+"."};
+}));
+
 app.use(express.static("public"));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Błąd serwera. Spróbuj ponownie."});});
 const port=process.env.PORT||3000;
