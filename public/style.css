@@ -1015,3 +1015,17 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 #game .pets-panel :is(.pet-stats span,.pet-status,.pet-wallet){background:#292c27;color:#f5ecd7;border-color:#827b65}
 #game .pets-panel button:disabled{background:#494b43;color:#ded9ca;opacity:1;border-color:#827b65}
 #game .pets-panel :is(input,select){background:#292c27;color:#f5ecd7;border-color:#827b65}
+
+
+/* City map: readable route information and labels in the dark retro theme. */
+#game .map-panel .travel-box,#game .map-panel .district-list-box{background:#383a34;color:#f5ecd7;border:1px solid #827b65}
+#game .map-panel :is(h1,h2,h3,p,small,summary,.map-legend,.map-source){color:#f5ecd7}
+#game .map-panel :is(.travel-setup,.journey-active,.potential-display,.route-grade span){background:#292c27;color:#f5ecd7;border-color:#827b65}
+#game .map-panel .potential-display :is(span,small,b,strong),#game .map-panel #journeyClock{color:#ffdc91}
+#game .map-panel #districtList .district-row{background:#d0c4a5;color:#28251e;text-shadow:none;opacity:1;border-color:#827b65}
+#game .map-panel #districtList .district-row.chosen{background:#ffdc75;color:#30220d;outline:2px solid #f5ecd7}
+#game .map-panel #districtList .district-row:disabled{background:#b4ad99;color:#29261f;opacity:1}
+#game #mapCanvas .map-label-chip rect{fill:#fff0cb;stroke:#453721}
+#game #mapCanvas .map-label-chip text{fill:#211b12;font-weight:700}
+#game #mapCanvas .map-label-chip.chosen rect{fill:#ffdc75;stroke:#69420b}
+#game #mapCanvas .neutral-label{fill:#332b20;stroke:#f5e8ca;stroke-width:2px}
