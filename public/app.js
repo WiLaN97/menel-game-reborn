@@ -9,7 +9,12 @@ const duration=()=>DURATIONS[Number($("#durationSlider").value)];
 async function api(url,opts={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...opts});const d=await r.json();if(!r.ok)throw new Error(d.error||"Coś poszło nie tak.");return d}
 function showAuth(){document.body.classList.add("auth-screen");$("#authHead").classList.remove("hidden");$("#auth").classList.remove("hidden");$("#game").classList.add("hidden")}
 function showGame(){document.body.classList.remove("auth-screen");$("#authHead").classList.add("hidden");$("#auth").classList.add("hidden");$("#game").classList.remove("hidden")}
-function navigate(page){if(page!=="profile")closeAvatarPicker(false);document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===page;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="pets")loadPets();if(page==="melina")loadMelina();if(page==="profile"){renderProfile();loadAchievements();loadRanking().catch(()=>{});loadOverview();loadRelations()}if(page==="actions"){renderActions();loadOverview();loadRiskHistory()}if(page==="inventory"){renderInventory();loadInventoryHistory()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="gangs")loadGangs();if(page==="career")loadCareer()}
+function updateCityRibbon(key){
+ $("#cityRibbon").classList.toggle("hidden",!key);$("#panoramaCityTitle").classList.toggle("hidden",!key);
+ $("#cityPanorama").classList.toggle("city-context",!!key);
+ document.querySelectorAll("#cityRibbon button").forEach(b=>{const selected=(b.dataset.cityView||b.dataset.cityDestination)===key;b.classList.toggle("selected",selected);if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+}
+function navigate(page,cityKey=null){const key=cityKey||(page==="city"?cityView:null);updateCityRibbon(key);if(page!=="profile")closeAvatarPicker(false);document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===(key?"city":page);b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="pets")loadPets();if(page==="melina")loadMelina();if(page==="profile"){renderProfile();loadAchievements();loadRanking().catch(()=>{});loadOverview();loadRelations()}if(page==="actions"){renderActions();loadOverview();loadRiskHistory()}if(page==="inventory"){renderInventory();loadInventoryHistory()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="gangs")loadGangs();if(page==="career")loadCareer()}
 document.querySelectorAll(".navlink").forEach(b=>b.addEventListener("click",()=>b.dataset.page==="city"?openCityView("yard"):navigate(b.dataset.page)));
 function renderPlayer(p){const oldJourney=player?.journey,changedDistrict=player?.district?.id!==p.district?.id;player=p;
  $("#starterPanel").classList.toggle("hidden",p.xp>0);
@@ -17,10 +22,24 @@ function renderPlayer(p){const oldJourney=player?.journey,changedDistrict=player
  if(oldJourney&&!p.journey){selectedId=p.district.id;$("#gameMsg").textContent=p.travelNote||"Dotarłeś na miejsce."}
  if(p.journey)selectedId=p.journey.destination.id;$("#headerXP").textContent=p.xp+" XP";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"/"+p.powerMax;renderDistrict(p.district);renderCondition();renderInventory();renderPets();renderProfile();renderMelina();renderSkills();renderExtras();if(changedDistrict){market=null;$("#marketBars").replaceChildren();$("#marketTrend").textContent="";$("#marketClock").textContent="—";renderScrap();loadMarket()}}
 const CITY_SCENES=new Set(["stolczyn","skolwin","golecino-goclaw","zelechowa","niebuszewo","warszewo","centrum","stare-miasto","pogodno","pomorzany","dabie","sloneczne","krzekowo","bukowe"]);
-function renderDistrict(d){if(!d)return;const scene=$("#cityScene");scene.className="city-scene scene-"+(CITY_SCENES.has(d.id)?d.id:"stolczyn");scene.setAttribute("aria-label","Ilustrowana ulica osiedla "+d.name);$("#headerDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
+function renderDistrict(d){if(!d)return;const scene=$("#cityScene");scene.className="city-scene scene-"+(CITY_SCENES.has(d.id)?d.id:"stolczyn");scene.setAttribute("aria-label","Ilustrowana ulica osiedla "+d.name);$("#headerDistrict").textContent=d.name;$("#panoramaDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
 $("#headerProfile").onclick=()=>navigate("profile");
-function openCityView(view){navigate("city");cityView=view;document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));document.querySelectorAll(".city-tabs button").forEach(b=>b.classList.toggle("selected",b.dataset.cityView===view));if(view==="map"){renderMap();tick();drawImageMap()}if(view==="yard"){loadNews()}if(view==="collect")renderCollection();if(view==="beg")renderBeg();if(view==="scrap"){closeScrapSale();renderScrap();loadMarket()}if(view==="supplies")renderCondition()}
+function openCityView(view){cityView=view;navigate("city",view);document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));if(view==="map"){renderMap();tick();drawImageMap()}if(view==="yard"){loadNews()}if(view==="collect")renderCollection();if(view==="beg")renderBeg();if(view==="scrap"){closeScrapSale();renderScrap();loadMarket()}if(view==="supplies")renderCondition();if(view==="districts"){renderDistrictDirectory();loadDistricts()}if(view==="music")renderActions()}
 document.querySelectorAll("[data-city-view]").forEach(b=>b.onclick=()=>openCityView(b.dataset.cityView));
+const CITY_DESTINATIONS={equipment:["melina","furn"],petshop:["pets","adopt"],laundry:["melina","hygiene"],homes:["melina","home"],workshops:["career","work"]};
+function openCityDestination(key){const target=CITY_DESTINATIONS[key];if(!target)return;navigate(target[0],key);chooseSub(target[0],target[1]);}
+document.querySelectorAll("[data-city-destination]").forEach(b=>b.onclick=()=>openCityDestination(b.dataset.cityDestination));
+function renderDistrictDirectory(){
+ if(!player)return;const sorted=[...districts].sort((a,b)=>a.name.localeCompare(b.name,"pl"));
+ $("#cityDistrictDirectory").replaceChildren(...sorted.map(d=>{
+  const row=document.createElement("article"),info=document.createElement("div"),name=document.createElement("strong"),desc=document.createElement("small"),button=document.createElement("button"),here=d.id===player.district.id,route=player.district.routes?.[d.id];
+  row.className="city-district-entry"+(here?" here":"");name.textContent=d.name;desc.textContent=here?"Tu przebywasz · "+districtQuality(d):route?route.minutes+" min · "+money(route.fareCents)+" · potencjał: "+districtQuality(d):"Zobacz na mapie";
+  info.append(name,desc);button.type="button";button.textContent=here?"Na mapie":"Zobacz trasę";button.onclick=()=>{openCityView("map");selectDistrict(d.id)};row.append(info,button);return row;
+ }));
+}
+$("#cityMusicTrain").onclick=()=>{navigate("development");chooseSub("skill","economy")};
+$("#cityMusicPlay").onclick=()=>featureAction("/api/action/music",{},d=>{$("#cityMusicResult").textContent=d.message;loadOverview()});
+
 
 function selectDistrict(id){if(!districts.some(d=>d.id===id))return;selectedId=id;renderMap();if(mapZoom>1)applyMapZoom()}
 function districtQuality(d){return ["podstawowy","umiarkowany","dobry","bardzo dobry","wysoki","najwyższy"][Math.min(5,Math.max(0,d.tier-1))]}
@@ -28,7 +47,7 @@ function renderMap(){
  if(!player)return;renderCollection();renderBeg();const d=districts.find(x=>x.id===selectedId)||player.district;
  const remote=d.id!==player.district.id,t=player.journey;
  const make=x=>{const b=document.createElement("button");b.type="button";b.className="district-row"+(x.id===selectedId?" chosen":"");const r=player.district.routes?.[x.id];b.textContent=x.name+(x.id===player.district.id?" · tutaj":r?" · "+r.minutes+" min":"");b.setAttribute("aria-pressed",String(x.id===selectedId));b.onclick=()=>selectDistrict(x.id);return b};
- $("#districtList").replaceChildren(...[...districts].sort((a,b)=>a.name.localeCompare(b.name,"pl")).map(make));updateMapSelection();
+ $("#districtList").replaceChildren(...[...districts].sort((a,b)=>a.name.localeCompare(b.name,"pl")).map(make));renderDistrictDirectory();updateMapSelection();
  $("#selectedName").textContent=d.name;$("#travelOrigin").textContent="Początek trasy: "+player.district.name;$("#selectedRequirement").textContent=remote?"Cel podróży":"Jesteś tutaj";
  $("#travelSetup").classList.toggle("hidden",!remote||!!job||!!t||!!player.work);
  $("#journeyActive").classList.toggle("hidden",!t);
@@ -77,7 +96,7 @@ function renderActions(){
  $("#actionFocusStatus").textContent=t?"Aktywne szkolenie · "+countdown(Date.parse(t.endsAt)-now)+(t.focused?" · wykorzystano koncentrację":""):"Nie masz aktywnego szkolenia.";
  $("#actionFocus").disabled=skillBusy||!t||t.focused||p.energy<5||Date.parse(t.endsAt)-now<60000;
  $("#actionMusicStatus").textContent="Poziom muzyki: "+(p.skills?.levels?.music||0);
- $("#actionMusic").disabled=featureBusy||blocked||p.energy<5;
+ $("#actionMusic").disabled=featureBusy||blocked||p.energy<5;$("#cityMusicPlay").disabled=featureBusy||blocked||p.energy<5;$("#cityMusicLevel").textContent="Poziom muzyki: "+(p.skills?.levels?.music||0)+" · bonus: +"+(p.skills?.levels?.music||0)*5+"%";
  const active=p.work?.kind==="risk"?p.work:null,remaining=active?Date.parse(active.endsAt)-now:0;
  $("#actionSummary").textContent="Zręczność: "+(p.skills?.levels?.dexterity||0)+" · Kieszonkowiec: "+(p.skills?.levels?.pickpocket||0)+" · Czystość: "+p.cleanliness+"% · Dzielnica: "+p.district.name;
  $("#riskActive").classList.toggle("hidden",!active);

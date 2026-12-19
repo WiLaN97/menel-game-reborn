@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=33-retro"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=34-retro"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -50,13 +50,32 @@
     <div class="condition-hud" id="conditionHud" aria-label="Kondycja postaci"></div>
   </div>
 </header>
-<div class="panorama-strip">
+<div class="panorama-strip" id="cityPanorama"><div class="panorama-city-title" id="panoramaCityTitle"><strong>Szczecin</strong><span>Moje miasto · <b id="panoramaDistrict">Stołczyn</b></span></div>
   <button type="button" class="street-profile" id="headerProfile" aria-label="Otwórz profil postaci">
     <span class="avatar-art avatar-1 header-avatar" id="headerAvatar" aria-hidden="true"></span>
     <div class="hud-identity"><strong id="username">Gracz</strong><span>Szczecin · <b id="headerDistrict">Stołczyn</b></span><span id="headerXP">0 XP</span></div>
     <span class="profile-arrow" aria-hidden="true">›</span>
   </button>
 </div>
+<nav id="cityRibbon" class="city-tabs city-ribbon" aria-label="Moje miasto – miejsca">
+  <div class="city-ribbon-row">
+    <button data-city-view="yard" class="selected" aria-current="page">Moje miasto</button>
+    <button data-city-view="map">Mapa miasta</button>
+    <button data-city-view="districts">Lista dzielnic</button>
+    <button data-city-destination="equipment">Wyposażenie</button>
+    <button data-city-view="supplies">Supermarket</button>
+    <button data-city-destination="petshop">Sklep zoologiczny</button>
+  </div>
+  <div class="city-ribbon-row city-ribbon-row-secondary">
+    <button data-city-view="collect">Zbieranie puszek</button>
+    <button data-city-view="scrap">Skup puszek</button>
+    <button data-city-destination="laundry">Pralnia</button>
+    <button data-city-view="beg">Miejsce żebrania</button>
+    <button data-city-view="music">Muzyka uliczna</button>
+    <button data-city-destination="homes">Mieszkania</button>
+    <button data-city-destination="workshops">Fuchy</button>
+  </div>
+</nav>
 <div class="game-workbench">
 
 <div id="journeyBanner" class="job-banner hidden"><strong id="journeyBannerText"></strong><button id="journeyMap">Mapa</button></div>
@@ -64,11 +83,7 @@
 <section class="page active" id="page-city">
   <div class="district-bar">
     <div class="district-copy"><strong id="districtName">Stołczyn</strong><span id="districtDescription">Twoja baza wypadowa na północy Szczecina.</span><small id="cityWeather" class="weather-pill"></small></div>
-    <div class="city-tabs" aria-label="Miejsca w mieście">
-      <button data-city-view="yard" class="selected">Podwórko</button>
-      <button data-city-view="map">Mapa</button><button data-city-view="collect">Puszki</button><button data-city-view="beg">Datki</button>
-      <button data-city-view="scrap">Skup puszek</button><button data-city-view="supplies">Sklep</button>
-    </div>
+
   </div>
   <div id="jobBanner" class="job-banner hidden"><strong id="jobBannerText"></strong><button data-city-view="collect">Zobacz zbieranie</button></div>
   <div id="city-yard" class="city-view">
@@ -87,6 +102,14 @@
     <div id="newsStories" class="news-stories"><p>Redakcja zbiera wieści z miasta…</p></div>
   </section>
   </div>
+  <div id="city-districts" class="city-view hidden"><section class="panel district-directory-panel">
+    <div class="page-heading"><div><h1>Lista dzielnic Szczecina</h1><p>Wybierz osiedle, aby zobaczyć trasę, czas i koszt przejazdu.</p></div><button data-city-view="map">Mapa miasta</button></div>
+    <div id="cityDistrictDirectory" class="city-district-directory"></div>
+  </section></div>
+  <div id="city-music" class="city-view hidden"><section class="panel city-music-panel">
+    <div class="page-heading"><div><h1>Muzyka uliczna</h1><p>Występuj na ulicach Szczecina i zdobywaj datki.</p></div><button id="cityMusicTrain">Kształcenie</button></div>
+    <article class="street-action-row"><span class="skill-art skill-music"></span><div><h2>Występ na osiedlu</h2><p id="cityMusicLevel"></p><p>Każdy poziom muzyki zwiększa możliwe wynagrodzenie o 5%.</p></div><button id="cityMusicPlay">Zagraj · 5 MP</button></article><p id="cityMusicResult" role="status"></p>
+  </section></div>
   <div id="city-map" class="city-view hidden">
     <section class="panel map-panel">
       <div class="map-title"><div><h1>Mapa Szczecina</h1><p>Wybierz osiedle, sprawdź czas przejazdu i zdecyduj, czy kupujesz bilet.</p></div><b>14 dostępnych osiedli</b></div>
@@ -316,7 +339,7 @@
 </div><div data-subpane="career:daily" class="subpane hidden"><h2>Cele dzienne</h2><p>Nowa pula o północy czasu polskiego.</p><div id="tasks-day" class="career-grid"></div>
 </div><div data-subpane="career:week" class="subpane hidden"><h2>Cele tygodniowe</h2><p>Nowa pula w poniedziałek. Postęp jest wspólny z celami dziennymi.</p><div id="tasks-week" class="career-grid"></div>
 </div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.26.1 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.27 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
 </div><!-- game-workbench -->
 <aside id="streetChat" class="street-chat" aria-label="Czat uliczny">
 <header class="chat-head"><span class="chat-dot"></span><strong>Czat uliczny</strong><button id="chatToggle" aria-label="Zwiń lub rozwiń czat" aria-expanded="true">−</button></header>
@@ -329,5 +352,5 @@
 <div id="mailConversation" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailThreadBack" type="button" aria-label="Wróć do poczty">‹</button><strong id="mailThreadName"></strong></div><div id="mailThreadMessages" class="chat-messages" role="log" aria-live="polite"></div><form id="mailReplyForm" class="chat-compose"><textarea id="mailReplyInput" aria-label="Prywatna wiadomość" maxlength="1000" rows="2" placeholder="Napisz prywatnie…" required></textarea><button type="submit">Wyślij</button><button id="mailReplyInvite" type="button" class="hidden">Zaproś do bandy</button></form></div>
 <div id="mailCompose" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailComposeBack" type="button" aria-label="Wróć do poczty">‹</button><strong>Nowa wiadomość</strong></div><form id="mailComposeForm" class="chat-compose mail-new-form"><label for="mailRecipient">Do gracza</label><input id="mailRecipient" maxlength="20" placeholder="Login gracza" required><label for="mailInput">Wiadomość</label><textarea id="mailInput" maxlength="1000" rows="5" placeholder="Treść wiadomości…" required></textarea><button type="submit">Wyślij prywatnie</button><button id="mailInviteButton" type="button" class="hidden">Zaproś do bandy</button></form></div><small id="mailStatus" aria-live="polite"></small></div></div>
 </aside>
-<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=33-retro"></script></body></html>
+<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=34-retro"></script></body></html>
 

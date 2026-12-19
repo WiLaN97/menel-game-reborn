@@ -36,3 +36,7 @@ Ustaw zmienne `DATABASE_URL` i `SESSION_SECRET`. Dla prywatnego adresu PostgreSQ
 
 ## Aktualizacja 0.26.1
 - Znacznie zwiększone nagrody za udane akcje ryzyka: 20–40 zł na początku, do 1500–3000 zł w najtrudniejszej akcji. Przedział widoczny w katalogu. Szanse, ryzyko strat, MP i czas pozostają bez zmian, a wcześniej rozpoczęte akcje zachowują zapisany wynik.
+
+## Aktualizacja 0.27
+- Dwurzędowe podmenu miasta na dole panoramy Szczecina; 13 aktywnych zakładek.
+- Osobna lista dzielnic z trasą, kosztem i czasem przejazdu, oraz panel muzyki ulicznej. Sklepy i usługi otwierają istniejące funkcje i zachowują nawigację miasta.
