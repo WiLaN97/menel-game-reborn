@@ -395,7 +395,7 @@ const equippedGear=p=>weaponOf(p)?[weaponOf(p)]:[];
 const bagBonus=p=>0;
 const wallet=p=>p.cash*100+(p.cash_grosze||0);
 const stashMax=p=>homeOf(p).stashMax;
-const combatStats=(p,gangLevel=0)=>({attack:5+skillLevels(p).attack*2+(petOf(p)?.attack||0)+petRankBonus(p)+equippedGear(p).reduce((a,e)=>a+e.attack,0)+gangLevel*2,defense:5+skillLevels(p).defense*2+(petOf(p)?.defense||0)+petRankBonus(p)+equippedGear(p).reduce((a,e)=>a+e.defense,0)+(homeOf(p).defense||0)+gangLevel*2});
+const combatStats=(p,gangLevel=0)=>({attack:5+skillLevels(p).attack+(petOf(p)?.attack||0)+petRankBonus(p)+equippedGear(p).reduce((a,e)=>a+e.attack,0)+gangLevel*2,defense:5+skillLevels(p).defense+(petOf(p)?.defense||0)+petRankBonus(p)+equippedGear(p).reduce((a,e)=>a+e.defense,0)+(homeOf(p).defense||0)+gangLevel*2});
 const fightChance=(a,d)=>Math.max(15,Math.min(85,Math.round(a/(a+d)*100)));
 const fightLoot=p=>Math.max(0,Math.min(500,Math.floor(wallet(p)*.05)));
 const GANG_UPGRADES=[0,10000,30000,75000,150000,400000,900000,1800000,3500000,6500000];
@@ -425,25 +425,37 @@ const SKILLS=[
  {id:"contacts",name:"Kontakty towarzyskie",description:"Poznawaj ludzi, którzy wiedzą, gdzie znaleźć lepszy dach nad głową.",levels:makeLevels([20,50,100,180,300],[5,30,60,120,240],1)},
  {id:"focus",name:"Koncentracja",description:"Wypracuj rytm nauki. Każdy stopień skraca kolejne szkolenia o 5%.",levels:makeLevels([25,60,120,250,450],[10,30,60,120,240],5)},
  {id:"resourceful",name:"Mowa",description:"Naucz się lepiej rozmawiać z przechodniami i zdobywać datki.",levels:makeLevels([20,45,75,120,180,250,350,450,600,800],[5,15,30,60,90,120,180,240,300,300],3)},
- {id:"attack",name:"Atak",description:"Trenuj sprawność w wirtualnych pojedynkach. +2 ataku na poziom.",levels:makeLevels([15,40,80,150,250,400,600,900,1200,1600],[2,10,30,60,90,120,180,240,300,300],2)},
- {id:"defense",name:"Obrona",description:"Zwiększ odporność w pojedynkach. +2 obrony na poziom.",levels:makeLevels([15,40,80,150,250,400,600,900,1200,1600],[2,10,30,60,90,120,180,240,300,300],2)}
+ {id:"attack",name:"Atak",description:"Podwyższa ATT o 1.",unlimited:true,levels:[]},
+ {id:"defense",name:"Obrona",description:"Podwyższa DEF o 1.",unlimited:true,levels:[]}
 ];
 // Retain the original early training tables; add long-term mastery levels.
-for(const [id,max,base,step] of [["contacts",15,650,1],["focus",10,900,5],["resourceful",20,1600,3],["attack",25,2000,2],["defense",25,2000,2]]){
+for(const [id,max,base,step] of [["contacts",22,650,1],["resourceful",13,1600,3]]){
  const skill=SKILLS.find(x=>x.id===id),first=skill.levels.length;
  for(let level=first+1;level<=max;level++){const offset=level-first-1;skill.levels.push({level,priceCents:Math.round(base*(1+offset*.48))*100,minutes:Math.min(1440,360+offset*90),bonus:level*step});}
 }
 for(const [id,name,description,max,base,step] of [
- ["dexterity","Zręczność","Każdy poziom zwiększa wydajność zbierania puszek o 2%.",24,18,2],
- ["education","Poziom edukacji","Każdy poziom skraca następne szkolenia o 1%.",12,25,1],
+ 
+ ["education","Poziom edukacji","Każdy poziom skraca następne szkolenia o 1%.",13,25,1],
  ["music","Muzyka","Każdy poziom zwiększa nagrody za uliczne występy.",17,20,5],
- ["pickpocket","Kieszonkowiec","Zwiększa szansę sukcesu w fikcyjnych losowych akcjach ryzyka.",20,30,2]
+ ["pickpocket","Kieszonkowiec","Zwiększa szansę sukcesu w fikcyjnych losowych akcjach ryzyka.",4,30,2]
 ]){
  SKILLS.push({id,name,description,levels:Array.from({length:max},(_,i)=>({level:i+1,priceCents:Math.round(base*(1+i*.7+i*i*.18))*100,minutes:Math.min(1440,Math.round(3+i*8+i*i*3)),bonus:(i+1)*step}))});
 }
-const skillLevels=p=>Object.fromEntries(SKILLS.map(s=>[s.id,Math.max(0,Math.min(s.levels.length,Number(p["skill_"+s.id])||0))]));
-const trainingSeconds=(next,p)=>Math.max(10,Math.ceil(next.minutes*60*(100-skillLevels(p).focus*5-skillLevels(p).education)/100));
-function publicSkills(p){return {levels:skillLevels(p),training:p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString(),focused:!!p.training_focused,refundCents:Math.floor((p.training_paid_cents??SKILLS.find(s=>s.id===p.training_skill)?.levels[skillLevels(p)[p.training_skill]]?.priceCents??0)*.8)}:null};}
+SKILLS.find(s=>s.id==="focus").levels.length=4;
+SKILLS.push({id:"dexterity",name:"Zręczność",description:"Podwyższa DEX o 1. Każdy punkt zwiększa wydajność zbierania puszek o 2%.",unlimited:true,levels:[]});
+const legacySkillBonus=(p,id)=>id==="attack"||id==="defense"?Math.max(0,Number(p["legacy_skill_"+id])||0):0;
+const skillLevels=p=>Object.fromEntries(SKILLS.map(s=>[s.id,Math.max(0,Math.floor(Number(p["skill_"+s.id])||0))+legacySkillBonus(p,s.id)]));
+function skillNext(skill,level){
+ if(!skill)return null;
+ if(!skill.unlimited)return skill.levels[level]||null;
+ const n=Math.max(1,level);
+ return {level:level+1,priceCents:20*n*n,seconds:Math.ceil(152*n*n/5),bonus:level+1};
+}
+const trainingSeconds=(next,p)=>Math.max(10,Math.ceil((next.seconds??next.minutes*60)*Math.max(20,100-skillLevels(p).focus*5-skillLevels(p).education)/100));
+function publicSkills(p){
+ const levels=skillLevels(p),quotes=Object.fromEntries(SKILLS.map(s=>{const next=skillNext(s,levels[s.id]);return [s.id,next?{...next,durationSeconds:trainingSeconds(next,p)}:null]}));
+ return {levels,quotes,training:p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString(),focused:!!p.training_focused,refundCents:Math.floor((p.training_paid_cents??quotes[p.training_skill]?.priceCents??0)*.8)}:null};
+}
 const warsawDate=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"});
 function dailyPeriod(now){
  const parts=Object.fromEntries(warsawDate.formatToParts(new Date(now)).map(x=>[x.type,x.value]));
@@ -475,11 +487,11 @@ async function settlePlayer(c,p,now=Date.now()){
  let training=p.training_skill||null,ends=p.training_ends_at||null;
  if(training&&ends&&new Date(ends).getTime()<=now){
   const skill=SKILLS.find(x=>x.id===training);
-  if(skill)levels[training]=Math.min(skill.levels.length,levels[training]+1);
+  if(skill)levels[training]+=Number(p.training_points)||1;
   training=null;ends=null;
  }
- if(p.energy!==power.energy||Number(p.power_day)!==power.day||!p.power_updated_at||Math.abs(new Date(p.power_updated_at).getTime()-power.anchor)>=60000||p.training_skill!==training||SKILLS.some(s=>p["skill_"+s.id]!==levels[s.id])){
-  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7,skill_contacts=$8,skill_focus=$9,skill_resourceful=$10,skill_attack=$11,skill_defense=$12,skill_dexterity=$14,skill_education=$15,skill_music=$16,skill_pickpocket=$17 WHERE id=$13 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,levels.contacts,levels.focus,levels.resourceful,levels.attack,levels.defense,p.id,levels.dexterity,levels.education,levels.music,levels.pickpocket]);
+ if(p.energy!==power.energy||Number(p.power_day)!==power.day||!p.power_updated_at||Math.abs(new Date(p.power_updated_at).getTime()-power.anchor)>=60000||p.training_skill!==training||SKILLS.some(s=>p["skill_"+s.id]!==levels[s.id]-legacySkillBonus(p,s.id))){
+  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7,skill_contacts=$8,skill_focus=$9,skill_resourceful=$10,skill_attack=$11,skill_defense=$12,skill_dexterity=$14,skill_education=$15,skill_music=$16,skill_pickpocket=$17 WHERE id=$13 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,levels.contacts,levels.focus,levels.resourceful,levels.attack-legacySkillBonus(p,"attack"),levels.defense-legacySkillBonus(p,"defense"),p.id,levels.dexterity,levels.education,levels.music,levels.pickpocket]);
   return q.rows[0];
  }
  return p;
@@ -609,7 +621,14 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_skill TEXT;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_ends_at TIMESTAMPTZ;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_focused BOOLEAN NOT NULL DEFAULT false;
-    ALTER TABLE players ADD COLUMN IF NOT EXISTS training_paid_cents INTEGER;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS training_paid_cents BIGINT;
+    ALTER TABLE players ALTER COLUMN training_paid_cents TYPE BIGINT;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS training_points INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS training_v35_migrated BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS legacy_skill_attack INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS legacy_skill_defense INTEGER NOT NULL DEFAULT 0;
+    UPDATE players SET legacy_skill_attack=skill_attack,legacy_skill_defense=skill_defense,training_points=CASE WHEN training_skill IN ('attack','defense') THEN 2 ELSE 1 END,training_v35_migrated=true WHERE NOT training_v35_migrated;
+    ALTER TABLE players ALTER COLUMN training_v35_migrated SET DEFAULT true;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS beg_container INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT 'stolczyn';
     ALTER TABLE players ADD COLUMN IF NOT EXISTS cash_grosze INTEGER NOT NULL DEFAULT 0 CHECK(cash_grosze BETWEEN 0 AND 99);
@@ -782,12 +801,12 @@ app.post("/api/skills/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=
  const skill=SKILLS.find(x=>x.id===req.body?.id);
  if(!skill)throw new GameError("Nieznana umiejętność.");
  if(p.training_skill)throw new GameError("Najpierw ukończ rozpoczętą naukę.");
- const next=skill.levels[skillLevels(p)[skill.id]];
+ const next=skillNext(skill,skillLevels(p)[skill.id]);
  if(!next)throw new GameError("Masz już maksymalny poziom.");
  const balance=p.cash*100+(p.cash_grosze||0);
  if(balance<next.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
  const left=balance-next.priceCents,ends=new Date(Date.now()+trainingSeconds(next,p)*1000);
- const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4,training_focused=false,training_paid_cents=$6 WHERE id=$5 RETURNING *",[Math.floor(left/100),left%100,skill.id,ends,p.id,next.priceCents]);
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4,training_focused=false,training_paid_cents=$6,training_points=1 WHERE id=$5 RETURNING *",[Math.floor(left/100),left%100,skill.id,ends,p.id,next.priceCents]);
  return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto naukę: "+skill.name+" — poziom "+next.level+"."};
 }));
 app.post("/api/skills/focus",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{

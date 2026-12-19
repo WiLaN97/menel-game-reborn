@@ -220,25 +220,25 @@ function skillEffect(id,lvl){
  if(id==="dexterity")return "+"+lvl*2+"% do puszek";if(id==="education")return "−"+lvl+"% czasu nauki";if(id==="music")return "+"+lvl*5+"% nagrody muzycznej";if(id==="pickpocket")return "+"+lvl*2+" pkt proc. szansy akcji";if(id==="eagle")return "+"+lvl*5+"% do puszek";
  if(id==="wise")return "Podgląd cen wszystkich skupów";
  if(id==="focus")return "−"+lvl*5+"% czasu nauki";
- if(id==="attack")return "+"+lvl*2+" ataku";
- if(id==="defense")return "+"+lvl*2+" obrony";
+ if(id==="attack")return "+"+lvl+" ataku";
+ if(id==="defense")return "+"+lvl+" obrony";
  if(id==="resourceful")return "+"+lvl*3+"% do datków";
  if(id==="contacts")return lvl>=15?"Dostęp do kwatery":lvl>=8?"Dostęp do domku na działkach":lvl>=3?"Dostęp do budki kolejarskiej":"Znajomości "+lvl+" / 3 do budki";
  return "";
 }
-function skillDuration(minutes){const secs=Math.ceil(minutes*60*(100-(player.skills?.levels?.focus||0)*5-(player.skills?.levels?.education||0))/100);return Math.floor(secs/60)+" min"+(secs%60?" "+secs%60+" s":"")}
 function renderSkills(){
  if(!player)return;
  $("#skillCash").textContent=money(player.cashCents);$("#powerOverview").textContent=player.energy+" / "+player.powerMax+" MP";$("#powerBar").max=player.powerMax;$("#powerBar").value=player.energy;$("#powerDaily").textContent="+"+player.comfort+" MP";
  const training=player.skills?.training;$("#skillTraining").classList.toggle("hidden",!training);
  if(!skillCatalog.length)return;
  const opened=new Set([...document.querySelectorAll("#skillCards details[open]")].map(x=>x.dataset.skill));
- const groups=[["Sprawność i wykształcenie",["attack","defense","dexterity","resourceful","education"]],["Zdolności uliczne",["music","contacts","focus","pickpocket"]],["Specjalizacje",["eagle","wise"]]], filters={economy:["eagle","resourceful","dexterity","music","pickpocket"],knowledge:["wise","contacts","focus","education"],combat:["attack","defense"]};
+ const groups=[["Atak i sprawność",["attack","defense","dexterity"]],["Edukacja",["resourceful","education"]],["Zdolności",["music","focus","pickpocket","contacts"]],["Specjalizacje",["eagle","wise"]]], filters={economy:["eagle","resourceful","dexterity","music","pickpocket"],knowledge:["wise","contacts","focus","education"],combat:["attack","defense","dexterity"]};
  const selected=skillView==="all"?groups:[[null,filters[skillView]||[]]];
  const row=s=>{
- const lvl=player.skills?.levels?.[s.id]||0,next=s.levels[lvl],active=training?.id===s.id,bonus=skillEffect(s.id,lvl),pct=Math.round(lvl/s.levels.length*100);
+ const lvl=player.skills?.levels?.[s.id]||0,next=player.skills?.quotes?.[s.id],active=training?.id===s.id,bonus=skillEffect(s.id,lvl),pct=s.unlimited?0:Math.min(100,Math.round(lvl/s.levels.length*100));
  const button=next?'<button data-learn="'+esc(s.id)+'" '+(training||skillBusy||player.cashCents<next.priceCents?'disabled':'')+'>'+(active?'Nauka trwa':training?'Zajęte':player.cashCents<next.priceCents?'Brak gotówki':'Zacznij szkolenie')+'</button>':'<b class="skill-max">Maksymalny poziom</b>';
- return '<article class="skill-card skill-row"><div class="skill-thumb"><h2>'+esc(s.name)+'</h2>'+photo34('skill-'+s.id,s.name,'skill-art','<span class="skill-art skill-'+s.id+'" role="img" aria-label="'+esc(s.name)+'"></span>')+'</div><div class="skill-row-detail"><div class="skill-progress '+(pct===100?'full':'')+'" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+pct+'%"></span><b>'+pct+'%</b></div><p>'+esc(s.description)+'</p><strong>'+esc(bonus)+'</strong>'+(next?'<p>Następny poziom: <b>'+money(next.priceCents)+'</b><br>Czas: '+skillDuration(next.minutes)+'</p>':'<p>Najwyższy poziom osiągnięty.</p>')+'</div><div class="skill-row-control"><b>'+lvl+' / '+s.levels.length+'</b>'+button+'</div><details data-skill="'+s.id+'" '+(opened.has(s.id)?'open':'')+'><summary>Przegląd poziomów</summary><div class="skill-levels">'+s.levels.map(l=>'<div class="'+(l.level<=lvl?'learned':'')+'"><b>Poz. '+l.level+'</b><span>'+money(l.priceCents)+' · '+l.minutes+' min</span><span>'+skillEffect(s.id,l.level)+'</span></div>').join("")+'</div></details></article>';
+ const bar=s.unlimited?'<div class="skill-progress unlimited" aria-label="Bez limitu poziomów"><b>∞</b></div>':'<div class="skill-progress '+(pct===100?'full':'')+'" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+pct+'%"></span><b>'+pct+'%</b></div>';
+ return '<article class="skill-card skill-row"><div class="skill-thumb"><h2>'+esc(s.name)+'</h2>'+photo34('skill-'+s.id,s.name,'skill-art','<span class="skill-art skill-'+s.id+'" role="img" aria-label="'+esc(s.name)+'"></span>')+'</div><div class="skill-row-detail">'+bar+'<p>'+esc(s.description)+'</p><strong>'+esc(bonus)+'</strong>'+(next?'<p>Następny poziom: <b>'+money(next.priceCents)+'</b><br>Czas trwania: '+fullDuration(next.durationSeconds)+'</p>':'<p>Najwyższy poziom osiągnięty.'+(lvl>s.levels.length?' Zachowano wcześniejszy poziom.':'')+'</p>')+'</div><div class="skill-row-control"><b>'+lvl+' / '+(s.unlimited?'∞':s.levels.length)+'</b>'+button+'</div>'+(s.unlimited?'':'<details data-skill="'+s.id+'" '+(opened.has(s.id)?'open':'')+'><summary>Przegląd poziomów</summary><div class="skill-levels">'+s.levels.map(l=>'<div class="'+(l.level<=lvl?'learned':'')+'"><b>Poz. '+l.level+'</b><span>'+money(l.priceCents)+' · '+l.minutes+' min</span><span>'+skillEffect(s.id,l.level)+'</span></div>').join("")+'</div></details>')+'</article>';
  };
  $("#skillCards").innerHTML=selected.map(([title,ids])=>(title?'<h2 class="skill-section">'+title+'</h2>':'')+ids.map(id=>skillCatalog.find(s=>s.id===id)).filter(Boolean).map(row).join("")).join("");
  document.querySelectorAll("[data-learn]").forEach(b=>b.onclick=async()=>{if(skillBusy)return;skillBusy=true;renderSkills();try{const d=await api("/api/skills/start",{method:"POST",body:JSON.stringify({id:b.dataset.learn})});renderPlayer(d.player);$("#gameMsg").textContent=d.message}catch(e){$("#gameMsg").textContent=e.message}finally{skillBusy=false;renderSkills()}});
@@ -247,7 +247,7 @@ function renderSkills(){
 function skillTick(){
  if(!player)return;
  const training=player.skills?.training,now=Date.now()+clockOffset;
- if(training){const remain=Date.parse(training.endsAt)-now;const name=skillCatalog.find(x=>x.id===training.id)?.name||(training.id==="eagle"?"Sokole Oko":"Wszechwiedzący");$("#skillTrainingClock").textContent="Nauka: "+name+" · "+(remain>0?countdown(remain):"Ukończono, zapisuję…");$("#focusTraining").disabled=skillBusy||!!training.focused||player.energy<5||remain<60000;$("#focusTraining").textContent=training.focused?"Koncentracja wykorzystana":"Koncentracja · 5 MP";$("#cancelTraining").disabled=skillBusy||remain<=0;$("#trainingHelp").textContent="Koncentracja skraca pozostały czas o 20% (raz na szkolenie). Przerwanie: zwrot "+money(training.refundCents||0)+". ";}
+ if(training){const remain=Date.parse(training.endsAt)-now;const name=skillCatalog.find(x=>x.id===training.id)?.name||(training.id==="eagle"?"Sokole Oko":"Wszechwiedzący");$("#skillTrainingClock").textContent="Nauka: "+name+" · "+(remain>0?fullDuration(remain/1000):"Ukończono, zapisuję…");$("#focusTraining").disabled=skillBusy||!!training.focused||player.energy<5||remain<60000;$("#focusTraining").textContent=training.focused?"Koncentracja wykorzystana":"Koncentracja · 5 MP";$("#cancelTraining").disabled=skillBusy||remain<=0;$("#trainingHelp").textContent="Koncentracja skraca pozostały czas o 20% (raz na szkolenie). Przerwanie: zwrot "+money(training.refundCents||0)+". ";}
  const due=(player.petTraining?.active&&player.petTraining.active.endsAt<=now)||(training&&Date.parse(training.endsAt)<=now)||(player.journey&&Date.parse(player.journey.endsAt)<=now);
  if(!statePolling&&!busy&&!skillBusy&&!melinaBusy&&!petBusy&&!featureBusy&&Date.now()-skillPollAt>(due?3000:30000)){
   skillPollAt=Date.now();statePolling=true;const id=player.id;

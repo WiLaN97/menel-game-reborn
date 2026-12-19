@@ -7,6 +7,7 @@ class Pool{async query(){return {rows:[],rowCount:0}}}
 const mocks={"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 let player,job,chatEvents=[],saleEvents=[];
 const db={async query(sql,args){
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],training_skill:args[2],training_ends_at:args[3],training_paid_cents:args[5],training_points:1});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,music_key=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],music_key:args[2],owned_music:args[3],music_bank_cents:args[4],music_remainder:args[5],music_since:args[6]});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,music_bank_cents=0")){Object.assign(player,{cash:args[0],cash_grosze:args[1],music_bank_cents:0,music_remainder:args[2],music_since:args[3]});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,pet_training=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],pet_training:JSON.parse(args[2])});return {rows:[player]}}
@@ -14,7 +15,7 @@ const db={async query(sql,args){
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,weapon_key=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],weapon_key:args[2],owned_weapons:[...(player.owned_weapons||[]),args[2]]});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET weapon_key=$1")){player.weapon_key=args[0];return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,home_key=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],home_key:args[2],owned_homes:args[3]});return {rows:[player]}}
- if(sql.startsWith("UPDATE players SET energy=$1,power_updated_at=$2")){Object.assign(player,{energy:args[0],power_updated_at:args[1],power_day:args[2],training_skill:args[5]});return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET energy=$1,power_updated_at=$2")){Object.assign(player,{energy:args[0],power_updated_at:args[1],power_day:args[2],training_skill:args[5],training_ends_at:args[6],skill_eagle:args[3],skill_wise:args[4],skill_contacts:args[7],skill_focus:args[8],skill_resourceful:args[9],skill_attack:args[10],skill_defense:args[11],skill_dexterity:args[13],skill_education:args[14],skill_music:args[15],skill_pickpocket:args[16]});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,supplies=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],supplies:JSON.parse(args[2])});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET intoxication=$1,supplies=$2")){Object.assign(player,{intoxication:args[0],supplies:JSON.parse(args[1])});return {rows:[player]}}
  if(sql.startsWith("SELECT * FROM collection_jobs"))return {rows:job?[job]:[]};
@@ -128,4 +129,27 @@ test("pet training purchase is per animal, one active training, permanent after 
  await vm.runInContext("settlePlayer(dbForTest,playerForTest)",context);
  assert.equal(player.pet_training,null);assert.equal(player.pet_training_levels.mammoth.attack,1);
  player.pet_key="mammoth";const p=vm.runInContext("publicPlayer(playerForTest)",context);assert.equal(p.pet.attack,139);
+});
+
+test("player training matches the reference prices/durations, has unlimited combat skills and correct caps",()=>{
+ const data=vm.runInContext(`(()=>{const p={skill_attack:70,skill_defense:65,skill_dexterity:30};return {q:publicSkills(p).quotes, caps:Object.fromEntries(SKILLS.map(s=>[s.id,s.unlimited?null:s.levels.length])),high:publicSkills({skill_attack:250,skill_focus:8,skill_education:13}),old:publicSkills({skill_focus:8}),begin:publicSkills({}).quotes.attack}})()`,context);
+ assert.equal(data.q.attack.priceCents,98000);assert.equal(data.q.attack.durationSeconds,148960);
+ assert.equal(data.q.defense.priceCents,84500);assert.equal(data.q.defense.durationSeconds,128440);
+ assert.equal(data.q.dexterity.priceCents,18000);assert.equal(data.q.dexterity.durationSeconds,27360);
+ for(const id of ["attack","defense","dexterity"])assert.equal(data.caps[id],null);
+ for(const [id,max] of Object.entries({resourceful:13,education:13,music:17,focus:4,pickpocket:4,contacts:22}))assert.equal(data.caps[id],max);
+ assert.equal(data.high.quotes.attack.level,251);assert.equal(data.high.quotes.education,null);assert.equal(data.old.levels.focus,8);assert.equal(data.old.quotes.focus,null);
+ assert.equal(data.begin.priceCents,20);assert.equal(data.begin.durationSeconds,31);
+});
+test("player training charges the server quote, blocks a second training, settles exactly once and preserves legacy paid points",async()=>{
+ player={id:1,username:"Tester",district:"stolczyn",cash:1000,cash_grosze:0,xp:500,energy:50,cans:12,skill_attack:35,legacy_skill_attack:35};
+ const started=await routes["/api/skills/start"]({body:{id:"attack",priceCents:1}},{});
+ assert.equal(started.player.cashCents,2000);assert.equal(started.player.skills.levels.attack,70);assert.equal(started.player.skills.training.refundCents,78400);
+ await assert.rejects(routes["/api/skills/start"]({body:{id:"defense"}},{}),/ukończ/);
+ player.training_ends_at=new Date(Date.now()-1000);context.playerForTest=player;context.dbForTest=db;
+ await vm.runInContext("settlePlayer(dbForTest,playerForTest)",context);assert.equal(player.skill_attack,36);
+ await vm.runInContext("settlePlayer(dbForTest,playerForTest)",context);assert.equal(player.skill_attack,36);
+ Object.assign(player,{training_skill:"defense",training_ends_at:new Date(Date.now()-1000),training_points:2,skill_defense:10});
+ await vm.runInContext("settlePlayer(dbForTest,playerForTest)",context);assert.equal(player.skill_defense,12);
+ player.skill_education=13;await assert.rejects(routes["/api/skills/start"]({body:{id:"education"}},{}),/maksymalny/);
 });
