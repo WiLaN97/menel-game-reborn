@@ -979,3 +979,13 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 @media(min-width:1050px){#game .city-ribbon-row{flex-wrap:nowrap}}
 @media(max-width:850px){#game .city-ribbon-row-secondary{margin-left:0}#game .city-ribbon button{font-size:11px;padding:5px 7px}#game .city-district-directory{grid-template-columns:1fr}}
 @media(max-width:600px){#game .panorama-strip.city-context{min-height:150px;padding:8px 3px;gap:5px}#game .panorama-city-title{padding:7px 8px}#game .panorama-city-title strong{font-size:23px}#game .panorama-city-title span{font-size:10px}#game .city-ribbon{padding:0 2px;gap:2px}#game .city-ribbon-row{gap:2px}#game .city-ribbon button{white-space:normal;flex:1 1 auto;padding:5px 6px;min-height:27px;font-size:11px}#game .city-district-entry button{font-size:10px;padding:5px 6px}}
+
+/* Clickable condition indicators keep the compact HUD's dark appearance. */
+#game .condition-hud button.condition-link,#game .condition-profile button.condition-link{display:block;width:100%;text-align:left;min-width:0;padding:4px 5px;border:1px solid transparent;border-radius:3px;background:transparent;color:#e3d7bd;font:inherit;line-height:1.3;text-shadow:none;box-shadow:none;cursor:pointer}
+#game .condition-profile button.condition-link{background:#393b34;border-color:#706c5c;padding:8px;font-size:12px}
+#game .condition-hud button.condition-link:hover,#game .condition-profile button.condition-link:hover{background:#534d3c;border-color:#b69861;color:#fff4d9}
+#game button.condition-link:focus-visible{outline:2px solid #e4c07c;outline-offset:2px}
+#game .condition-link progress{pointer-events:none}
+#game .condition-link span{font-size:inherit}
+#game .inventory-filter,#game .supply-filter{margin:8px 0;gap:4px}
+#game #inventoryCategoryStatus{font-size:13px;font-weight:600;color:#e0cba6}

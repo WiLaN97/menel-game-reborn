@@ -44,3 +44,6 @@ Ustaw zmienne `DATABASE_URL` i `SESSION_SECRET`. Dla prywatnego adresu PostgreSQ
 ## Aktualizacja 0.27.1
 - Poprawiono nazwę aktywnego osiedla na „Moja dzielnica”.
 - Usunięto z głównego paska powtarzające się wejścia do zwierząt, meliny i fuch. Są dostępne z menu miasta (sklep zoologiczny, mieszkania, wyposażenie, pralnia, fuchy); wszystkie dotychczasowe podzakładki pozostają działające.
+
+## Aktualizacja 0.27.2
+- Klikalne wskaźniki kondycji w górnym pasku i profilu. Najedzenie, Upojenie, Nikotyna prowadzą do odpowiednich kategorii własnego inwentarza, Higiena do mycia. Przycisk Sklep przekazuje kategorię do supermarketu.
