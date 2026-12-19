@@ -23,6 +23,8 @@ class Pool{
  if(sql.startsWith('INSERT INTO gang_members')){recipientMember=true;return result()}
  if(sql.startsWith('UPDATE gang_invites SET status=$1')){inviteRows.find(i=>i.id===String(args[1])).status=args[0];return result()}
  if(sql.startsWith('UPDATE players SET training_focused=true')){row={...row,training_focused:true,training_ends_at:args[0],energy:row.energy-5};return result(row)}
+ if(sql.startsWith('UPDATE players SET cleanliness=LEAST(100,cleanliness+25)')){row={...row,cleanliness:Math.min(100,row.cleanliness+25),last_free_wash_at:new Date()};return result(row)}
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,cleanliness=100')){row={...row,cash:args[0],cash_grosze:args[1],cleanliness:100};return result(row)}
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,training_skill=NULL')){row={...row,cash:args[0],cash_grosze:args[1],training_skill:null,training_ends_at:null,training_focused:false,training_paid_cents:null};return result(row)}
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,beg_container=')){row={...row,cash:args[0],cash_grosze:args[1],beg_container:args[2]};return result(row)}
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,travel_destination=')){row={...row,cash:args[0],cash_grosze:args[1],travel_destination:args[2],travel_mode:args[3],travel_started_at:args[4],travel_ends_at:args[5],travel_caught:args[6],travel_note:null};return result(row)}
@@ -322,6 +324,18 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  assert.equal((await call('POST','/api/beg-container/buy',{id:3})).status,400);
  assert(vm.runInContext('totalDonationBonus({beg_container:4})>totalDonationBonus({beg_container:1})',context));
  console.log('PASS: training focus once, refund 80%, repeat rejection, sequential donation accessories and real bonus');
+ }
+ {
+ row={...row,cleanliness:30,last_free_wash_at:null,energy:0,cash:10,cash_grosze:0,work_key:null,travel_destination:null};
+ let free=await call('POST','/api/melina/wash',{mode:'free'});assert.equal(free.status,200);assert.equal(free.data.player.cleanliness,55);assert.equal(free.data.player.energy,0);assert.equal(free.data.player.cashCents,1000);assert(free.data.player.freeWashNextAt>Date.now());
+ assert.equal((await call('POST','/api/melina/wash',{mode:'free'})).status,429);
+ row.last_free_wash_at=new Date(Date.now()-1800001);free=await call('POST','/api/melina/wash',{mode:'free'});assert.equal(free.data.player.cleanliness,80);
+ let paid=await call('POST','/api/melina/wash',{mode:'paid'});assert.equal(paid.status,200);assert.equal(paid.data.player.cleanliness,100);assert.equal(paid.data.player.cashCents,700);assert.equal(paid.data.player.energy,0);
+ assert.equal((await call('POST','/api/melina/wash',{mode:'paid'})).status,400);
+ row.cleanliness=20;row.cash=0;assert.equal((await call('POST','/api/melina/wash',{mode:'paid'})).status,400);
+ assert.equal((await call('POST','/api/melina/wash',{mode:'fake'})).status,400);
+ row.work_key='papers';assert.equal((await call('POST','/api/melina/wash',{mode:'free'})).status,400);row.work_key=null;
+ console.log('PASS: hygiene free with zero MP, cooldown, paid exact cost, cap 100%, blocked during work, invalid mode rejection');
  }
  console.log('PASS: all 14 districts; level/interval/auth validation; persisted job; early/duplicate claim rejected; travel blocked; cash correct; higher district yields 6x; cancellation safe');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -691,6 +691,7 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_focus INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_resourceful INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS cleanliness INTEGER NOT NULL DEFAULT 100;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS last_free_wash_at TIMESTAMPTZ;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_attack INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_defense INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS equipped_attack TEXT;
@@ -825,7 +826,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p), combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -918,10 +919,22 @@ app.post("/api/melina/upgrade",auth,async(req,res)=>withPlayer(req,res,async(c,p
 app.post("/api/melina/wash",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  requireStationary(p);
  if(cleanliness(p)>=100)throw new GameError("Jesteś już czysty.");
- if(p.energy<3)throw new GameError("Potrzebujesz 3 MP.");
- if(await getJob(c,p.id))throw new GameError("Najpierw zakończ zbieranie.");
- const q=await c.query("UPDATE players SET energy=energy-3,cleanliness=LEAST(100,cleanliness+$1) WHERE id=$2 RETURNING *",[25+homeOf(p).level*10,p.id]);
- return {player:publicPlayer(q.rows[0]),message:"Udało się odświeżyć."};
+ if(p.work_key||await getJob(c,p.id))throw new GameError("Najpierw zakończ aktualne zajęcie.");
+ const mode=req.body?.mode??"mp";
+ if(!["free","mp","paid"].includes(mode))throw new GameError("Nieznany sposób mycia.");
+ let q;
+ if(mode==="free"){
+  if(p.last_free_wash_at&&Date.now()-new Date(p.last_free_wash_at).getTime()<1800000)throw new GameError("Darmowe mycie dostępne raz na 30 minut.",429);
+  q=await c.query("UPDATE players SET cleanliness=LEAST(100,cleanliness+25),last_free_wash_at=NOW() WHERE id=$1 RETURNING *",[p.id]);
+ }else if(mode==="paid"){
+  if(wallet(p)<300)throw new GameError("Prysznic kosztuje 3 zł.");
+  const left=wallet(p)-300;
+  q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,cleanliness=100 WHERE id=$3 RETURNING *",[Math.floor(left/100),left%100,p.id]);
+ }else{
+  if(p.energy<3)throw new GameError("Potrzebujesz 3 MP.");
+  q=await c.query("UPDATE players SET energy=energy-3,cleanliness=LEAST(100,cleanliness+$1) WHERE id=$2 RETURNING *",[25+homeOf(p).level*10,p.id]);
+ }
+ return {player:publicPlayer(q.rows[0]),message:"Higiena: "+cleanliness(p)+"% → "+cleanliness(q.rows[0])+"%."};
 }));
 app.post("/api/melina/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const item=melinaItem(req.body?.id);

@@ -664,3 +664,67 @@ body.chat-closed #game .game-msg{left:50%;max-width:90vw}
 #game .scrap-board{left:52%;top:25%;width:41.5%;height:52%;border:0;background:#35251a35;border-radius:1px;text-shadow:0 1px 2px #24170e}
 #game .scrap-sale-popup{left:12%;top:29%;width:37%}
 }
+/* 0.23 — hover window, accessible avatar picker, hygiene and companion catalogue. */
+#game .scrap-service{position:absolute;left:13%;top:30%;width:35%;height:34%;z-index:4}
+#game .scrap-service .scrap-window{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+#game .scrap-service .scrap-sale-popup{position:absolute;left:0;top:0;width:106%;height:auto;z-index:2}
+@media(max-width:600px){
+ #game .scrap-service{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:16/9}
+ #game .scrap-service .scrap-window{left:13%;top:30%;width:35%;height:34%;right:auto;bottom:auto}
+ #game .scrap-service .scrap-sale-popup{left:4%;top:15%;width:92%;height:auto}
+}
+#game .hygiene-overview{margin-bottom:10px;align-items:center}
+#game .hygiene-overview p{font-size:13px;margin:6px 0}
+#game .hygiene-overview small{color:#694632;display:block;font-weight:bold}
+#game .hygiene-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#game .hygiene-options article{display:flex;flex-direction:column;min-width:0;gap:7px;padding:12px;background:linear-gradient(140deg,#e1d5bc,#cbb898);border:1px solid #9c8066;border-radius:4px}
+#game .hygiene-options h3,#game .hygiene-options p{margin:0;overflow-wrap:anywhere}
+#game .hygiene-options h3{font-size:15px}
+#game .hygiene-options p{font-size:13px;font-weight:bold}
+#game .hygiene-options small{color:#694c36;font-size:12px}
+#game .hygiene-options button{margin-top:auto;width:100%;font-size:12px;padding:8px 4px}
+#game .mini-action,#game #begHygiene{font-size:11px;padding:4px 6px;max-width:100%;width:fit-content}
+#game .character-portrait{position:relative;width:min(36%,145px);flex:none;min-width:90px}
+#game .character-portrait .character-avatar{width:100%;height:auto;aspect-ratio:1/1}
+#game .avatar-change{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap;opacity:0;transition:opacity .15s;background:linear-gradient(#805e46,#4c382a);border:1px solid #c6a37a;color:#fff4da;box-shadow:0 2px 6px #21170d99;border-radius:3px;padding:5px 7px;font-size:11px;line-height:1.2}
+#game .character-portrait:hover .avatar-change,#game .character-portrait:focus-within .avatar-change{opacity:1}
+#game .avatar-overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:#1f1611b5}
+#game .avatar-overlay.hidden{display:none}
+#game .avatar-dialog{width:min(440px,100%);max-height:90vh;overflow:auto;box-shadow:0 6px 30px #170e08bb;border:2px solid #806248}
+#game .avatar-dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px}
+#game .avatar-dialog-head h2{margin:0}
+#game .avatar-dialog-head button{padding:3px 10px;font-size:20px;line-height:1}
+#game .avatar-dialog .avatar-choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#game .avatar-dialog .avatar-choice{background:#cbb797;border:1px solid #9a7c60;color:#3f2d20;box-shadow:none;padding:4px;min-width:0}
+#game .avatar-dialog .avatar-choice:hover,#game .avatar-dialog .avatar-choice.selected{background:#e1c49b;border:2px solid #925c3c;padding:3px;box-shadow:none}
+#game .avatar-dialog .avatar-state{font-size:11px}
+@media(hover:none){#game .avatar-change{opacity:1}}
+/* Small item portraits, text labels, one coherent paper-and-rust palette. */
+#game .pets-panel .active-pet{padding:13px;gap:14px;align-items:flex-start;background:linear-gradient(140deg,#e1d5bc,#cbb898);border:1px solid #96775b;box-shadow:none}
+#game .pets-panel .active-pet .pet-art{width:116px;height:116px;min-width:116px;min-height:116px;flex-basis:116px;border:1px solid #80634e}
+#game .active-pet-copy{flex:1;min-width:0}
+#game .active-pet-title,#game .pet-card-title,#game .pet-owned-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px}
+#game .pet-owned-head{margin:16px 0 8px}#game .pet-owned-head h2{margin:0}
+#game .pet-owned-head span,#game .pet-status{font-size:11px;font-weight:bold;color:#714b35}
+#game .pet-status{border:1px solid #ae8d6b;background:#e4d3b3;padding:3px 6px;border-radius:3px;white-space:nowrap}
+#game .pet-bond{max-width:310px;display:grid;gap:4px;margin:7px 0;font-size:12px}
+#game .pet-bond progress{width:100%;height:10px;accent-color:#956545}
+#game .active-pet-copy p{font-size:12px;margin:6px 0}
+#game .active-pet-copy button{font-size:12px;padding:6px 10px}
+#game .pets-panel .pet-controls label{white-space:normal;font-size:12px}
+#game .pets-panel .pet-catalogue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#game .pets-panel .pet-card{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid #a68a6e;box-shadow:none;min-width:0}
+#game .pets-panel .pet-card.pet-active{border-color:#9c5935;background:linear-gradient(140deg,#e4d3b7,#c8af8e)}
+#game .pets-panel .pet-card .pet-portrait{width:76px;height:76px;min-width:76px;min-height:76px;flex-basis:76px;border:1px solid #8e7258;filter:saturate(.75);box-shadow:none}
+#game .pets-panel .pet-copy h3{font-size:15px;margin:0}
+#game .pets-panel .pet-copy p{font-size:12px;line-height:1.35;color:#604a38}
+#game .pet-stats{display:flex;flex-wrap:wrap;gap:4px}
+#game .pet-stats span{font-size:11px;background:#e4d6bb;border:1px solid #b39a7d;border-radius:3px;padding:3px 5px;color:#513c2c}
+#game .pets-panel .pet-price{background:none;border:0;padding:4px 0;margin:3px 0;flex-wrap:wrap;font-size:11px}
+#game .pets-panel .pet-price b{font-size:14px;color:#493629}#game .pets-panel .pet-price span{color:#634b35}
+#game .pets-panel .pet-card button{font-size:12px;padding:7px 4px}
+#game .pets-panel .pet-card small{font-size:11px;color:#654d39}
+#game .pets-panel .pet-empty{grid-column:1/-1;color:#604934}
+#game .pets-panel .pet-walk{background:linear-gradient(140deg,#e1d5bc,#cbb898);border:1px solid #96775b;box-shadow:none}
+@media(max-width:1100px){#game .pets-panel .pet-catalogue{grid-template-columns:1fr}}
+@media(max-width:650px){#game .hygiene-options{grid-template-columns:1fr}#game .character-portrait{width:105px}#game .pets-panel .active-pet .pet-art{width:84px;height:84px;min-width:84px;min-height:84px;flex-basis:84px}#game .pets-panel .pet-card{flex-wrap:nowrap}}
