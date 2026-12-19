@@ -1390,7 +1390,6 @@ app.post("/api/events/search",auth,async(req,res)=>withPlayer(req,res,async(c,p)
  requireStationary(p);
  if(p.last_street_event&&Date.now()-new Date(p.last_street_event).getTime()<3600000)throw new GameError("Nowe wydarzenie za godzinę od poprzedniego.");
  if(p.energy<4)throw new GameError("Potrzebujesz 4 MP.");
- if(p.work_key||await getJob(c,p.id))throw new GameError("Najpierw zakończ aktualne zajęcie.");
  const e=streetOutcomes[randomInt(0,streetOutcomes.length)],cash=wallet(p)+e.cents;
  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,cans=cans+$3,xp=xp+$4,energy=energy-4,last_street_event=NOW() WHERE id=$5 RETURNING *",[Math.floor(cash/100),cash%100,e.cans,e.xp,p.id]);
  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'street_event',1)",[p.id]);
