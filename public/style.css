@@ -548,3 +548,66 @@ body.chat-closed #game .game-msg{left:50%;max-width:90vw}
 #game .character-info .character-stats>div{min-width:0;overflow-wrap:anywhere}
 #game .character-heading{flex-wrap:wrap}
 @media(max-width:540px){#game .character-info .character-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#game .skill-head{gap:7px;align-items:flex-start}#game .skill-art{flex-basis:65px}#game .melina-card,#game .pet-card{flex-wrap:wrap}#game .melina-card-copy,#game .pet-copy{flex-basis:150px}#game .home-copy{word-break:normal;overflow-wrap:anywhere}}
+/* 0.21 — scrap counter and compact housing cards */
+#game .scrap-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+#game .scrap-heading p{margin:0;color:#624c3a}
+#game .scrap-illustration{flex:0 0 170px;width:170px;height:94px;aspect-ratio:auto;background:url('/images/scrap-street-v2.webp') center/cover no-repeat;border:1px solid #80634e;border-radius:4px;box-shadow:none}
+#game .scrap-desk{display:grid;grid-template-columns: minmax(0,1.35fr) minmax(0,1fr);gap:12px;max-width:1000px}
+#game .scrap-box{padding:14px;background:#d7c6a9;border:1px solid #967b60;border-radius:4px;min-width:0}
+#game .scrap-box h2{margin:0 0 12px;border-bottom:1px solid #b49a7b;padding-bottom:8px}
+#game .scrap-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#game .scrap-price strong{font-size:clamp(20px,3cqw,30px);color:#553b2b}
+#game .market-chart{background:#e2d4b8;border:1px solid #a68b6e;border-radius:4px;max-width:100%;margin:0;padding:10px}
+#game .market-chart-head{flex-wrap:wrap;gap:5px;font-size:12px}
+#game .market-bars{height:92px;gap:3px}
+#game .market-bar{background:linear-gradient(#a77a57,#80563d);border-color:#6f4a35;color:#fff4db;font-size:11px;min-width:0}
+#game .scrap-stock,#game .scrap-total{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px;padding:10px 0;margin:6px 0;border-bottom:1px solid #ad9474}
+#game .scrap-stock strong,#game .scrap-total strong{font-size:21px;color:#553b2b}
+#game .scrap-sale label{font-size:13px;font-weight:bold}
+#game .sell-row{margin:7px 0;gap:5px}
+#game .sell-row input{min-width:0;flex:1}
+#game .scrap-sale .primary{margin:7px 0 0}
+#game .remote-prices{margin-top:14px;max-width:1000px}
+#game .melina-homes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#game .home-card{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:start;gap:0}
+#game .home-art{width:100px;height:100px;margin:10px 0 10px 10px;border:1px solid #91765c;border-radius:4px;aspect-ratio:1/1}
+#game .home-copy{padding:10px;gap:5px}
+#game .home-benefits{gap:4px}
+#game .home-benefits span{font-size:11px;padding:3px 5px}
+#game .weather-pill{display:inline-block;font-size:12px;color:#634a35;background:#d6c3a4;border:1px solid #af9374;padding:4px 7px;border-radius:4px}
+#game .cart-rental{display:flex;align-items:center;gap:8px;font-size:13px;padding:9px 5px;margin:7px 0;background:#d8c6a8;border:1px solid #aa8d6d;border-radius:4px}
+#game .cart-rental input{width:18px;height:18px;flex:none;accent-color:#80563d}
+#game .cart-rental small{display:block;color:#624a38;font-weight:normal}
+@media(max-width:1250px){#game .melina-homes{grid-template-columns:1fr}}
+@media(max-width:620px){#game .scrap-desk{grid-template-columns:1fr}#game .scrap-illustration{flex-basis:95px;width:95px;height:74px}#game .home-card{grid-template-columns:86px minmax(0,1fr)}#game .home-art{width:76px;height:76px}#game .home-copy{padding:8px}}
+/* Mail lives in the same permanent street communicator. */
+#game .chat-tabs{display:flex;gap:3px;padding:5px;background:#382d26;border-bottom:1px solid #8a674e}
+#game .chat-tabs button,#game .mail-filters button{flex:1;font-size:12px;padding:7px 3px;background:#584638;border:1px solid #80634e;color:#e3d2b7;box-shadow:none}
+#game .chat-tabs button.selected,#game .mail-filters button.selected{background:#945e40;color:#fff3dd;border-color:#ac7d58}
+#game .mail-badge{display:inline-block;background:#d6ac75;color:#37271d;border-radius:10px;padding:1px 5px;font-size:10px}
+#game .chat-pane{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+#game .chat-pane.hidden,#game .mail-badge.hidden,#game .mail-list.hidden{display:none}
+#game .chat-compose{padding:7px;display:grid;gap:5px;border-top:1px solid #80634e;background:#45372e}
+#game .chat-compose textarea,#game .chat-compose input{width:100%;background:#e6d9bf;color:#3b2b22;border:1px solid #a88d6d;border-radius:3px;padding:6px;font:inherit;min-width:0}
+#game .chat-compose textarea{resize:vertical;max-height:120px;min-height:54px}
+#game .chat-compose button{font-size:12px;padding:7px 4px}
+#game .mail-toolbar{padding:6px;display:grid;gap:5px;background:#44362d;border-bottom:1px solid #80634e}
+#game .mail-filters{display:flex;gap:3px}
+#game .mail-list{flex:1;min-height:0;overflow:auto;background:#c9b99d;color:#382a22;scrollbar-color:#876d55 #b5a58b}
+#game .mail-list .mail-row{display:flex;flex-direction:column;text-align:left;width:100%;gap:3px;border:0;border-bottom:1px solid #aa9477;border-radius:0;background:#c9b99d;color:#382a22;box-shadow:none;padding:9px 7px;font:inherit}
+#game .mail-list .mail-row:hover,#game .mail-list .mail-row.unread{background:#e4d3b4}
+#game .mail-row.unread{border-left:3px solid #9a5c3a}
+#game .mail-row strong{font-size:12px;overflow-wrap:anywhere}
+#game .mail-row span{width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}
+#game .mail-list small{display:block;font-size:10px;color:#6b563e}
+#game .mail-invite{padding:9px 7px;border-bottom:1px solid #aa9477;overflow-wrap:anywhere}
+#game .mail-invite strong{display:block;margin-bottom:4px}
+#game .mail-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+#game .mail-actions button{flex:1;font-size:11px;padding:6px 2px}
+#game .mail-thread-head{display:flex;align-items:center;gap:7px;background:#44362d;padding:7px;border-bottom:1px solid #80634e}
+#game .mail-thread-head strong{min-width:0;overflow-wrap:anywhere}
+#game .mail-new-form{border:0;overflow:auto;align-content:start}
+#game .mail-new-form label{font-size:11px;color:#e3d2b7}
+#game #mailStatus{font-size:11px;color:#ffcca2;padding:0 6px;overflow-wrap:anywhere}
+#game #mailStatus:not(:empty){padding:6px}
+#game .chat-nick{font:inherit;font-weight:bold;font-size:12px;min-width:0;color:#593222;background:none;border:0;padding:0;box-shadow:none;text-decoration:underline;text-align:left}

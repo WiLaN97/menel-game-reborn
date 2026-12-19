@@ -1,6 +1,6 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict');
 const routes={}, queries=[];
-let chatRows=[];
+let chatRows=[],mailRows=[],inviteRows=[],recipientMember=false;
 let taskMetrics={day:"2026-12-19",week:"2026-12-14",daily:{collection:500,work:1},weekly:{collection:6000,work:1}},taskClaims=new Set();
 let row={id:1,username:'test',cash:42,cans:3,xp:4,energy:100,hunger:100,home:'Stołczyn',district:'stolczyn',cash_grosze:0,pet_key:null,owned_pets:[]},job=null,opponent=null,inventory=new Map(),gang=null,achMetrics={collected:0,donations:0,events:0};
 const result=(...rows)=>({rows,rowCount:rows.length});
@@ -9,6 +9,19 @@ const express=()=>app;express.json=express.static=()=>()=>{};
 class Pool{
  async connect(){return {query:this.query.bind(this),release(){}}}
  async query(sql,args=[]){queries.push(sql);
+ if(sql.startsWith('SELECT id,username FROM players WHERE username='))return result(...[row,opponent].filter(p=>p&&p.username===args[0]));
+ if(sql.startsWith('SELECT id,username FROM players WHERE id='))return result(...[row,opponent].filter(p=>p&&String(p.id)===String(args[0])));
+ if(sql.startsWith('INSERT INTO private_messages')){mailRows.push({id:String(mailRows.length+1),sender_id:String(args[0]),recipient_id:String(args[1]),body:args[2],created_at:new Date(),read_at:null});return result()}
+ if(sql.startsWith('UPDATE players SET last_mail_at')){(String(args[0])===String(row.id)?row:opponent).last_mail_at=new Date();return result()}
+ if(sql.startsWith('SELECT id::text,body,created_at'))return result(...mailRows.filter(m=>(m.sender_id===String(args[0])&&m.recipient_id===String(args[1]))||(m.sender_id===String(args[1])&&m.recipient_id===String(args[0]))).map(m=>({...m,outgoing:m.sender_id===String(args[0])})).reverse());
+ if(sql.startsWith('UPDATE private_messages SET read_at')){for(const m of mailRows)if(m.recipient_id===String(args[0])&&m.sender_id===String(args[1])&&args[2].includes(m.id))m.read_at=new Date();return result()}
+ if(sql.startsWith('SELECT COUNT(*)::int AS n FROM gang_members'))return result({n:recipientMember?2:1});
+ if(sql.startsWith('INSERT INTO gang_invites')){if(inviteRows.some(i=>i.status==='pending'&&i.recipient_id===String(args[2])))return result();const i={id:String(inviteRows.length+1),gang_id:args[0],sender_id:String(args[1]),recipient_id:String(args[2]),status:'pending'};inviteRows.push(i);return result(i)}
+ if(sql.startsWith('UPDATE players SET last_invite_at')){row.last_invite_at=new Date();return result()}
+ if(sql.startsWith('SELECT id,gang_id FROM gang_invites')||sql.startsWith('SELECT id FROM gang_invites'))return result(...inviteRows.filter(i=>i.id===String(args[0])&&i.recipient_id===String(args[1])&&i.status==='pending'));
+ if(sql.startsWith('SELECT id,level FROM gangs'))return result(gang);
+ if(sql.startsWith('INSERT INTO gang_members')){recipientMember=true;return result()}
+ if(sql.startsWith('UPDATE gang_invites SET status=$1')){inviteRows.find(i=>i.id===String(args[1])).status=args[0];return result()}
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,travel_destination=')){row={...row,cash:args[0],cash_grosze:args[1],travel_destination:args[2],travel_mode:args[3],travel_started_at:args[4],travel_ends_at:args[5],travel_caught:args[6],travel_note:null};return result(row)}
  if(sql.startsWith('UPDATE players SET district=$1,cash=$2,cash_grosze=$3')){row={...row,district:args[0],cash:args[1],cash_grosze:args[2],energy:Math.max(0,row.energy-args[3]),travel_destination:null,travel_mode:null,travel_started_at:null,travel_ends_at:null,travel_caught:false,travel_note:args[4]};return result(row)}
  if(sql.startsWith('INSERT INTO street_chat')){chatRows.unshift({id:String(chatRows.length+1),username:row.username,body:args[1],created_at:new Date()});return result()}
@@ -63,6 +76,7 @@ class Pool{
 let sampleRandom=false;const realCrypto=require('node:crypto');
 const mocks={'./public/map-data':require('./public/map-data'),'node:crypto':{...realCrypto,randomInt:(min,max)=>sampleRandom?realCrypto.randomInt(min,max):Math.floor((min+max)/2)},express,'express-session':()=>()=>{},'connect-pg-simple':()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},'express-rate-limit':{rateLimit:()=>()=>{}}};
 const context=vm.createContext({require:k=>mocks[k],process:{env:{DATABASE_URL:'test',SESSION_SECRET:'x'.repeat(32)},exit:()=>{throw Error('exit')}},console});vm.runInContext(fs.readFileSync(__dirname+'/server.js','utf8'),context);
+vm.runInContext('const realWeatherAt=weatherAt;weatherAt=()=>({...WEATHER[1],tick:0,nextAt:0})',context);
 async function call(method,path,body={},session={playerId:1}){let status=200,data;const res={status(s){status=s;return this},json(d){data=d}};const f=routes[method+' '+path];let idx=0,pending=[];const next=()=>{const p=f[idx++]({body,session,params:{type:'beg'}},res,next);pending.push(p);return p};next();await Promise.all(pending);return {status,data}}
 (async()=>{
  const initial=(await call('GET','/api/me')).data.player;assert.equal(initial.avatarKey,'avatar-1');
@@ -270,5 +284,25 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  assert.equal((await call('GET','/api/chat')).data.messages[0].body,"Siema <b>");
  assert.equal((await call('POST','/api/chat',{message:"drugi"})).status,429);
  console.log('PASS: all 14 from XP 0, distance-based tickets, persisted travel, remote action block, 5% control sample, fine applied once, chat authentication/length/rate');
+ row.last_mail_at=null;row.last_invite_at=null;
+ assert.equal((await call('GET','/api/mail',{},{})).status,401);
+ assert.equal((await call('POST','/api/mail/send',{username:'test',message:'hi'})).status,400);
+ assert.equal((await call('POST','/api/mail/send',{username:'rywal',message:'a'.repeat(1001)})).status,400);
+ assert.equal((await call('POST','/api/mail/send',{username:'rywal',message:'Prywatnie <b>'})).status,200);
+ assert.equal((await call('POST','/api/mail/send',{username:'rywal',message:'spam'})).status,429);
+ let thread=await call('POST','/api/mail/thread',{peerId:'2'});assert.equal(thread.data.messages[0].body,'Prywatnie <b>');assert.equal(thread.data.messages[0].outgoing,true);assert.equal(mailRows[0].read_at,null);
+ thread=await call('POST','/api/mail/thread',{peerId:'1'},{playerId:2});assert.equal(thread.data.messages[0].outgoing,false);assert(mailRows[0].read_at);
+ assert.equal((await call('POST','/api/gangs/invite',{username:'test'})).status,400);
+ assert.equal((await call('POST','/api/gangs/invite',{username:'rywal'})).status,200);
+ row.last_invite_at=null;assert.equal((await call('POST','/api/gangs/invite',{username:'rywal'})).status,400);
+ assert.equal((await call('POST','/api/gangs/invite/respond',{id:'1',accept:true})).status,404);
+ assert.equal((await call('POST','/api/gangs/invite/respond',{id:'1',accept:true},{playerId:2})).status,200);
+ assert.equal((await call('POST','/api/gangs/invite/respond',{id:'1',accept:true},{playerId:2})).status,404);
+ console.log('PASS: direct mail auth, plaintext, sender and recipient access, unread state, rate limit, invite duplicate prevention and recipient-only acceptance');
+ const weather=vm.runInContext('Array.from({length:120},(_,i)=>realWeatherAt(i*3600000))',context);assert(weather.every(w=>w.bonus>=-15&&w.bonus<=15));assert.equal(new Set(weather.map(w=>w.id)).size,6);
+ row.cash=10;row.cash_grosze=0;row.energy=100;
+ const paid=await call('POST','/api/collection/start',{district:'stolczyn',minutes:60,rentCart:true});assert.equal(paid.status,200);assert.equal(paid.data.player.cashCents,950);assert(!('reward_cans' in paid.data.job));await call('POST','/api/collection/cancel');
+ row.cash=0;row.cash_grosze=0;assert.equal((await call('POST','/api/collection/start',{district:'stolczyn',minutes:60,rentCart:true})).status,400);
+ console.log('PASS: weather bounds and variety, rental prorated and insufficient funds rejected');
  console.log('PASS: all 14 districts; level/interval/auth validation; persisted job; early/duplicate claim rejected; travel blocked; cash correct; higher district yields 6x; cancellation safe');
 })().catch(e=>{console.error(e);process.exit(1)});

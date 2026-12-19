@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=24-street-layout"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=25-mail-weather"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -52,7 +52,7 @@
 <div id="workBanner" class="job-banner hidden"><strong id="workBannerText"></strong><button id="openWorkBanner">Zobacz fuchę</button></div>
 <section class="page active" id="page-city">
   <div class="district-bar">
-    <div class="district-copy"><strong id="districtName">Stołczyn</strong><span id="districtDescription">Twoja baza wypadowa na północy Szczecina.</span></div>
+    <div class="district-copy"><strong id="districtName">Stołczyn</strong><span id="districtDescription">Twoja baza wypadowa na północy Szczecina.</span><small id="cityWeather" class="weather-pill"></small></div>
     <div class="city-tabs" aria-label="Miejsca w mieście">
       <button data-city-view="yard" class="selected">Podwórko</button>
       <button data-city-view="map">Mapa i puszki</button>
@@ -185,7 +185,7 @@
             <input id="durationSlider" type="range" min="0" max="7" value="2" step="1">
             <div class="range-ends"><span>1 min</span><span>12 godz.</span></div>
             <p class="collection-bonus-hint" id="collectionPowerCost"></p><p id="collectionBonusHint" class="collection-bonus-hint"></p>
-            <div class="unrevealed-reward"><b>Wynik jest niespodzianką.</b><span>Liczbę puszek i XP poznasz dopiero po odebraniu nagrody.</span></div>
+            <div id="collectWeather" class="weather-pill"></div><label class="cart-rental"><input id="rentCart" type="checkbox"><span>Wynajmij wózek (+12% puszek)<small id="rentCartCost"></small></span></label><div class="unrevealed-reward"><b>Wynik jest niespodzianką.</b><span>Liczbę puszek i XP poznasz dopiero po odebraniu nagrody.</span></div>
             <button id="startCollect" class="primary" disabled>Rozpocznij zbieranie</button>
             <p class="job-help" id="collectionHint">Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.</p><div class="district-other"><button id="begDistrict" class="secondary" disabled>Żebraj w tej dzielnicy</button><small id="begReward">Losowe datki · koszt 5 MP</small></div>
           </div>
@@ -195,11 +195,11 @@
     </section>
   </div>
   <div id="city-scrap" class="city-view hidden"><section class="panel scrap-panel">
-    <h1>Skup puszek — <span id="scrapDistrict">—</span></h1><p>Oddaj zebrane puszki i wymień je na gotówkę.</p>
-    <div class="scrap-grid"><div class="scrap-illustration" aria-hidden="true"></div><div><div class="scrap-stats"><span>Masz puszek <strong id="ownedCans">0</strong></span><span>Kurs za puszkę <strong id="canPrice">—</strong><small id="marketTrend"></small></span></div>
-    <div class="market-chart" aria-label="Historia kursu puszek"><div class="market-chart-head"><strong>Ostatnie 60 minut</strong><span>Zmiana za <b id="marketClock">—</b></span></div><div id="marketBars" class="market-bars"></div><small>Kurs osiedla wspólny dla wszystkich graczy, zmiana co 5 minut.</small></div>
-    <label for="sellQuantity">Ile puszek sprzedajesz?</label><div class="sell-row"><input id="sellQuantity" type="number" min="1" step="1" value="1"><button id="sellAll">Wszystkie</button></div>
-    <p>Otrzymasz: <strong id="sellTotal">0 zł</strong></p><button id="sellCans" class="primary" disabled>Sprzedaj puszki</button></div></div>
+    <div class="scrap-heading"><div><h1>Skup puszek — <span id="scrapDistrict">—</span></h1><p>Sprzedaj aluminium po bieżącej cenie skupu.</p></div><div class="scrap-illustration" aria-hidden="true"></div></div>
+    <div class="scrap-desk"><div class="scrap-box"><h2>Tablica kursów</h2><div class="scrap-price"><strong id="canPrice">—</strong><small id="marketTrend"></small></div>
+    <div class="market-chart" aria-label="Historia kursu puszek"><div class="market-chart-head"><strong>Ostatnie 60 minut</strong><span>Zmiana za <b id="marketClock">—</b></span></div><div id="marketBars" class="market-bars"></div><small>Kurs wspólny dla graczy · aktualizacja co 5 minut.</small></div></div>
+    <div class="scrap-box scrap-sale"><h2>Sprzedaż puszek</h2><div class="scrap-stock">Masz puszek <strong id="ownedCans">0</strong></div><label for="sellQuantity">Ilość do sprzedaży</label><div class="sell-row"><input id="sellQuantity" type="number" min="1" step="1" value="1"><button id="sellAll">Wszystkie</button></div>
+    <div class="scrap-total"><span>Do wypłaty</span><strong id="sellTotal">0 zł</strong></div><button id="sellCans" class="primary" disabled>Sprzedaj puszki</button></div></div>
     <div id="districtPrices" class="remote-prices"></div><button data-city-view="map" class="secondary">Wróć do zbierania</button>
   </section></div>
 </section>
@@ -278,11 +278,17 @@
 </div><div data-subpane="career:daily" class="subpane hidden"><h2>Cele dzienne</h2><p>Nowa pula o północy czasu polskiego.</p><div id="tasks-day" class="career-grid"></div>
 </div><div data-subpane="career:week" class="subpane hidden"><h2>Cele tygodniowe</h2><p>Nowa pula w poniedziałek. Postęp jest wspólny z celami dziennymi.</p><div id="tasks-week" class="career-grid"></div>
 </div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.20 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.21 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
 <aside id="streetChat" class="street-chat" aria-label="Czat uliczny">
 <header class="chat-head"><span class="chat-dot"></span><strong>Czat uliczny</strong><button id="chatToggle" aria-label="Zwiń lub rozwiń czat" aria-expanded="true">−</button></header>
-<div id="chatBody" class="chat-body"><div class="chat-channel">Szczecin · ogólny</div><div id="chatMessages" class="chat-messages" role="log" aria-live="polite"><p class="chat-empty">Wczytywanie rozmowy…</p></div>
-<form id="chatForm"><label for="chatInput" class="sr-only">Wiadomość</label><textarea id="chatInput" maxlength="300" rows="2" placeholder="Napisz wiadomość…" required></textarea><button type="submit">Wyślij</button><small id="chatStatus" aria-live="polite"></small></form></div>
+<div id="chatBody" class="chat-body">
+<nav class="chat-tabs" aria-label="Komunikator"><button id="chatTabPublic" type="button" class="selected" aria-pressed="true">Czat</button><button id="chatTabMail" type="button" aria-pressed="false">Poczta <span id="mailBadge" class="mail-badge hidden"></span></button></nav>
+<div id="chatPublic" class="chat-pane"><div class="chat-channel">Szczecin · ogólny</div><div id="chatMessages" class="chat-messages" role="log" aria-live="polite"><p class="chat-empty">Wczytywanie rozmowy…</p></div>
+<form id="chatForm" class="chat-compose"><label for="chatInput" class="sr-only">Wiadomość</label><textarea id="chatInput" maxlength="300" rows="2" placeholder="Napisz wiadomość…" required></textarea><button type="submit">Wyślij</button><small id="chatStatus" aria-live="polite"></small></form></div>
+<div id="chatMail" class="chat-pane hidden">
+<div id="mailOverview" class="chat-pane"><div class="mail-toolbar"><button id="mailNew" type="button">+ Nowa wiadomość</button><div class="mail-filters"><button id="mailThreadsTab" class="selected" type="button">Rozmowy</button><button id="mailInvitesTab" type="button">Zaproszenia</button></div></div><div id="mailThreadList" class="mail-list"></div><div id="mailInvites" class="mail-list hidden"></div></div>
+<div id="mailConversation" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailThreadBack" type="button" aria-label="Wróć do poczty">‹</button><strong id="mailThreadName"></strong></div><div id="mailThreadMessages" class="chat-messages" role="log" aria-live="polite"></div><form id="mailReplyForm" class="chat-compose"><textarea id="mailReplyInput" aria-label="Prywatna wiadomość" maxlength="1000" rows="2" placeholder="Napisz prywatnie…" required></textarea><button type="submit">Wyślij</button><button id="mailReplyInvite" type="button" class="hidden">Zaproś do bandy</button></form></div>
+<div id="mailCompose" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailComposeBack" type="button" aria-label="Wróć do poczty">‹</button><strong>Nowa wiadomość</strong></div><form id="mailComposeForm" class="chat-compose mail-new-form"><label for="mailRecipient">Do gracza</label><input id="mailRecipient" maxlength="20" placeholder="Login gracza" required><label for="mailInput">Wiadomość</label><textarea id="mailInput" maxlength="1000" rows="5" placeholder="Treść wiadomości…" required></textarea><button type="submit">Wyślij prywatnie</button><button id="mailInviteButton" type="button" class="hidden">Zaproś do bandy</button></form></div><small id="mailStatus" aria-live="polite"></small></div></div>
 </aside>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=24-street-layout"></script></body></html>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=25-mail-weather"></script></body></html>
 

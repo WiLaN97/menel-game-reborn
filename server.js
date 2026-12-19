@@ -183,6 +183,21 @@ const caughtOnTravel=mode=>mode==="free"&&randomInt(0,100)<5;
 const journeyOf=p=>p.travel_destination?{destination:districtById(p.travel_destination),origin:districtById(p.district),mode:p.travel_mode,startedAt:p.travel_started_at,endsAt:p.travel_ends_at}:null;
 const MINUTES_MAX=720;
 const MARKET_INTERVAL=5*60*1000;
+const WEATHER_INTERVAL=60*60*1000;
+const WEATHER=[
+ {id:"clear",name:"Przejaśnienia",bonus:12},
+ {id:"cloud",name:"Pochmurno",bonus:0},
+ {id:"drizzle",name:"Mżawka",bonus:-8},
+ {id:"rain",name:"Ulewa",bonus:-15},
+ {id:"wind",name:"Silny wiatr",bonus:-5},
+ {id:"sun",name:"Słonecznie",bonus:15}
+];
+function weatherAt(now=Date.now()){
+ const tick=Math.floor(now/WEATHER_INTERVAL);
+ const index=createHmac("sha256",process.env.SESSION_SECRET).update("szczecin-weather-v1:"+tick).digest().readUInt32BE(0)%WEATHER.length;
+ return {...WEATHER[index],nextAt:(tick+1)*WEATHER_INTERVAL,tick};
+}
+const cartRentalCost=minutes=>Math.max(5,Math.ceil(minutes*50/60));
 const marketPrice = (tick,id="stolczyn") => 3 + createHmac("sha256",process.env.SESSION_SECRET).update("can-market-v1:"+tick+(id==="stolczyn"?"":":"+id)).digest().readUInt32BE(0)%18;
 function marketQuote(now=Date.now(),id="stolczyn",all=false){
   const tick=Math.floor(now/MARKET_INTERVAL);
@@ -646,7 +661,7 @@ const tripOf=p=>p.pet_trip_key?{id:p.pet_trip_key,name:petById(p.pet_trip_key)?.
 const petRank=(p,id=p.pet_key)=>Math.min(20,Math.floor(Math.sqrt(Math.max(0,Number(p.pet_walks?.[id])||0)))+1);
 const petRankBonus=p=>p.pet_key?Math.max(0,petRank(p)-1):0;
 const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus+skillLevels(p).resourceful*3+begSpot(p).bonus+petRankBonus(p);
-const collectionCans=(minutes,d,p)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus+skillLevels(p).eagle*5+bagBonus(p))/100,.30);
+const collectionCans=(minutes,d,p,weatherBonus=0,rentalBonus=0)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus+skillLevels(p).eagle*5+bagBonus(p)+rentalBonus)/100*(100+weatherBonus)/100,.30);
 const donationCents=(d,p)=>boundedRoll((250+(d.tier-1)*25)*(100+totalDonationBonus(p))/100*(80+cleanliness(p)*.2)/100,.30,1);
 const nextMelinaEquipment=(p,item)=>[...melinaOf(p).items.filter(x=>x.slot!==item.slot).map(x=>x.id),item.id];
 
@@ -764,6 +779,29 @@ async function init() {
       body VARCHAR(300) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS street_chat_recent_idx ON street_chat(created_at DESC);
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS last_mail_at TIMESTAMPTZ;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS last_invite_at TIMESTAMPTZ;
+    CREATE TABLE IF NOT EXISTS private_messages (
+      id BIGSERIAL PRIMARY KEY,
+      sender_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      recipient_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      body VARCHAR(1000) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      read_at TIMESTAMPTZ, CHECK(sender_id<>recipient_id)
+    );
+    CREATE INDEX IF NOT EXISTS mail_sender_idx ON private_messages(sender_id,recipient_id,id DESC);
+    CREATE INDEX IF NOT EXISTS mail_recipient_idx ON private_messages(recipient_id,sender_id,id DESC);
+    CREATE INDEX IF NOT EXISTS mail_unread_idx ON private_messages(recipient_id) WHERE read_at IS NULL;
+    CREATE TABLE IF NOT EXISTS gang_invites (
+      id BIGSERIAL PRIMARY KEY, gang_id BIGINT NOT NULL REFERENCES gangs(id) ON DELETE CASCADE,
+      sender_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      recipient_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined','expired')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), resolved_at TIMESTAMPTZ,
+      CHECK(sender_id<>recipient_id)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS gang_invite_pending_unique ON gang_invites(gang_id,recipient_id) WHERE status='pending';
+    CREATE INDEX IF NOT EXISTS gang_invite_recipient_idx ON gang_invites(recipient_id,status,created_at DESC);
+    CREATE INDEX IF NOT EXISTS gang_invite_sender_idx ON gang_invites(sender_id,created_at DESC);
     ALTER TABLE players ADD COLUMN IF NOT EXISTS beg_spot INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS work_key TEXT;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS work_ends_at TIMESTAMPTZ;
@@ -777,7 +815,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p), begSpot:begSpot(p), petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p), combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p), begSpot:begSpot(p), petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p), combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -969,7 +1007,10 @@ app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c
   const cost=Math.ceil(minutes/15);
   if(p.energy<cost)throw new GameError("Brakuje MenelPower. Potrzebujesz "+cost+" MP.");
   const started=new Date(),ends=new Date(started.getTime()+minutes*60000);
-  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[p.id,d.id,started,ends,minutes,collectionCans(minutes,d,p),collectionXP(minutes,d)]);
+  const rented=req.body?.rentCart===true,rental=rented?cartRentalCost(minutes):0;
+  if(wallet(p)<rental)throw new GameError("Brakuje gotówki na wynajem wózka.");
+  if(rental){const left=wallet(p)-rental;await c.query("UPDATE players SET cash=$1,cash_grosze=$2 WHERE id=$3 RETURNING *",[Math.floor(left/100),left%100,p.id]);}
+  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[p.id,d.id,started,ends,minutes,collectionCans(minutes,d,p,weatherAt(started.getTime()).bonus,rented?12:0),collectionXP(minutes,d)]);
   const q=await c.query("UPDATE players SET district=$1,energy=energy-$2,cleanliness=GREATEST(0,cleanliness-$4) WHERE id=$3 RETURNING *",[d.id,cost,p.id,Math.min(24,Math.ceil(minutes/30))]);
   return {job:publicJob(result.rows[0]),player:publicPlayer(q.rows[0]),message:"Rozpoczęto zbieranie na osiedlu "+d.name+"."};
 }));
@@ -1264,7 +1305,7 @@ app.post("/api/tasks/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>
 
 app.get("/api/chat",auth,async(req,res)=>{
  try{
-  const q=await pool.query("SELECT ch.id::text, p.username, ch.body, ch.created_at FROM street_chat ch JOIN players p ON p.id=ch.player_id WHERE ch.created_at>NOW()-INTERVAL '24 hours' ORDER BY ch.id DESC LIMIT 60");
+  const q=await pool.query("SELECT ch.id::text, p.id::text AS player_id, p.username, ch.body, ch.created_at FROM street_chat ch JOIN players p ON p.id=ch.player_id WHERE ch.created_at>NOW()-INTERVAL '24 hours' ORDER BY ch.id DESC LIMIT 60");
   res.json({messages:q.rows.reverse()});
  }catch(e){console.error(e);res.status(500).json({error:"Czat chwilowo niedostępny."});}
 });
@@ -1275,6 +1316,87 @@ app.post("/api/chat",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  await c.query("INSERT INTO street_chat(player_id,body) VALUES($1,$2)",[p.id,body]);
  await c.query("UPDATE players SET last_chat_at=NOW() WHERE id=$1",[p.id]);
  return {ok:true};
+}));
+// Private communication: identity is taken exclusively from the authenticated session.
+const accountId=v=>/^\d{1,15}$/.test(String(v||""))?String(v):null;
+async function mailTarget(c,username){
+ const name=typeof username==="string"?username.trim():"";
+ if(!/^[a-zA-Z0-9_]{3,20}$/.test(name))throw new GameError("Wpisz poprawny login gracza.");
+ const r=await c.query("SELECT id,username FROM players WHERE username=$1",[name]);
+ if(!r.rowCount)throw new GameError("Nie znaleziono gracza.",404);
+ return r.rows[0];
+}
+app.get("/api/mail",auth,async(req,res)=>{
+ const id=req.session.playerId;
+ try{
+  const messages=await pool.query(`WITH mine AS (
+    SELECT id,body,created_at,read_at,recipient_id,sender_id,CASE WHEN sender_id=$1 THEN recipient_id ELSE sender_id END AS peer_id
+    FROM private_messages WHERE sender_id=$1 OR recipient_id=$1
+  ), latest AS (SELECT DISTINCT ON(peer_id) * FROM mine ORDER BY peer_id,id DESC),
+  unread AS (SELECT sender_id,COUNT(*)::int AS n FROM private_messages WHERE recipient_id=$1 AND read_at IS NULL GROUP BY sender_id)
+  SELECT latest.id::text,latest.peer_id::text,p.username,latest.body,latest.created_at,(latest.sender_id=$1) AS outgoing,COALESCE(unread.n,0) AS unread
+  FROM latest JOIN players p ON p.id=latest.peer_id LEFT JOIN unread ON unread.sender_id=latest.peer_id
+  ORDER BY latest.id DESC LIMIT 100`,[id]);
+  const invites=await pool.query(`SELECT gi.id::text,gi.status,gi.created_at,g.name AS gang,s.username AS sender,r.username AS recipient,(gi.recipient_id=$1) AS incoming
+    FROM gang_invites gi JOIN gangs g ON g.id=gi.gang_id JOIN players s ON s.id=gi.sender_id JOIN players r ON r.id=gi.recipient_id
+    WHERE (gi.recipient_id=$1 OR gi.sender_id=$1) AND gi.created_at>NOW()-INTERVAL '7 days' ORDER BY gi.id DESC LIMIT 40`,[id]);
+  const counts=await pool.query(`SELECT (SELECT COUNT(*)::int FROM private_messages WHERE recipient_id=$1 AND read_at IS NULL) AS unread,
+    (SELECT COUNT(*)::int FROM gang_invites WHERE recipient_id=$1 AND status='pending' AND created_at>NOW()-INTERVAL '7 days') AS invites`,[id]);
+  const own=await gangOf(pool,id);
+  res.json({threads:messages.rows,invites:invites.rows,unread:counts.rows[0]?.unread||0,pending:counts.rows[0]?.invites||0,canInvite:own?.role==="leader"});
+ }catch(e){console.error(e);res.status(500).json({error:"Poczta chwilowo niedostępna."});}
+});
+app.post("/api/mail/thread",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const peer=accountId(req.body?.peerId);if(!peer||peer===String(p.id))throw new GameError("Nieprawidłowa rozmowa.");
+ const target=await c.query("SELECT id,username FROM players WHERE id=$1",[peer]);
+ if(!target.rowCount)throw new GameError("Nie znaleziono gracza.",404);
+ const q=await c.query(`SELECT id::text,body,created_at,(sender_id=$1) AS outgoing FROM private_messages
+ WHERE (sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1) ORDER BY id DESC LIMIT 100`,[p.id,peer]);
+ // Mark only messages actually returned, so a new concurrent message is not silently marked read.
+ const incoming=q.rows.filter(x=>!x.outgoing).map(x=>x.id);
+ if(incoming.length)await c.query("UPDATE private_messages SET read_at=NOW() WHERE recipient_id=$1 AND sender_id=$2 AND id=ANY($3::bigint[]) AND read_at IS NULL",[p.id,peer,incoming]);
+ return {peer:{id:peer,username:target.rows[0].username},messages:q.rows.reverse()};
+}));
+app.post("/api/mail/send",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const body=typeof req.body?.message==="string"?req.body.message.trim():"";
+ if(!body||body.length>1000)throw new GameError("Wpisz wiadomość (maks. 1000 znaków).");
+ if(p.last_mail_at&&Date.now()-new Date(p.last_mail_at).getTime()<3000)throw new GameError("Poczekaj 3 sekundy między wiadomościami.",429);
+ const target=await mailTarget(c,req.body?.username);
+ if(String(target.id)===String(p.id))throw new GameError("Nie możesz pisać do siebie.");
+ await c.query("INSERT INTO private_messages(sender_id,recipient_id,body) VALUES($1,$2,$3)",[p.id,target.id,body]);
+ await c.query("UPDATE players SET last_mail_at=NOW() WHERE id=$1",[p.id]);
+ return {ok:true,peer:{id:String(target.id),username:target.username}};
+}));
+app.post("/api/gangs/invite",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(p.last_invite_at&&Date.now()-new Date(p.last_invite_at).getTime()<10000)throw new GameError("Poczekaj 10 sekund między zaproszeniami.",429);
+ const own=await gangOf(c,p.id,true);if(!own||own.role!=="leader")throw new GameError("Tylko lider może zapraszać do bandy.",403);
+ const target=await mailTarget(c,req.body?.username);
+ if(String(target.id)===String(p.id)||await gangOf(c,target.id))throw new GameError("Gracz należy już do bandy.");
+ const count=await c.query("SELECT COUNT(*)::int AS n FROM gang_members WHERE gang_id=$1",[own.id]);
+ if(count.rows[0].n>=10+2*(own.level-1))throw new GameError("Banda jest pełna.");
+ await c.query("UPDATE gang_invites SET status='expired',resolved_at=NOW() WHERE gang_id=$1 AND recipient_id=$2 AND status='pending' AND created_at<=NOW()-INTERVAL '7 days'",[own.id,target.id]);
+ const q=await c.query("INSERT INTO gang_invites(gang_id,sender_id,recipient_id) VALUES($1,$2,$3) ON CONFLICT(gang_id,recipient_id) WHERE status='pending' DO NOTHING RETURNING id",[own.id,p.id,target.id]);
+ if(!q.rowCount)throw new GameError("Ten gracz ma już oczekujące zaproszenie.");
+ await c.query("UPDATE players SET last_invite_at=NOW() WHERE id=$1",[p.id]);
+ return {ok:true,message:"Zaproszenie wysłane do "+target.username+"."};
+}));
+app.post("/api/gangs/invite/respond",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const id=accountId(req.body?.id),accept=req.body?.accept;
+ if(!id||typeof accept!=="boolean")throw new GameError("Nieprawidłowa odpowiedź.");
+ const q=await c.query("SELECT id,gang_id FROM gang_invites WHERE id=$1 AND recipient_id=$2 AND status='pending' AND created_at>NOW()-INTERVAL '7 days'",[id,p.id]);
+ if(!q.rowCount)throw new GameError("Zaproszenie wygasło lub nie jest dostępne.",404);
+ if(accept){
+  if(await gangOf(c,p.id))throw new GameError("Należysz już do bandy.");
+  const g=await c.query("SELECT id,level FROM gangs WHERE id=$1 FOR UPDATE",[q.rows[0].gang_id]);
+  if(!g.rowCount)throw new GameError("Banda już nie istnieje.");
+  const locked=await c.query("SELECT id FROM gang_invites WHERE id=$1 AND recipient_id=$2 AND status='pending' FOR UPDATE",[id,p.id]);
+  if(!locked.rowCount)throw new GameError("Zaproszenie nie jest już dostępne.");
+  const count=await c.query("SELECT COUNT(*)::int AS n FROM gang_members WHERE gang_id=$1",[g.rows[0].id]);
+  if(count.rows[0].n>=10+2*(g.rows[0].level-1))throw new GameError("Banda jest pełna.");
+  await c.query("INSERT INTO gang_members(gang_id,player_id) VALUES($1,$2)",[g.rows[0].id,p.id]);
+ }
+ await c.query("UPDATE gang_invites SET status=$1,resolved_at=NOW() WHERE id=$2",[accept?"accepted":"declined",id]);
+ return {ok:true,message:accept?"Dołączono do bandy.":"Zaproszenie odrzucone."};
 }));
 app.use(express.static("public"));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Błąd serwera. Spróbuj ponownie."});});
