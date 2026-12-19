@@ -14,13 +14,13 @@ function updateCityRibbon(key){
  $("#cityPanorama").classList.toggle("city-context",!!key);
  document.querySelectorAll("#cityRibbon button").forEach(b=>{const selected=(b.dataset.cityView||b.dataset.cityDestination)===key;b.classList.toggle("selected",selected);if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
-function navigate(page,cityKey=null){const key=cityKey||(page==="city"?cityView:({pets:"petshop",melina:"homes",career:"workshops"}[page]||null));updateCityRibbon(key);document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===(key?"city":page);b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="pets")loadPets();if(page==="melina")loadMelina();if(page==="profile"){renderProfile();loadAchievements();loadRanking().catch(()=>{});loadOverview();loadRelations()}if(page==="actions"){renderActions();loadOverview();loadRiskHistory()}if(page==="inventory"){renderInventory();loadInventoryHistory()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="gangs")loadGangs();if(page==="career")loadCareer()}
+function navigate(page,cityKey=null){const key=cityKey||(page==="city"?cityView:({pets:"petshop",melina:"homes",career:"workshops"}[page]||null));updateCityRibbon(key);document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===(key?"city":page);b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="pets")loadPets();if(page==="melina")loadMelina();if(page==="profile"){renderProfile();loadAchievements();loadRanking().catch(()=>{});loadOverview();loadRelations()}if(page==="actions"){showActionView("main");renderActions();loadOverview();loadRiskHistory()}if(page==="inventory"){renderInventory();loadInventoryHistory()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="gangs")loadGangs();if(page==="career")loadCareer()}
 document.querySelectorAll(".navlink").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.page==="inventory")inventoryFilter="all";if(b.dataset.page==="city")openCityView("yard");else navigate(b.dataset.page)}));
 function renderPlayer(p){const oldJourney=player?.journey,changedDistrict=player?.district?.id!==p.district?.id;player=p;
  $("#starterPanel").classList.toggle("hidden",p.xp>0);
  if(p.weather){const w=p.weather,txt=w.name+" · "+(w.bonus>0?"+":"")+w.bonus+"% puszek";$("#cityWeather").textContent=txt;$("#collectWeather").textContent="Pogoda w grze: "+txt;}
  if(oldJourney&&!p.journey){selectedId=p.district.id;$("#gameMsg").textContent=p.travelNote||"Dotarłeś na miejsce."}
- if(p.journey)selectedId=p.journey.destination.id;$("#headerXP").textContent=p.xp+" XP";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"/"+p.powerMax;renderDistrict(p.district);renderCondition();renderInventory();renderWeapons();renderPets();renderProfile();renderMelina();renderSkills();renderExtras();if(changedDistrict){market=null;$("#marketBars").replaceChildren();$("#marketTrend").textContent="";$("#marketClock").textContent="—";renderScrap();loadMarket()}}
+ if(p.journey)selectedId=p.journey.destination.id;$("#headerXP").textContent=p.xp+" XP";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"/"+p.powerMax;renderDistrict(p.district);renderCondition();renderInventory();renderWeapons();renderMusic();renderPets();renderProfile();renderMelina();renderSkills();renderExtras();if(changedDistrict){market=null;$("#marketBars").replaceChildren();$("#marketTrend").textContent="";$("#marketClock").textContent="—";renderScrap();loadMarket()}}
 const CITY_SCENES=new Set(["stolczyn","skolwin","golecino-goclaw","zelechowa","niebuszewo","warszewo","centrum","stare-miasto","pogodno","pomorzany","dabie","sloneczne","krzekowo","bukowe"]);
 function renderDistrict(d){if(!d)return;const scene=$("#cityScene");scene.className="city-scene scene-"+(CITY_SCENES.has(d.id)?d.id:"stolczyn");scene.setAttribute("aria-label","Ilustrowana ulica osiedla "+d.name);$("#headerDistrict").textContent=d.name;$("#panoramaDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
 $("#headerProfile").onclick=()=>navigate("profile");
@@ -37,8 +37,6 @@ function renderDistrictDirectory(){
   info.append(name,desc);button.type="button";button.textContent=here?"Na mapie":"Zobacz trasę";button.onclick=()=>{openCityView("map");selectDistrict(d.id)};row.append(info,button);return row;
  }));
 }
-$("#cityMusicTrain").onclick=()=>{navigate("development");chooseSub("skill","economy")};
-$("#cityMusicPlay").onclick=()=>featureAction("/api/action/music",{},d=>{$("#cityMusicResult").textContent=d.message;loadOverview()});
 
 
 function selectDistrict(id){if(!districts.some(d=>d.id===id))return;selectedId=id;renderMap();if(mapZoom>1)applyMapZoom()}
@@ -98,8 +96,10 @@ function renderActions(){
  $("#actionLastFind").textContent=p.lastFind?"Ostatnie znalezisko: "+p.lastFind:"Ostatnie znalezisko: —";
  $("#actionFocusStatus").textContent=t?"Aktywne szkolenie · "+countdown(Date.parse(t.endsAt)-now)+(t.focused?" · wykorzystano koncentrację":""):"Nie masz aktywnego szkolenia.";
  $("#actionFocus").disabled=skillBusy||!t||t.focused||p.energy<5||Date.parse(t.endsAt)-now<60000;
- $("#actionMusicStatus").textContent="Poziom muzyki: "+(p.skills?.levels?.music||0);
- $("#actionMusic").disabled=featureBusy||blocked||p.energy<5;$("#cityMusicPlay").disabled=featureBusy||blocked||p.energy<5;$("#cityMusicLevel").textContent="Poziom muzyki: "+(p.skills?.levels?.music||0)+" · bonus: +"+(p.skills?.levels?.music||0)*5+"%";
+ $("#actionCollectGo").textContent=job?"Zobacz zbieranie / odbierz":"Idź zbierać";
+ $("#actionCollectGo").disabled=!job&&(busy||featureBusy||!!p.journey||!!p.work);
+ $("#actionCollectTime").disabled=!!job;
+ renderMusicBalance();renderPetTrainingClock();
  const active=p.work?.kind==="risk"?p.work:null,remaining=active?Date.parse(active.endsAt)-now:0;
  $("#actionSummary").textContent="Zręczność: "+(p.skills?.levels?.dexterity||0)+" · Kieszonkowiec: "+(p.skills?.levels?.pickpocket||0)+" · Czystość: "+p.cleanliness+"% · Dzielnica: "+p.district.name;
  $("#riskActive").classList.toggle("hidden",!active);
@@ -108,7 +108,7 @@ function renderActions(){
  $("#riskCancel").disabled=featureBusy||!active||remaining<=0;
  const cards=(p.riskActions||[]).map((a,i)=>{
   const locked=p.level<a.minLevel,disabled=featureBusy||blocked||locked||p.energy<a.mp;
-  return '<article class="risk-row"><h3>'+esc(a.name)+'</h3><span class="skill-art risk-thumb risk-thumb-'+i+'" role="img" aria-label="Ilustracja wydarzenia"></span><div class="risk-copy"><p>'+esc(a.description)+'</p><dl><div><dt>Czas:</dt><dd>'+a.minutes+' min</dd></div><div><dt>Nagroda przy sukcesie:</dt><dd>'+money(Math.ceil(a.maxCents*.5))+' – '+money(a.maxCents)+'</dd></div><div><dt>Szansa sukcesu:</dt><dd>'+a.chance+'% (maks. '+a.maxChance+'%)</dd></div><div><dt>Ryzyko straty:</dt><dd>do '+money(a.maxLoss)+'</dd></div><div><dt>Wymagania:</dt><dd>poziom '+a.minLevel+' · '+a.mp+' MP</dd></div></dl><button data-risk-start="'+esc(a.id)+'" '+(disabled?'disabled':'')+'>'+(locked?'Od poziomu '+a.minLevel:blocked?'Zajęte':p.energy<a.mp?'Brak MP':'Start')+'</button></div></article>';
+  return '<article class="risk-row"><h3>'+esc(a.name)+'</h3>'+ (i<11?'<img class="real-risk-photo" src="/images/music-v33/'+(a.id==='fuel-risk'?'fuel-alt':esc(a.id))+'.webp" alt="">':'<span class="skill-art risk-thumb risk-thumb-'+(i-11)+'" role="img" aria-label="Ilustracja wydarzenia"></span>') +'<div class="risk-copy"><p>'+esc(a.description)+'</p><dl><div><dt>Czas:</dt><dd>'+a.minutes+' min</dd></div><div><dt>Nagroda przy sukcesie:</dt><dd>'+money(Math.ceil(a.maxCents*.5))+' – '+money(a.maxCents)+'</dd></div><div><dt>Szansa sukcesu:</dt><dd>'+a.chance+'% (maks. '+a.maxChance+'%)</dd></div><div><dt>Ryzyko straty:</dt><dd>do '+money(a.maxLoss)+'</dd></div><div><dt>Wymagania:</dt><dd>poziom '+a.minLevel+' · '+a.mp+' MP</dd></div></dl><button data-risk-start="'+esc(a.id)+'" '+(disabled?'disabled':'')+'>'+(locked?'Od poziomu '+a.minLevel:blocked?'Zajęte':p.energy<a.mp?'Brak MP':'Start')+'</button></div></article>';
  }).join("");
  if(riskMarkup!==cards){riskMarkup=cards;$("#riskCards").innerHTML=cards;document.querySelectorAll("[data-risk-start]").forEach(b=>b.onclick=()=>featureAction("/api/actions/risk",{id:b.dataset.riskStart},d=>{$("#actionResult").textContent=d.message}));}
  $("#profilePetName").disabled=!p.pet||featureBusy;
@@ -132,8 +132,12 @@ $("#profilePetBuy").onclick=()=>{navigate("pets");chooseSub("pets","adopt")};
 $("#profilePetName").onclick=()=>{const name=prompt("Imię zwierzaka (1–24 znaki)",player?.petNickname||player?.pet?.name||"");if(name!==null&&name.trim())featureAction("/api/pets/name",{name})};
 $("#profilePetContest").onclick=()=>featureAction("/api/pets/contest",{},d=>{$("#petContestStatus").textContent=d.message});
 $("#actionTrain").onclick=()=>navigate("development");
+function showActionView(view){for(const [id,key] of [["actionMain","main"],["actionCrime","crime"],["actionHistory","history"]])$("#"+id).classList.toggle("hidden",view!==key)}
+$("#riskChoose").onclick=()=>showActionView("crime");
+$("#riskSeeHistory").onclick=()=>{showActionView("history");loadRiskHistory()};
+$("#riskBack").onclick=$("#riskHistoryBack").onclick=()=>showActionView("main");
+$("#actionCollectGo").onclick=()=>{if(job){openCityView("collect");return}const index=Number($("#actionCollectTime").value);$("#durationSlider").value=index;perform("/api/collection/start",{district:player.district.id,minutes:DURATIONS[index],rentCart:false})};
 $("#actionFocus").onclick=()=>trainingAction("focus");
-$("#actionMusic").onclick=()=>featureAction("/api/action/music",{},d=>{$("#actionResult").textContent=d.message;loadOverview()});
 $("#riskClaim").onclick=()=>featureAction("/api/work/claim",{},d=>{$("#actionResult").textContent=d.message;loadRiskHistory();loadOverview()});
 $("#riskCancel").onclick=()=>{if(confirm("Przerwać akcję bez nagrody?"))featureAction("/api/work/cancel",{},d=>{$("#actionResult").textContent=d.message})};
 async function loadRiskHistory(){if(!player)return;const id=player.id;try{const d=await api("/api/actions/history");if(player?.id!==id)return;$("#riskHistory").innerHTML=(d.history||[]).map(r=>'<div><span>'+esc(r.name)+'<small>'+new Date(r.date).toLocaleString("pl-PL")+'</small></span><b class="'+(r.success?'market-up':'market-down')+'">'+(r.success?'+':'−')+money(r.amount)+'</b></div>').join("")||"<p>Nie masz jeszcze zakończonych akcji.</p>"}catch(e){$("#riskHistory").textContent="Historia chwilowo niedostępna."}}
@@ -241,8 +245,8 @@ function renderSkills(){
 function skillTick(){
  if(!player)return;
  const training=player.skills?.training,now=Date.now()+clockOffset;
- if(training){const remain=Date.parse(training.endsAt)-now;const name=skillCatalog.find(x=>x.id===training.id)?.name||(training.id==="eagle"?"Sokole Oko":"Wszechwiedzący");$("#skillTrainingClock").textContent="Nauka: "+name+" · "+(remain>0?countdown(remain):"Ukończono, zapisuję…");$("#focusTraining").disabled=skillBusy||!!training.focused||player.energy<5||remain<60000;$("#focusTraining").textContent=training.focused?"Koncentracja wykorzystana":"Koncentracja · 5 MP";$("#cancelTraining").disabled=skillBusy||remain<=0;$("#trainingHelp").textContent="Koncentracja skraca pozostały czas o 10% (raz na szkolenie). Przerwanie: zwrot "+money(training.refundCents||0)+". ";}
- const due=(training&&Date.parse(training.endsAt)<=now)||(player.journey&&Date.parse(player.journey.endsAt)<=now);
+ if(training){const remain=Date.parse(training.endsAt)-now;const name=skillCatalog.find(x=>x.id===training.id)?.name||(training.id==="eagle"?"Sokole Oko":"Wszechwiedzący");$("#skillTrainingClock").textContent="Nauka: "+name+" · "+(remain>0?countdown(remain):"Ukończono, zapisuję…");$("#focusTraining").disabled=skillBusy||!!training.focused||player.energy<5||remain<60000;$("#focusTraining").textContent=training.focused?"Koncentracja wykorzystana":"Koncentracja · 5 MP";$("#cancelTraining").disabled=skillBusy||remain<=0;$("#trainingHelp").textContent="Koncentracja skraca pozostały czas o 20% (raz na szkolenie). Przerwanie: zwrot "+money(training.refundCents||0)+". ";}
+ const due=(player.petTraining?.active&&player.petTraining.active.endsAt<=now)||(training&&Date.parse(training.endsAt)<=now)||(player.journey&&Date.parse(player.journey.endsAt)<=now);
  if(!statePolling&&!busy&&!skillBusy&&!melinaBusy&&!petBusy&&!featureBusy&&Date.now()-skillPollAt>(due?3000:30000)){
   skillPollAt=Date.now();statePolling=true;const id=player.id;
   api("/api/me").then(d=>{if(player?.id===id&&d.player&&!busy&&!skillBusy&&!melinaBusy&&!petBusy&&!featureBusy){const wise=player.skills?.levels?.wise;setJob(d);renderPlayer(d.player);if(wise!==player.skills?.levels?.wise)loadMarket()}}).catch(()=>{}).finally(()=>{statePolling=false});
@@ -383,7 +387,8 @@ function renderProfile(){
   $("#profileWeapon").innerHTML=weapon?stuffPhoto(weapon,"weapon")+'<div><b>'+esc(weapon.name)+'</b><p class="street-stat attack-stat">⚔ Atak +'+weapon.attack+'</p><button id="profileWeaponChange" class="secondary">Zmień broń</button></div>':'<p>Nie masz wyposażonej broni.</p>';
   if($("#profileWeaponChange"))$("#profileWeaponChange").onclick=()=>{ $("#weaponsOwned").checked=true;openCityView("weapons") };
   $("#profileHousing").innerHTML=home?stuffPhoto(home,"home")+'<div><b>'+esc(home.name)+'</b><p class="street-stat defense-stat">🛡 Obrona +'+home.defense+'</p><p>Limit '+p.powerMax+' MP</p></div>':'<p>Brak mieszkania.</p>';
-  $("#profileInstrument").textContent="Muzyka uliczna · poziom "+(p.skills?.levels?.music||0);
+  const instrument=p.music?.instrument;
+ $("#profileInstrument").innerHTML=instrument?musicPhoto(instrument.id,instrument.name)+'<div><b>'+esc(instrument.name)+'</b><p>'+money(instrument.dailyCents)+' / 24 h</p></div>':"<p>Liść</p>";renderMusicBalance();
   $("#profileBegSpot").textContent=(p.begSpot?.name||"Ławka pod blokiem")+" · +"+(p.begSpot?.bonus||0)+"% datków";
   $("#profileWeaponShop").onclick=()=>{$("#weaponsOwned").checked=false;openCityView("weapons")};
   $("#profileHomeShop").onclick=()=>openCityDestination("homes");
@@ -393,16 +398,45 @@ function renderProfile(){
 function petPortrait(p){return '<img class="pet-portrait pet-art pet-photo" src="/images/pets-v31/'+esc(p.id)+'.webp" alt="'+esc(p.name)+'" decoding="async">'}
 function petStats(p,bonus=0){return '<div class="pet-stats"><span>Atak <b>+'+(p.attack+bonus)+'</b></span><span>Obrona <b>+'+(p.defense+bonus)+'</b></span><span>Datki <b>+'+(p.donationBonus+bonus)+'%</b></span></div>'}
 function petBond(id){return Math.min(20,Math.floor(Math.sqrt(Math.max(0,Number(player?.petWalks?.[id])||0)))+1)}
+const musicPhoto=(id,name)=>'<img class="street-photo" src="/images/music-v33/'+esc(id)+'.webp" alt="'+esc(name)+'">';
+function renderMusicBalance(){
+ if(!player?.music)return;
+ const m=player.music,elapsed=Math.max(0,Date.now()+clockOffset-m.asOf),amount=m.bankCents+Math.floor((elapsed*m.instrument.dailyCents+m.remainder)/86400000);
+ $("#musicBank").textContent=money(amount);$("#profileMusicBank").textContent="Do odebrania: "+money(amount);
+ $("#musicClaim").disabled=$("#profileMusicClaim").disabled=featureBusy||amount<1;
+}
+function renderMusic(){
+ if(!player?.music)return;const m=player.music;
+ $("#musicCash").textContent=money(player.cashCents);
+ $("#musicActive").innerHTML=musicPhoto(m.instrument.id,m.instrument.name)+'<div><h3>'+esc(m.instrument.name)+'</h3><p>Dochód: <b>'+money(m.instrument.dailyCents)+' / 24 h</b></p><p>Aktywny instrument</p></div>';
+ $("#musicList").innerHTML=m.catalog.map(x=>{const own=m.owned.includes(x.id),on=x.id===m.instrument.id;return '<article class="street-shop-card">'+musicPhoto(x.id,x.name)+'<div><h3>'+esc(x.name)+'</h3><p>'+esc(x.description)+'</p><p class="music-income">+'+money(x.dailyCents)+' / 24 h</p><button data-music="'+esc(x.id)+'" '+(on||featureBusy||(!own&&player.cashCents<x.priceCents)?'disabled':'')+'>'+(on?'Aktywny':own?'Wybierz':'Kup za '+money(x.priceCents))+'</button></div></article>'}).join("");
+ document.querySelectorAll("[data-music]").forEach(b=>b.onclick=()=>featureAction("/api/music/equip",{id:b.dataset.music},d=>{$("#cityMusicResult").textContent=d.message}));
+ renderMusicBalance();
+}
+$("#musicClaim").onclick=$("#profileMusicClaim").onclick=()=>featureAction("/api/music/claim",{},d=>{$("#cityMusicResult").textContent=d.message;loadOverview()});
+const fullDuration=seconds=>{const s=Math.max(0,Math.ceil(seconds)),d=Math.floor(s/86400);return (d?d+" dni, ":"")+countdown((s%86400)*1000)};
+function renderPetTrainingClock(){
+ if(!player?.petTraining)return;const a=player.petTraining.active;
+ $("#petTrainingStatus").textContent=a?("Trwa szkolenie: "+(a.pet===player.pet?.id?player.pet.name:(petCatalog.find(x=>x.id===a.pet)?.name||"Inny zwierzak"))+" · pozostało "+fullDuration((a.endsAt-Date.now()-clockOffset)/1000)):"Wybierz trening aktywnego zwierzaka. Każdy trening dodaje 1 punkt.";
+ if(a){const progress=$("#petTrainingProgress");if(progress){progress.value=Math.max(0,Math.min(100,100*(Date.now()+clockOffset-a.startedAt)/(a.endsAt-a.startedAt)));}}
+}
+function renderPetTraining(){
+ const t=player?.petTraining;if(!t)return;
+ const a=t.active;
+ $("#petTrainingList").innerHTML=t.quotes.length?t.quotes.map(q=>{const running=a&&a.pet===player.pet?.id&&a.stat===q.id;return '<article class="street-shop-card">'+musicPhoto("train"+q.id,q.name)+'<div><h3>'+esc(q.name)+' · '+q.points+'</h3><progress '+(running?'id="petTrainingProgress" ':'')+'max="100" value="0"></progress><p>Podwyższa '+q.stat+' o 1'+(q.id==="tricks"?" (premia do datków)":"")+'</p><p>Następny poziom: '+money(q.priceCents)+'</p><p>Czas trwania: '+fullDuration(q.seconds)+'</p><button data-pet-train="'+q.id+'" '+(a||featureBusy||player.cashCents<q.priceCents?'disabled':'')+'>'+(running?"Trwa szkolenie":"Zacznij szkolenie")+'</button></div></article>'}).join(""):"<p>Najpierw wybierz zwierzaka.</p>";
+ document.querySelectorAll("[data-pet-train]").forEach(b=>b.onclick=()=>featureAction("/api/pets/train",{id:b.dataset.petTrain}));
+ renderPetTrainingClock();
+}
 function renderPets(){
- if(!player)return;
+ if(!player)return;renderPetTraining();
  $("#petCash").textContent=money(player.cashCents);
  const a=player.pet,owned=new Set(player.ownedPets||[]),rank=player.petRank||1;
  $("#petOwnedCount").textContent=owned.size+" / "+(petCatalog.length||30);
- $("#activePet").innerHTML=a?petPortrait(a)+'<div class="active-pet-copy"><div class="active-pet-title"><h2>'+esc(a.name)+'</h2><span class="pet-status">Aktywny</span></div>'+petStats(a,rank-1)+'<div class="pet-bond"><span>Więź: '+rank+' / 20</span><progress max="20" value="'+rank+'"></progress></div><p>'+(player.petTrip?esc(player.petTrip.name)+' jest na spacerze.':'Gotowy do spaceru.')+'</p><button class="secondary" data-pet-view="walk">Spacery</button></div>':'<div><h2>Nie masz jeszcze zwierzaka</h2><button data-pet-view="adopt">Przygarnij pierwszego kompana</button></div>';
+ $("#activePet").innerHTML=a?petPortrait(a)+'<div class="active-pet-copy"><div class="active-pet-title"><h2>'+esc(a.name)+'</h2><span class="pet-status">Aktywny</span></div>'+petStats(a,rank-1)+'<div class="pet-bond"><span>Więź: '+rank+' / 20</span><progress max="20" value="'+rank+'"></progress></div><p>'+(player.petTrip?esc(player.petTrip.name)+' jest na spacerze.':'Gotowy do spaceru.')+'</p><button class="secondary" data-pet-view="walk">Spacery</button> <button class="secondary" data-pet-view="training">Trening</button></div>':'<div><h2>Nie masz jeszcze zwierzaka</h2><button data-pet-view="adopt">Przygarnij pierwszego kompana</button></div>';
  if(!petCatalog.length)return;
  const list=petCatalog.filter(p=>!owned.has(p.id)&&(!$("#petsAvailable").checked||(player.xp>=p.minXP&&player.cashCents>=p.priceCents)));
  const ownedList=petCatalog.filter(p=>owned.has(p.id)).sort((x,y)=>Number(y.id===a?.id)-Number(x.id===a?.id)||x.priceCents-y.priceCents);
- $("#ownedPetList").innerHTML=ownedList.map(p=>{const active=p.id===a?.id,level=petBond(p.id);return '<article class="pet-card owned-pet '+(active?'pet-active':'')+'">'+petPortrait(p)+'<div class="pet-copy"><div class="pet-card-title"><h3>'+esc(p.name)+'</h3>'+(active?'<span class="pet-status">Aktywny</span>':'')+'</div>'+petStats(p,level-1)+'<small>Więź '+level+'/20 · spacery: '+(player.petWalks?.[p.id]||0)+'</small><button data-pet="'+esc(p.id)+'" data-pet-action="activate" '+(active||petBusy?'disabled':'')+'>'+(active?'Wybrany':'Ustaw jako kompana')+'</button></div></article>'}).join("")||'<p class="pet-empty">Nie masz jeszcze zwierząt. Przejdź do zakładki Przygarnij.</p>';
+ $("#ownedPetList").innerHTML=ownedList.map(p=>{const active=p.id===a?.id,level=petBond(p.id);return '<article class="pet-card owned-pet '+(active?'pet-active':'')+'">'+petPortrait(p)+'<div class="pet-copy"><div class="pet-card-title"><h3>'+esc(p.name)+'</h3>'+(active?'<span class="pet-status">Aktywny</span>':'')+'</div>'+petStats({...p,attack:p.attack+(player.petTraining?.levels?.[p.id]?.attack||0),defense:p.defense+(player.petTraining?.levels?.[p.id]?.defense||0),donationBonus:p.donationBonus+(player.petTraining?.levels?.[p.id]?.tricks||0)},level-1)+'<small>Więź '+level+'/20 · spacery: '+(player.petWalks?.[p.id]||0)+'</small><button data-pet="'+esc(p.id)+'" data-pet-action="activate" '+(active||petBusy?'disabled':'')+'>'+(active?'Wybrany':'Ustaw jako kompana')+'</button></div></article>'}).join("")||'<p class="pet-empty">Nie masz jeszcze zwierząt. Przejdź do zakładki Przygarnij.</p>';
  $("#petCatalogue").innerHTML=list.map(p=>{
  const locked=player.xp<p.minXP,poor=player.cashCents<p.priceCents;
  const label="Kup za "+money(p.priceCents);
@@ -421,10 +455,10 @@ async function loadRanking(){const d=await api("/api/leaderboard");$("#leaderboa
 const gearArt=g=>'<span class="gear-art gear-art-'+g.art+'" role="img" aria-label="'+esc(g.name)+'"></span>';
 const gearStats=g=>[g.attack?"Atak +"+g.attack:"",g.defense?"Obrona +"+g.defense:"",g.bonus?"Puszki +"+g.bonus+"%":""].filter(Boolean).join(" · ");
 async function featureAction(url,body,after){
- if(featureBusy||!player)return;featureBusy=true;renderExtras();
+ if(featureBusy||!player)return;featureBusy=true;renderExtras();renderMusic();renderPetTraining();
  try{const d=await api(url,{method:"POST",body:JSON.stringify(body||{})});if(d.player)renderPlayer(d.player);$("#gameMsg").textContent=d.message||"Zapisano.";if(after)await after(d);}
  catch(e){$("#gameMsg").textContent=e.message}
- finally{featureBusy=false;renderExtras()}
+ finally{featureBusy=false;renderExtras();renderMusic();renderPetTraining()}
 }
 function cashInput(id){const n=Number($(id).value);return Number.isFinite(n)?Math.round(n*100):0}
 $("#stashDeposit").onclick=()=>featureAction("/api/stash",{action:"deposit",amountCents:cashInput("#stashAmount")},()=>{$("#stashAmount").value=""});
@@ -545,7 +579,7 @@ function chooseSub(group,key){
  if(group==="skill"){skillView=key;renderSkills()}
  if(group==="profile"&&key==="ranking")loadRanking().catch(()=>{});
  if(group==="profile"&&key==="ach")loadAchievements();if(group==="profile"&&["balance","donations","stats"].includes(key))loadOverview();if(group==="profile"&&key==="social")loadRelations();
- const cityServiceTab={melina:{home:"homes",furn:"equipment",stash:"homes",hygiene:"laundry"},pets:{active:"petshop",adopt:"petshop",walk:"petshop"},career:{work:"workshops",spots:"beg",daily:"workshops",week:"workshops"}}[group]?.[key];
+ const cityServiceTab={melina:{home:"homes",furn:"equipment",stash:"homes",hygiene:"laundry"},pets:{active:"petshop",adopt:"petshop",walk:"petshop",training:"petshop"},career:{work:"workshops",spots:"beg",daily:"workshops",week:"workshops"}}[group]?.[key];
  if(cityServiceTab&&!$("#cityRibbon").classList.contains("hidden"))updateCityRibbon(cityServiceTab);
  if(group==="career")loadCareer();
 }

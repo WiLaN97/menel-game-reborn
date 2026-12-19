@@ -4,9 +4,13 @@ const routes={};
 const stub={set(){},use(){},get(){},post(path,...hs){routes[path]=hs.at(-1)},listen(){}};
 const express=()=>stub;express.json=express.static=()=>()=>{};
 class Pool{async query(){return {rows:[],rowCount:0}}}
-const mocks={"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
+const mocks={"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 let player,job,chatEvents=[],saleEvents=[];
 const db={async query(sql,args){
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,music_key=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],music_key:args[2],owned_music:args[3],music_bank_cents:args[4],music_remainder:args[5],music_since:args[6]});return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,music_bank_cents=0")){Object.assign(player,{cash:args[0],cash_grosze:args[1],music_bank_cents:0,music_remainder:args[2],music_since:args[3]});return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,pet_training=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],pet_training:JSON.parse(args[2])});return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET pet_training_levels=$1,pet_training=NULL")){Object.assign(player,{pet_training_levels:JSON.parse(args[0]),pet_training:null});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,weapon_key=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],weapon_key:args[2],owned_weapons:[...(player.owned_weapons||[]),args[2]]});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET weapon_key=$1")){player.weapon_key=args[0];return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,home_key=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],home_key:args[2],owned_homes:args[3]});return {rows:[player]}}
@@ -84,4 +88,44 @@ test("house purchase enforces district, adds defense and allows owned home's fre
  await routes["/api/melina/upgrade"]({body:{id:"sidewalk"}},{});
  const b=await routes["/api/melina/upgrade"]({body:{id:"bench"}},{});assert.equal(b.player.cashCents,9850);
  assert(b.player.ownedHomes.includes("bench"));
+});
+
+test("music passive balance accrues exactly 532.80 after 24 hours, and all instruments scale",()=>{
+ const {DAY,INSTRUMENTS,musicBalance}=require("./music-training.cjs");
+ assert.equal(INSTRUMENTS.length,9);assert.equal(INSTRUMENTS[0].id,"leaf");
+ for(let i=1;i<INSTRUMENTS.length;i++){assert(INSTRUMENTS[i].priceCents>INSTRUMENTS[i-1].priceCents);assert(INSTRUMENTS[i].dailyCents>INSTRUMENTS[i-1].dailyCents);}
+ const p={music_key:"choir",owned_music:["choir"],music_since:new Date(1000)};
+ assert.equal(musicBalance(p,DAY+1000).bankCents,53280);
+ assert.equal(musicBalance(p,3*DAY+1000).bankCents,159840);
+ const m=musicBalance(p,1001);assert.equal(m.bankCents,0);assert.equal(m.remainder,53280);
+});
+test("music equip charges only once, preserves income and payout cannot be repeated",async()=>{
+ const DAY=86400000;
+ player={id:1,username:"Tester",district:"stolczyn",cash:30000,cash_grosze:0,xp:500,energy:50,cans:12,music_key:"leaf",music_since:new Date(Date.now()-DAY),owned_music:[]};
+ const a=await routes["/api/music/equip"]({body:{id:"choir",priceCents:0}},{});assert.equal(a.player.cashCents,500000);assert.equal(a.player.music.instrument.id,"choir");assert.equal(a.player.music.bankCents,120);
+ player.music_since=new Date(Date.now()-DAY);
+ const b=await routes["/api/music/claim"]({body:{}},{});assert.equal(b.player.cashCents,553400);assert.equal(b.player.music.bankCents,0);
+ await assert.rejects(routes["/api/music/claim"]({body:{}},{}),/Nie ma jeszcze/);
+ await routes["/api/music/equip"]({body:{id:"leaf"}},{});
+ const c=await routes["/api/music/equip"]({body:{id:"choir"}},{});assert.equal(c.player.cashCents,553400);
+});
+test("mammoth training matches the three reference prices and durations exactly",()=>{
+ const {PET_STATS,trainingQuote,trainedPet,finishedTraining}=require("./music-training.cjs");
+ const pet=require("./pets.cjs").PETS.find(p=>p.id==="mammoth");
+ const q=PET_STATS.map(s=>trainingQuote({},pet,s));
+ assert.deepEqual(q.map(x=>x.priceCents),[383640,153120,91120]);assert.deepEqual(q.map(x=>x.seconds),[695556,278784,166464]);
+ const p={pet_training:{pet:"mammoth",stat:"attack",endsAt:100},pet_training_levels:{}};
+ assert.equal(finishedTraining(p,99),null);p.pet_training_levels=finishedTraining(p,100);p.pet_training=null;
+ assert.equal(trainedPet(p,pet).attack,139);assert.equal(trainingQuote(p,pet,PET_STATS[0]).points,139);
+ assert.equal(trainedPet(p,pet).defense,87);assert.equal(finishedTraining(p,1000),null);
+});
+test("pet training purchase is per animal, one active training, permanent after settlement",async()=>{
+ player={id:1,username:"Tester",district:"stolczyn",cash:10000,cash_grosze:0,xp:500,energy:50,cans:12,pet_key:"mammoth",owned_pets:["mammoth","roach"],pet_training_levels:{}};
+ const a=await routes["/api/pets/train"]({body:{id:"attack",priceCents:1}},{});assert.equal(a.player.cashCents,616360);assert.equal(a.player.pet.attack,138);assert.equal(a.player.petTraining.active.pet,"mammoth");
+ await assert.rejects(routes["/api/pets/train"]({body:{id:"defense"}},{}),/Trwa już/);
+ player.pet_key="roach";player.pet_training.endsAt=Date.now()-1;
+ context.playerForTest=player;context.dbForTest=db;
+ await vm.runInContext("settlePlayer(dbForTest,playerForTest)",context);
+ assert.equal(player.pet_training,null);assert.equal(player.pet_training_levels.mammoth.attack,1);
+ player.pet_key="mammoth";const p=vm.runInContext("publicPlayer(playerForTest)",context);assert.equal(p.pet.attack,139);
 });

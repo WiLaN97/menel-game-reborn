@@ -232,7 +232,8 @@ const districtById = id => DISTRICTS.find(d => d.id === id);
 // Independent economy tuned for Szczecin Reborn; bonus is a percentage of the base donation.
 const {PETS}=require("./pets.cjs");
 const petById = id => PETS.find(p=>p.id===id);
-const petOf = p => petById(p.pet_key)||null;
+const {INSTRUMENTS,musicBalance,PET_STATS,trainedPet,trainingQuote,petTrainingState,finishedTraining}=require("./music-training.cjs");
+const petOf = p => trainedPet(p,petById(p.pet_key));
 const petBonus = p => petOf(p)?.donationBonus||0;
 const avatarOf = () => "avatar-1";
 const MELINA_SLOTS = [{id:"bed",name:"Spanie"},{id:"rug",name:"Dywan"},{id:"furniture",name:"Meble"},{id:"gear",name:"Sprzęt do puszek"}];
@@ -461,6 +462,8 @@ function powerState(p,now=Date.now()){
  return {energy,powerMax,comfort,anchor:energy===powerMax?now:anchor+hours*3600000,day};
 }
 async function settlePlayer(c,p,now=Date.now()){
+ const finished=finishedTraining(p,now);
+ if(finished){const q=await c.query("UPDATE players SET pet_training_levels=$1,pet_training=NULL WHERE id=$2 RETURNING *",[JSON.stringify(finished),p.id]);p=q.rows[0];}
  if(p.travel_destination&&p.travel_ends_at&&new Date(p.travel_ends_at).getTime()<=now){
   const destination=districtById(p.travel_destination),caught=p.travel_mode==="free"&&p.travel_caught;
   const fine=caught?Math.min(wallet(p),TRAVEL_FINE_CENTS):0,left=wallet(p)-fine;
@@ -517,6 +520,17 @@ const WORK=[
 ];
 // Original fictional action scenarios; outcomes are abstract game rolls.
 const RISK_ACTIONS=[
+ ["lamb","Ukradnij baranka","Komediowy epizod z wirtualnej miejskiej kroniki.",10,3,1,5,12000,100,100],
+ ["flowers","Znajdź prezent dla mamy","W grze czeka nietypowa przygoda z bukietem.",10,3,1,5,1000,90,25],
+ ["gum","Automat z gumami do żucia","Losowe zdarzenie fabularne związane z automatem.",20,4,1,8,500,90,50],
+ ["toilet","Kradzież pieniędzy z toalety","Ryzykowny epizod osiedlowej kroniki.",40,5,1,12,1000,80,100],
+ ["laundry","Obrabowanie pralni","Wirtualna historia o niepewnym zakończeniu.",60,6,2,20,2000,50,200],
+ ["snack","Napad na budkę z zapiekankami","Zakręcony rozdział ulicznej opowieści.",90,7,3,30,2500,50,250],
+ ["bakery","Napad na piekarnię","Fikcyjna próba szczęścia przy osiedlowej piekarni.",120,8,4,45,6000,50,500],
+ ["kiosk","Obrabowanie kiosku","Losowe zdarzenie w mieście, z nagrodą lub stratą.",180,10,5,70,4000,60,650],
+ ["fuel-risk","Napad na stację benzynową – wysoka stawka","Najbardziej ryzykowny epizod tej części gry.",180,12,6,85,36000,10,1500],
+ ["fuel","Napad na stację benzynową","Kolejna wirtualna historia o losowym wyniku.",300,14,7,120,10000,40,1200],
+ ["burger","Napad na McBurger","Fikcyjny finał dzielnicowej przygody.",360,16,8,150,12000,60,1500],
  ["lost-fant","Zaginiony fant","Drobna sprawa w osiedlowej kronice.",10,3,1,5,4000,75,25],
  ["mysterious-parcel","Tajemnicza paczka","Nie wiadomo, co przyniesie ten interes.",15,4,1,8,6000,80,40],
  ["market-deal","Podejrzany interes na targu","W miejskiej opowieści okazja może okazać się pułapką.",20,5,2,12,9000,85,60],
@@ -605,6 +619,13 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS owned_weapons TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
     ALTER TABLE players ADD COLUMN IF NOT EXISTS home_key TEXT;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS owned_homes TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS music_key TEXT NOT NULL DEFAULT 'leaf';
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS owned_music TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS music_since TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS music_bank_cents BIGINT NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS music_remainder BIGINT NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pet_training_levels JSONB NOT NULL DEFAULT '{}'::JSONB;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pet_training JSONB;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar_key TEXT NOT NULL DEFAULT 'avatar-1';
     ALTER TABLE players ADD COLUMN IF NOT EXISTS melina_owned TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
     ALTER TABLE players ADD COLUMN IF NOT EXISTS melina_equipped TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
@@ -722,7 +743,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:showerPrice(p),supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
+const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:showerPrice(p),supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -775,9 +796,9 @@ app.post("/api/skills/focus",auth,async(req,res)=>withPlayer(req,res,async(c,p)=
  if(p.energy<5)throw new GameError("Potrzebujesz 5 MP.");
  const now=Date.now(),remaining=new Date(p.training_ends_at).getTime()-now;
  if(remaining<60000)throw new GameError("Do końca pozostała mniej niż minuta.");
- const ends=new Date(now+Math.ceil(remaining*.9));
+ const ends=new Date(now+Math.ceil(remaining*.8));
  const q=await c.query("UPDATE players SET training_focused=true,training_ends_at=$1,energy=energy-5 WHERE id=$2 RETURNING *",[ends,p.id]);
- return {player:publicPlayer(q.rows[0]),message:"Koncentracja skróciła pozostały czas nauki o 10%."};
+ return {player:publicPlayer(q.rows[0]),message:"Koncentracja skróciła pozostały czas nauki o 20%."};
 }));
 app.post("/api/skills/cancel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  if(!p.training_skill)throw new GameError("Nie trwa żadna nauka.");
@@ -866,6 +887,36 @@ app.post("/api/melina/remove",auth,async(req,res)=>withPlayer(req,res,async(c,p)
   if(!item||!equipped.some(x=>x.id===item.id))throw new GameError("Ten przedmiot nie jest ustawiony.");
   const result=await c.query("UPDATE players SET melina_equipped=$1::text[] WHERE id=$2 RETURNING *",[equipped.filter(x=>x.id!==item.id).map(x=>x.id),p.id]);
   return {player:publicPlayer(await settlePlayer(c,result.rows[0])),message:"Schowano: "+item.name+"."};
+}));
+app.post("/api/music/equip",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const next=INSTRUMENTS.find(x=>x.id===req.body?.id);
+ if(!next)throw new GameError("Nieznany instrument.");
+ const now=Date.now(),state=musicBalance(p,now);
+ if(next.id===state.instrument.id)throw new GameError("Ten instrument jest już aktywny.");
+ const has=state.owned.includes(next.id),price=has?0:next.priceCents;
+ if(wallet(p)<price)throw new GameError("Nie masz wystarczającej gotówki.");
+ const left=wallet(p)-price,owned=[...new Set([...state.owned,next.id])];
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,music_key=$3,owned_music=$4,music_bank_cents=$5,music_remainder=$6,music_since=$7 WHERE id=$8 RETURNING *",[Math.floor(left/100),left%100,next.id,owned,state.bankCents,state.remainder,new Date(now),p.id]);
+ return {player:publicPlayer(q.rows[0]),message:(has?"Wybrano: ":"Kupiono: ")+next.name+"."};
+}));
+app.post("/api/music/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const now=Date.now(),state=musicBalance(p,now);
+ if(!state.bankCents)throw new GameError("Nie ma jeszcze gotówki do odebrania.");
+ const balance=wallet(p)+state.bankCents;
+ if(balance>214748364799)throw new GameError("Portfel jest pełny.");
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,music_bank_cents=0,music_remainder=$3,music_since=$4 WHERE id=$5 RETURNING *",[Math.floor(balance/100),balance%100,state.remainder,new Date(now),p.id]);
+ await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,$2,$3)",[p.id,"music_cents",state.bankCents]);
+ return {player:publicPlayer(q.rows[0]),message:"Odebrano dochód z muzyki: "+(state.bankCents/100).toFixed(2)+" zł."};
+}));
+app.post("/api/pets/train",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const pet=petById(p.pet_key),stat=PET_STATS.find(s=>s.id===req.body?.id);
+ if(!pet||!stat)throw new GameError("Wybierz zwierzaka i rodzaj treningu.");
+ if(p.pet_training)throw new GameError("Trwa już trening zwierzaka.");
+ const quote=trainingQuote(p,pet,stat);
+ if(wallet(p)<quote.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
+ const left=wallet(p)-quote.priceCents,now=Date.now(),training={pet:pet.id,stat:stat.id,startedAt:now,endsAt:now+quote.seconds*1000};
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,pet_training=$3 WHERE id=$4 RETURNING *",[Math.floor(left/100),left%100,JSON.stringify(training),p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto trening: "+stat.name+"."};
 }));
 app.get("/api/pets",auth,(_req,res)=>res.json({pets:PETS}));
 app.post("/api/pets/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
