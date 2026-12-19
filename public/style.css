@@ -168,3 +168,25 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .pet-stats .pet-heart{color:#8e3020}.pet-price{display:flex;justify-content:space-between;gap:4px;align-items:center;margin:5px 0;font-size:13px}.pet-price b{font-size:16px}.pet-price span{color:#715a2d}.pet-card button{width:100%;margin:2px 0 0;padding:7px 4px;font-size:12px}.pet-card button:disabled{opacity:.7}.pet-footnote{font-size:.8em;color:#6b542d;margin-top:12px}
 @media(min-width:1250px){.pet-catalogue{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){.pet-catalogue{grid-template-columns:1fr}.pets-panel .page-heading{align-items:flex-start;flex-wrap:wrap}.pet-controls{flex-wrap:wrap}.pet-portrait{font-size:44px;width:74px;min-width:74px}}
+
+/* Naturalistic original painted pet portraits, 4x4 atlas. */
+.pet-portrait.pet-art{display:block;flex:0 0 106px;width:106px;min-width:106px;height:106px;min-height:106px;align-self:flex-start;background-image:url("/images/pet-portraits-v1.webp");background-repeat:no-repeat;background-size:400% 400%;border:2px solid #8c7446;box-shadow:0 1px 3px #69462855;box-sizing:border-box}
+.active-pet .pet-art{width:128px;height:128px;min-width:128px;min-height:128px;flex-basis:128px}
+.pet-card.pet-locked .pet-art{filter:none}
+.pet-art-roach{background-position:0.000000% 0.000000%}
+.pet-art-goldfish{background-position:33.333333% 0.000000%}
+.pet-art-mouse{background-position:66.666667% 0.000000%}
+.pet-art-hamster{background-position:100.000000% 0.000000%}
+.pet-art-budgie{background-position:0.000000% 33.333333%}
+.pet-art-pigeon{background-position:33.333333% 33.333333%}
+.pet-art-rat{background-position:66.666667% 33.333333%}
+.pet-art-rabbit{background-position:100.000000% 33.333333%}
+.pet-art-ferret{background-position:0.000000% 66.666667%}
+.pet-art-cat{background-position:33.333333% 66.666667%}
+.pet-art-falcon{background-position:66.666667% 66.666667%}
+.pet-art-snake{background-position:100.000000% 66.666667%}
+.pet-art-goat{background-position:0.000000% 100.000000%}
+.pet-art-dog{background-position:33.333333% 100.000000%}
+.pet-art-eagle{background-position:66.666667% 100.000000%}
+.pet-art-crocodile{background-position:100.000000% 100.000000%}
+@media(max-width:720px){.pet-portrait.pet-art{width:92px;height:92px;min-width:92px;min-height:92px;flex-basis:92px}.active-pet .pet-art{width:104px;height:104px;min-width:104px;min-height:104px;flex-basis:104px}}

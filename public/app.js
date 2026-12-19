@@ -59,19 +59,20 @@ document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
 async function logout(){petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;cityView="yard";showAuth()}$("#logout").onclick=logout;$("#settingsLogout").onclick=logout;
 async function loadPets(){try{const d=await api("/api/pets");petCatalog=d.pets;renderPets()}catch(e){$("#petCatalogue").textContent="Nie udało się wczytać zwierząt. Spróbuj ponownie."}}
+function petPortrait(p){return '<div class="pet-portrait pet-art pet-art-'+esc(p.id)+'" role="img" aria-label="'+esc(p.name)+'"></div>'}
 function petStats(p){return '<div class="pet-stats"><span title="Atak">⚔ <b>+'+p.attack+'</b></span><span title="Obrona">🛡 <b>+'+p.defense+'</b></span><span class="pet-heart" title="Bonus do datków">♥ <b>+'+p.donationBonus+'%</b></span></div>'}
 function renderPets(){
   if(!player)return;
   $("#petCash").textContent=money(player.cashCents);
   const a=player.pet;
-  $("#activePet").innerHTML=a?'<div class="pet-portrait">'+esc(a.icon)+'</div><div><small>TWÓJ AKTYWNY KOMPAN</small><h2>'+esc(a.name)+'</h2>'+petStats(a)+'<p>Datki: '+money(Math.round(800*(100+a.donationBonus)/100))+' za żebranie</p></div>':'<div class="pet-portrait">🐾</div><div><h2>Nie masz jeszcze zwierzaka</h2><p>Wybierz pierwszego kompana z listy.</p></div>';
+  $("#activePet").innerHTML=a?petPortrait(a)+'<div><small>TWÓJ AKTYWNY KOMPAN</small><h2>'+esc(a.name)+'</h2>'+petStats(a)+'<p>Datki: '+money(Math.round(800*(100+a.donationBonus)/100))+' za żebranie</p></div>':'<div><h2>Nie masz jeszcze zwierzaka</h2><p>Wybierz pierwszego kompana z listy.</p></div>';
   if(!petCatalog.length)return;
   const owned=new Set(player.ownedPets||[]);
   const list=petCatalog.filter(p=>!$("#petsAvailable").checked||player.xp>=p.minXP||owned.has(p.id));
   $("#petCatalogue").innerHTML=list.map(p=>{
     const active=a?.id===p.id,has=owned.has(p.id),locked=player.xp<p.minXP&&!has,poor=player.cashCents<p.priceCents;
     const label=active?"Aktywny":has?"Wybierz":locked?"Brakuje "+(p.minXP-player.xp)+" XP":poor?"Brakuje "+money(p.priceCents-player.cashCents):"Przygarnij";
-    return '<article class="pet-card '+(active?'pet-active':locked?'pet-locked':'')+'"><div class="pet-portrait" aria-hidden="true">'+esc(p.icon)+'</div><div class="pet-copy"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p>'+petStats(p)+'<div class="pet-price"><b>'+money(p.priceCents)+'</b><span>★ '+p.minXP+' XP</span></div><button class="'+(active?'secondary':'primary')+'" data-pet="'+esc(p.id)+'" data-pet-action="'+(has?'activate':'buy')+'" '+(active||locked||(!has&&poor)||petBusy?'disabled':'')+'>'+label+'</button></div></article>'
+    return '<article class="pet-card '+(active?'pet-active':locked?'pet-locked':'')+'">'+petPortrait(p)+'<div class="pet-copy"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p>'+petStats(p)+'<div class="pet-price"><b>'+money(p.priceCents)+'</b><span>★ '+p.minXP+' XP</span></div><button class="'+(active?'secondary':'primary')+'" data-pet="'+esc(p.id)+'" data-pet-action="'+(has?'activate':'buy')+'" '+(active||locked||(!has&&poor)||petBusy?'disabled':'')+'>'+label+'</button></div></article>'
   }).join("");
   document.querySelectorAll("[data-pet]").forEach(b=>b.onclick=async()=>{
     if(petBusy||!player)return;petBusy=true;const id=b.dataset.pet,action=b.dataset.petAction;renderPets();
