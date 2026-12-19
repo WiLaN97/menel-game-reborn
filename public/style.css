@@ -1122,3 +1122,13 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 #game #petTrainingList progress{width:100%;max-width:250px;height:12px}
 #game .risk-row .real-risk-photo{width:100px;height:100px}
 @media(max-width:600px){#game .action-overview-card{grid-template-columns:84px minmax(0,1fr);gap:8px}#game .action-overview-card img,#game .risk-row .real-risk-photo{width:80px;height:80px}}
+/* Real photographs stay centered and uncropped in the existing retro frames. */
+#game img.real-photo34{display:block;object-fit:contain;object-position:center;background-image:none!important;background-color:#292c27;box-sizing:border-box}
+#game .collectible-card img.collectible-art{width:76px;height:76px;border:1px solid var(--rarity)}
+#game .supply-card img.supply-icon,#game .inventory-item img.supply-icon{width:66px;height:66px;max-width:100%;padding:3px;align-self:start;border:1px solid #857253}
+#game .melina-card img.melina-art,#game .melina-slot img.melina-art{aspect-ratio:1/1}
+#game .beg-container img.beg-art{width:82px;height:82px}
+#game .skill-thumb img.skill-art{width:90px;height:90px}
+#game .risk-row img.real-photo34{width:100px;height:100px}
+#game footer a{color:#e5ca9d}
+@media(max-width:600px){#game .risk-row img.real-photo34{width:80px;height:80px}#game .supply-card img.supply-icon,#game .inventory-item img.supply-icon{width:50px;height:50px}}
