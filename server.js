@@ -363,6 +363,141 @@ const petOf = p => petById(p.pet_key)||null;
 const petBonus = p => petOf(p)?.donationBonus||0;
 const AVATAR_KEYS = ["avatar-1","avatar-2","avatar-3","avatar-4","avatar-5","avatar-6"];
 const avatarOf = p => AVATAR_KEYS.includes(p.avatar_key)?p.avatar_key:AVATAR_KEYS[0];
+const MELINA_SLOTS = [{id:"bed",name:"Spanie"},{id:"rug",name:"Dywan"},{id:"furniture",name:"Meble"},{id:"gear",name:"Sprzęt do puszek"}];
+const MELINA_ITEMS = [
+  {
+    "id": "cardboard",
+    "name": "Karton z gazetami",
+    "slot": "bed",
+    "priceCents": 250,
+    "minXP": 0,
+    "collectionBonus": 1,
+    "donationBonus": 0,
+    "description": "Odrobina izolacji od zimnej podłogi."
+  },
+  {
+    "id": "mattress",
+    "name": "Stary materac",
+    "slot": "bed",
+    "priceCents": 1400,
+    "minXP": 50,
+    "collectionBonus": 3,
+    "donationBonus": 1,
+    "description": "Sprężyny pamiętają lepsze czasy."
+  },
+  {
+    "id": "cot",
+    "name": "Łóżko z odzysku",
+    "slot": "bed",
+    "priceCents": 7000,
+    "minXP": 250,
+    "collectionBonus": 6,
+    "donationBonus": 2,
+    "description": "Krzywe, ale można się porządnie wyspać."
+  },
+  {
+    "id": "mat",
+    "name": "Wytarta wycieraczka",
+    "slot": "rug",
+    "priceCents": 200,
+    "minXP": 0,
+    "collectionBonus": 0,
+    "donationBonus": 1,
+    "description": "Pierwszy krok ku domowym luksusom."
+  },
+  {
+    "id": "torn-rug",
+    "name": "Dziurawy dywan",
+    "slot": "rug",
+    "priceCents": 1800,
+    "minXP": 75,
+    "collectionBonus": 0,
+    "donationBonus": 4,
+    "description": "Wzór elegancki, tylko miejscami go brakuje."
+  },
+  {
+    "id": "carpet",
+    "name": "Dywan po sąsiadach",
+    "slot": "rug",
+    "priceCents": 6500,
+    "minXP": 300,
+    "collectionBonus": 1,
+    "donationBonus": 7,
+    "description": "Jeszcze trochę pachnie poprzednią epoką."
+  },
+  {
+    "id": "crate",
+    "name": "Skrzynka po owocach",
+    "slot": "furniture",
+    "priceCents": 350,
+    "minXP": 0,
+    "collectionBonus": 0,
+    "donationBonus": 1,
+    "description": "Stolik, szafka i krzesło w jednym."
+  },
+  {
+    "id": "stool",
+    "name": "Kulawy taboret",
+    "slot": "furniture",
+    "priceCents": 2000,
+    "minXP": 100,
+    "collectionBonus": 1,
+    "donationBonus": 3,
+    "description": "Siedzenie wymaga odrobiny równowagi."
+  },
+  {
+    "id": "table",
+    "name": "Stół z odzysku",
+    "slot": "furniture",
+    "priceCents": 8500,
+    "minXP": 400,
+    "collectionBonus": 2,
+    "donationBonus": 6,
+    "description": "Szuflada działa po odpowiednim kopnięciu."
+  },
+  {
+    "id": "sack",
+    "name": "Worek po ziemniakach",
+    "slot": "gear",
+    "priceCents": 450,
+    "minXP": 0,
+    "collectionBonus": 3,
+    "donationBonus": 0,
+    "description": "Pomieści więcej puszek niż kieszenie."
+  },
+  {
+    "id": "trolley",
+    "name": "Stary wózek na kółkach",
+    "slot": "gear",
+    "priceCents": 3000,
+    "minXP": 150,
+    "collectionBonus": 8,
+    "donationBonus": 0,
+    "description": "Wreszcie nie trzeba wszystkiego nosić."
+  },
+  {
+    "id": "cart",
+    "name": "Wózek sklepowy z odzysku",
+    "slot": "gear",
+    "priceCents": 14000,
+    "minXP": 600,
+    "collectionBonus": 14,
+    "donationBonus": 0,
+    "description": "Podwórkowy król zbierania puszek."
+  }
+];
+const melinaItem=id=>MELINA_ITEMS.find(x=>x.id===id);
+function melinaOf(p){
+  const owned=(p.melina_owned||[]).filter(id=>!!melinaItem(id));
+  const equipped=new Map();
+  for(const id of (p.melina_equipped||[])){const item=melinaItem(id);if(item&&owned.includes(id))equipped.set(item.slot,item)}
+  const items=[...equipped.values()];
+  return {owned,items,collectionBonus:items.reduce((sum,x)=>sum+x.collectionBonus,0),donationBonus:items.reduce((sum,x)=>sum+x.donationBonus,0)};
+}
+const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus;
+const collectionCans=(minutes,d,p)=>Math.floor(minutes*d.rate*(100+melinaOf(p).collectionBonus)/100);
+const nextMelinaEquipment=(p,item)=>[...melinaOf(p).items.filter(x=>x.slot!==item.slot).map(x=>x.id),item.id];
+
 
 async function init() {
   await pool.query(`
@@ -379,6 +514,8 @@ async function init() {
     ALTER TABLE players ALTER COLUMN home SET DEFAULT 'Stołczyn';
     ALTER TABLE players ADD COLUMN IF NOT EXISTS pet_key TEXT;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar_key TEXT NOT NULL DEFAULT 'avatar-1';
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS melina_owned TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS melina_equipped TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
     ALTER TABLE players ADD COLUMN IF NOT EXISTS owned_pets TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
     UPDATE players SET home='Stołczyn' WHERE home='Dworzec';
     CREATE TABLE IF NOT EXISTS city_map_cache (
@@ -414,7 +551,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, avatarKey:avatarOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, avatarKey:avatarOf(p), melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -450,6 +587,30 @@ app.post("/api/profile/avatar",auth,async(req,res)=>withPlayer(req,res,async(c,p
   if(!AVATAR_KEYS.includes(key))throw new GameError("Wybierz awatar z dostępnych w grze.");
   const result=await c.query("UPDATE players SET avatar_key=$1 WHERE id=$2 RETURNING *",[key,p.id]);
   return {avatarKey:avatarOf(result.rows[0]),message:"Awatar zapisany."};
+}));
+app.get("/api/melina",auth,(_req,res)=>res.json({items:MELINA_ITEMS,slots:MELINA_SLOTS}));
+app.post("/api/melina/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const item=melinaItem(req.body?.id);
+  if(!item)throw new GameError("Nieznany przedmiot.");
+  if((p.melina_owned||[]).includes(item.id))throw new GameError("Masz już ten przedmiot.");
+  if(p.xp<item.minXP)throw new GameError("Wymagane "+item.minXP+" XP.");
+  const balance=p.cash*100+(p.cash_grosze||0);
+  if(balance<item.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
+  const left=balance-item.priceCents;
+  const result=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,melina_owned=array_append(melina_owned,$3),melina_equipped=$4::text[] WHERE id=$5 RETURNING *",[Math.floor(left/100),left%100,item.id,nextMelinaEquipment(p,item),p.id]);
+  return {player:publicPlayer(result.rows[0]),message:"Kupiono i ustawiono: "+item.name+"."};
+}));
+app.post("/api/melina/equip",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const item=melinaItem(req.body?.id);
+  if(!item||!(p.melina_owned||[]).includes(item.id))throw new GameError("Najpierw kup ten przedmiot.");
+  const result=await c.query("UPDATE players SET melina_equipped=$1::text[] WHERE id=$2 RETURNING *",[nextMelinaEquipment(p,item),p.id]);
+  return {player:publicPlayer(result.rows[0]),message:"Ustawiono: "+item.name+"."};
+}));
+app.post("/api/melina/remove",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const item=melinaItem(req.body?.id),equipped=melinaOf(p).items;
+  if(!item||!equipped.some(x=>x.id===item.id))throw new GameError("Ten przedmiot nie jest ustawiony.");
+  const result=await c.query("UPDATE players SET melina_equipped=$1::text[] WHERE id=$2 RETURNING *",[equipped.filter(x=>x.id!==item.id).map(x=>x.id),p.id]);
+  return {player:publicPlayer(result.rows[0]),message:"Schowano: "+item.name+"."};
 }));
 app.get("/api/pets",auth,(_req,res)=>res.json({pets:PETS}));
 app.post("/api/pets/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
@@ -510,7 +671,7 @@ app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c
   if(!Number.isInteger(minutes)||minutes<1||minutes>MINUTES_MAX)throw new GameError("Wybierz od 1 do 720 minut.");
   if(await getJob(c,p.id))throw new GameError("Masz już rozpoczęte zbieranie.");
   const started=new Date(),ends=new Date(started.getTime()+minutes*60000);
-  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[p.id,d.id,started,ends,minutes,minutes*d.rate,collectionXP(minutes,d)]);
+  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[p.id,d.id,started,ends,minutes,collectionCans(minutes,d,p),collectionXP(minutes,d)]);
   const q=await c.query("UPDATE players SET district=$1 WHERE id=$2 RETURNING *",[d.id,p.id]);
   return {job:publicJob(result.rows[0]),player:publicPlayer(q.rows[0]),message:"Rozpoczęto zbieranie na osiedlu "+d.name+"."};
 }));
@@ -588,12 +749,12 @@ app.post("/api/action/:type",auth,async(req,res)=>{
     if(await getJob(client,p.id)){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw zakończ zbieranie puszek."});}
     if(p.last_action_at && Date.now()-new Date(p.last_action_at).getTime()<8000) { await client.query("ROLLBACK"); return res.status(429).json({error:"Złap oddech. Spróbuj za kilka sekund."}); }
     if(p.energy<a.energy) { await client.query("ROLLBACK"); return res.status(400).json({error:"Brakuje energii. Odpocznij chwilę."}); }
-    const rewardCents=Math.round(a.cash*100*(100+petBonus(p))/100),total=(p.cash_grosze||0)+rewardCents;
+    const rewardCents=Math.round(a.cash*100*(100+totalDonationBonus(p))/100),total=(p.cash_grosze||0)+rewardCents;
     await client.query("UPDATE players SET cash=cash+$1,cash_grosze=$7,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6 WHERE id=$5",[Math.floor(total/100),a.cans,a.xp,a.energy,p.id,actionDistrict.id,total%100]);
     await client.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,$2,$3)",[p.id,"beg_cents",rewardCents]);
     await client.query("COMMIT");
     const updated=await pool.query("SELECT * FROM players WHERE id=$1",[p.id]);
-    res.json({message:"Otrzymano "+(rewardCents/100).toFixed(2).replace(".",",")+" zł"+(petBonus(p)?" (z bonusem zwierzaka +"+petBonus(p)+"%)":"")+".",player:publicPlayer(updated.rows[0])});
+    res.json({message:"Otrzymano "+(rewardCents/100).toFixed(2).replace(".",",")+" zł"+(totalDonationBonus(p)?" (z bonusem +"+totalDonationBonus(p)+"%)":"")+".",player:publicPlayer(updated.rows[0])});
   } catch(e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
 });
 app.post("/api/shop/buy",auth,async(req,res)=>{

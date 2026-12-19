@@ -215,3 +215,34 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .avatar-choice .avatar-art{width:100%;border:1px solid #7e633b;border-radius:3px}.avatar-state{padding:7px 2px;font-size:.79em;white-space:nowrap}.avatar-choice:disabled:not(.selected){opacity:.6;cursor:wait}.avatar-picker #avatarStatus{margin:10px 0 0;min-height:1em;font-size:.79em;color:#4b651e;font-weight:bold}
 @media(max-width:900px){.character-layout{grid-template-columns:1fr}.avatar-choices{max-width:680px}.character-avatar{width:min(35%,150px)}}
 @media(max-width:700px){.mainnav{grid-template-columns:repeat(4,1fr)}.navlink.profile-nav{font-size:clamp(11px,3vw,16px);gap:4px}.nav-avatar{width:clamp(20px,5vw,32px)}.character-info,.avatar-picker{padding:10px}.character-heading{gap:9px}.avatar-choices{gap:5px}}
+
+/* Furnishing and equipment shop */
+.mainnav{grid-template-columns:246fr 221fr 215fr 243fr 225fr 230fr 204fr 208fr 226fr}
+.navlink.melina-nav{display:flex;align-items:center;justify-content:center;gap:.45cqw;color:#fffde8;font-weight:bold;font-size:1.55cqw;text-shadow:1px 2px 2px #182b0b;background:linear-gradient(#8bc822 0%,#6ca813 40%,#4a7b13 100%);border:2px solid #273517;box-shadow:inset 0 0 0 2px #a4ca50,inset 0 -3px 4px #375c11}
+.navlink.melina-nav.active{box-shadow:inset 0 0 0 3px #f4e880}
+.melina-art{background-image:url("/images/melina-items-v1.webp");background-repeat:no-repeat;background-size:400% 300%;aspect-ratio:1/1;display:block;background-color:#d8b27d;border:2px solid #8c7446;border-radius:4px;box-shadow:0 1px 3px #69462855;flex:none}
+.melina-art.nav-melina-icon{width:2.55cqw;min-width:0;border:1.5px solid #263717}
+.melina-panel .page-heading p{margin:4px 0}
+.melina-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:linear-gradient(120deg,#f6e5ad,#d5e59b);border:2px solid #8a763a;border-radius:5px;margin-bottom:8px}.melina-summary h2{margin:0 0 4px;border:0;padding:0}.melina-summary p{margin:0;font-size:.86em}
+.melina-total{display:flex;gap:8px;flex-wrap:wrap}.melina-total>span{display:flex;flex-direction:column;min-width:95px;background:#f9edca;border:1px solid #8b8b45;padding:7px 10px;border-radius:4px;font-size:.78em;color:#534929}.melina-total b{font-size:1.35em;color:#3f651b}
+.melina-room{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px;padding:12px;border:2px solid #85704b;border-radius:6px;background:radial-gradient(ellipse at top,#f3d9a8,#c9a574)}
+.melina-slot{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px;background:#f6dfa9;border:1px solid #ad8b59;border-radius:5px;gap:5px;min-width:0}.melina-slot h3{margin:0;font-size:.95em}.melina-slot>b{font-size:.84em}.melina-slot .melina-art,.melina-empty{width:min(100%,150px)}.melina-empty{display:grid;place-items:center;aspect-ratio:1/1;background:#e2c89c;border:2px dashed #9d8257;border-radius:4px;color:#806b49;font-size:.83em}
+.melina-catalogue-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.melina-catalogue-head h2{margin:0;border:0;padding:0}.melina-catalogue-head label{font-size:.84em;display:flex;align-items:center;gap:5px;white-space:nowrap}.melina-catalogue-head input{width:auto;margin:0}
+.melina-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 12px}.melina-tabs button{font-size:.85em;padding:7px 12px}.melina-tabs button.selected{background:linear-gradient(#ffdf80,#c98725);color:#322009;text-shadow:none}
+.melina-catalogue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.melina-card{display:flex;align-items:flex-start;gap:10px;padding:10px;background:linear-gradient(145deg,#fff1c8,#efd5a1);border:1.5px solid #9c7949;border-radius:5px;min-width:0}.melina-card.melina-equipped{border:2px solid #698738;background:linear-gradient(145deg,#f2e8bf,#dbe4a6)}.melina-card .melina-art{width:110px}.melina-card-copy{flex:1;min-width:0}.melina-card h3{margin:0;font-size:1em}.melina-card p{font-size:.74em;margin:4px 0 7px;color:#69502d}.melina-card button{width:100%;margin:2px 0 0;padding:7px 4px;font-size:12px}.melina-card button:disabled{opacity:.65}.melina-stats{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-start}.melina-stats span{background:#f9edca;border:1px solid #c2a678;border-radius:3px;padding:3px 5px;color:#5a482a;font-size:11px;white-space:nowrap}.melina-stats b{color:#496d1b}.melina-note{font-size:.81em;color:#6b542d}
+.collection-bonus-hint{font-size:.8em;color:#4f6b21;margin:6px 0!important}.collection-bonus-hint:empty{display:none}
+@media(min-width:1250px){.melina-catalogue{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.melina-room{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.mainnav{grid-template-columns:repeat(3,1fr)}.navlink.melina-nav{font-size:clamp(11px,3vw,16px);gap:4px}.melina-art.nav-melina-icon{width:clamp(20px,5vw,32px)}.melina-panel .page-heading,.melina-summary,.melina-catalogue-head{flex-wrap:wrap}.melina-catalogue{grid-template-columns:1fr}.melina-card .melina-art{width:94px}}
+.melina-art-cardboard{background-position:0.000000% 0%}
+.melina-art-mattress{background-position:33.333333% 0%}
+.melina-art-cot{background-position:66.666667% 0%}
+.melina-art-mat{background-position:100.000000% 0%}
+.melina-art-torn-rug{background-position:0.000000% 50%}
+.melina-art-carpet{background-position:33.333333% 50%}
+.melina-art-crate{background-position:66.666667% 50%}
+.melina-art-stool{background-position:100.000000% 50%}
+.melina-art-table{background-position:0.000000% 100%}
+.melina-art-sack{background-position:33.333333% 100%}
+.melina-art-trolley{background-position:66.666667% 100%}
+.melina-art-cart{background-position:100.000000% 100%}

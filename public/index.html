@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=13-profile"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=14-melina"></head>
 <body><div class="shell">
 <header class="auth-head" id="authHead"><div class="brand"><span class="sr-only">Menel Game Reborn</span></div></header>
 <main id="auth" class="auth"><section class="panel"><div class="eyebrow">POWRÓT NA ULICĘ</div><h1>Witaj w Szczecinie!</h1><p>Zacznij przygodę na Stołczynie albo wróć do gry.</p><div class="tabs"><button class="tab active" data-mode="login">Logowanie</button><button class="tab" data-mode="register">Rejestracja</button></div><form id="authForm"><label>Login<input name="username" minlength="3" maxlength="20" required autocomplete="username"></label><label>Hasło<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><button class="primary" id="authSubmit">Wejdź do gry</button></form><p id="authMsg" class="msg"></p></section></main>
@@ -10,10 +10,10 @@
     <div class="profile-text"><strong>Gracz: <span id="username"></span></strong><span>Miasto: Szczecin</span><span class="profile-district" id="headerDistrict">Stołczyn</span></div>
     <div class="profile-numbers"><span><i class="coin"></i><b id="headerCash">—</b></span><span><i class="star"></i><b id="headerXP">—</b></span><span><i class="bolt"></i><b id="headerEnergy">—</b></span></div>
   </div>
-  <div class="topinfo"><span>Beta test 0.10 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
+  <div class="topinfo"><span>Beta test 0.11 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
 </header>
 <nav class="mainnav" aria-label="Nawigacja gry">
-<button class="navlink active" data-page="city" aria-current="page"><span class="sr-only">Miasto</span></button><button class="navlink" data-page="shop"><span class="sr-only">Sklep</span></button><button class="navlink" data-page="pets"><span class="sr-only">Zwierzęta</span></button><button class="navlink" data-page="gangs"><span class="sr-only">Bandy</span></button><button class="navlink" data-page="ranking"><span class="sr-only">Rankingi</span></button><button class="navlink" data-page="chat"><span class="sr-only">Czat</span></button><button class="navlink profile-nav" data-page="profile"><span class="avatar-art avatar-1 nav-avatar" aria-hidden="true"></span><span>Profil</span></button><button class="navlink" data-page="settings"><span class="sr-only">Ustawienia</span></button></nav>
+<button class="navlink active" data-page="city" aria-current="page"><span class="sr-only">Miasto</span></button><button class="navlink" data-page="shop"><span class="sr-only">Sklep</span></button><button class="navlink melina-nav" data-page="melina"><span class="melina-art melina-art-mattress nav-melina-icon" aria-hidden="true"></span><span>Melina</span></button><button class="navlink" data-page="pets"><span class="sr-only">Zwierzęta</span></button><button class="navlink" data-page="gangs"><span class="sr-only">Bandy</span></button><button class="navlink" data-page="ranking"><span class="sr-only">Rankingi</span></button><button class="navlink" data-page="chat"><span class="sr-only">Czat</span></button><button class="navlink profile-nav" data-page="profile"><span class="avatar-art avatar-1 nav-avatar" aria-hidden="true"></span><span>Profil</span></button><button class="navlink" data-page="settings"><span class="sr-only">Ustawienia</span></button></nav>
 <section class="stats" aria-label="Statystyki postaci">
 <div class="stat stat-cash"><div><small>Gotówka:</small><strong id="cash">—</strong></div></div>
 <div class="stat stat-cans"><div><small>Puszki:</small><strong id="cans">—</strong></div></div>
@@ -152,7 +152,7 @@
             <label for="durationSlider">Czas zbierania <output id="durationLabel">30 min</output></label>
             <input id="durationSlider" type="range" min="0" max="7" value="2" step="1">
             <div class="range-ends"><span>1 min</span><span>12 godz.</span></div>
-            <div class="earnings"><span>Puszki <b id="expectedCans">30</b></span><span>Wartość teraz <b id="expectedCash">—</b></span><span>Doświadczenie <b id="expectedXP">6 XP</b></span></div>
+            <p id="collectionBonusHint" class="collection-bonus-hint"></p><div class="earnings"><span>Puszki <b id="expectedCans">30</b></span><span>Wartość teraz <b id="expectedCash">—</b></span><span>Doświadczenie <b id="expectedXP">6 XP</b></span></div>
             <button id="startCollect" class="primary" disabled>Rozpocznij zbieranie</button><button id="travelButton" class="secondary" disabled>Przejdź do dzielnicy</button>
             <p class="job-help" id="collectionHint">Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.</p><div class="district-other"><button id="begDistrict" class="secondary" disabled>Żebraj w tej dzielnicy</button><small id="begReward">+8 zł · +5 XP</small></div>
           </div>
@@ -172,6 +172,18 @@
 </section>
 <div id="gameMsg" class="msg game-msg" role="status" aria-live="polite"></div>
 <section class="page" id="page-shop"><section class="panel"><div class="page-heading"><div><div class="eyebrow">HANDEL ULICZNY</div><h1>Sklepik pod klatką</h1></div></div><p>Wydaj ciężko zarobione pieniądze na przydatne fanty.</p><button id="shopScrap">Przejdź do skupu puszek</button><div id="shop" class="shop"></div><h2 class="spaced">Twoje graty</h2><div id="inventory" class="inventory">Pusto w kieszeniach.</div></section></section>
+<section class="page" id="page-melina"><section class="panel melina-panel">
+  <div class="page-heading"><div><h1>Twoja melina</h1><p>Urządź własny kąt. Kupuj sprzęt i zmieniaj wyposażenie według uznania.</p></div><b class="pet-wallet">Gotówka: <span id="melinaCash">—</span></b></div>
+  <div class="melina-summary">
+    <div><h2>Aktualne wyposażenie</h2><p id="melinaHome"></p></div>
+    <div class="melina-total"><span>Puszki <b id="melinaCansBonus">+0%</b></span><span>Datki <b id="melinaDonationBonus">+0%</b></span></div>
+  </div>
+  <div id="melinaRoom" class="melina-room" aria-label="Wyposażenie meliny"></div>
+  <div class="melina-catalogue-head"><h2>Graty na sprzedaż</h2><label><input id="melinaAvailable" type="checkbox"> Tylko odblokowane i posiadane</label></div>
+  <div class="melina-tabs" id="melinaTabs" aria-label="Kategorie wyposażenia"></div>
+  <div id="melinaCatalogue" class="melina-catalogue" aria-live="polite">Wczytywanie wyposażenia…</div>
+  <p class="melina-note">Jeden przedmiot z każdej kategorii daje bonus. Kupione przedmioty zostają u Ciebie, nawet gdy zmienisz wyposażenie. Bonus do zbierania jest ustalany przy rozpoczęciu trasy; liczba puszek zaokrąglana jest w dół.</p>
+</section></section>
 <section class="page" id="page-pets"><section class="panel pets-panel">
   <div class="page-heading"><div><h1>Zwierzęta</h1><p>Przygarnij towarzysza. Aktywny zwierzak zwiększa datki i daje punkty do przyszłych walk.</p></div><b class="pet-wallet">Gotówka: <span id="petCash">—</span></b></div>
   <div id="activePet" class="active-pet"><div><h2>Nie masz jeszcze zwierzaka</h2><p>Wybierz pierwszego kompana z listy.</p></div></div>
@@ -202,7 +214,7 @@
       <div id="characterPet" class="character-pet"></div>
       <div class="character-stats combat-stats">
         <div><span>Bonus ataku</span><b id="characterAttack">+0</b></div><div><span>Bonus obrony</span><b id="characterDefense">+0</b></div>
-        <div><span>Bonus do datków</span><b id="characterDonation">+0%</b></div><div><span>Posiadane zwierzęta</span><b id="characterPetCount">0</b></div>
+        <div><span>Bonus do datków łącznie</span><b id="characterDonation">+0%</b></div><div><span>Bonus do puszek (melina)</span><b id="characterCollectionBonus">+0%</b></div><div><span>Posiadane zwierzęta</span><b id="characterPetCount">0</b></div>
       </div>
       <small class="character-note">Bonusy bojowe pochodzą od aktywnego zwierzaka. System walk nie jest jeszcze dostępny.</small>
     </div>
@@ -214,6 +226,6 @@
     </div>
   </div>
 </section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.10 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=13-profile"></script></body></html>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.11 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=14-melina"></script></body></html>
 
