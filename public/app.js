@@ -244,11 +244,20 @@ function renderSkills(){
  document.querySelectorAll("[data-learn]").forEach(b=>b.onclick=async()=>{if(skillBusy)return;skillBusy=true;renderSkills();try{const d=await api("/api/skills/start",{method:"POST",body:JSON.stringify({id:b.dataset.learn})});renderPlayer(d.player);$("#gameMsg").textContent=d.message}catch(e){$("#gameMsg").textContent=e.message}finally{skillBusy=false;renderSkills()}});
  skillTick();
 }
+function renderPowerClock(now=Date.now()+clockOffset){
+ if(!player)return;
+ const full=player.energy>=player.powerMax,remaining=Math.max(0,(player.powerNextAt||now)-now);
+ const gain=Math.min(player.powerMax-player.energy,player.powerNextGain||4);
+ const text=full?"Pełny zapas":remaining>0?"+"+gain+" MP za "+countdown(remaining).replace(/^00:/,""):"Regeneracja…";
+ $("#energyNext").textContent=text;
+ $("#powerNextClock").textContent=full?"MP jest pełne":text;
+}
 function skillTick(){
  if(!player)return;
  const training=player.skills?.training,now=Date.now()+clockOffset;
+ renderPowerClock(now);
  if(training){const remain=Date.parse(training.endsAt)-now;const name=skillCatalog.find(x=>x.id===training.id)?.name||(training.id==="eagle"?"Sokole Oko":"Wszechwiedzący");$("#skillTrainingClock").textContent="Nauka: "+name+" · "+(remain>0?fullDuration(remain/1000):"Ukończono, zapisuję…");$("#focusTraining").disabled=skillBusy||!!training.focused||player.energy<5||remain<60000;$("#focusTraining").textContent=training.focused?"Koncentracja wykorzystana":"Koncentracja · 5 MP";$("#cancelTraining").disabled=skillBusy||remain<=0;$("#trainingHelp").textContent="Koncentracja skraca pozostały czas o 20% (raz na szkolenie). Przerwanie: zwrot "+money(training.refundCents||0)+". ";}
- const due=(player.activeDefense?.endsAt&&Date.parse(player.activeDefense.endsAt)<=now)||(player.petTraining?.active&&player.petTraining.active.endsAt<=now)||(training&&Date.parse(training.endsAt)<=now)||(player.journey&&Date.parse(player.journey.endsAt)<=now);
+ const due=(player.energy<player.powerMax&&player.powerNextAt&&player.powerNextAt<=now)||(player.activeDefense?.endsAt&&Date.parse(player.activeDefense.endsAt)<=now)||(player.petTraining?.active&&player.petTraining.active.endsAt<=now)||(training&&Date.parse(training.endsAt)<=now)||(player.journey&&Date.parse(player.journey.endsAt)<=now);
  if(!statePolling&&!busy&&!skillBusy&&!melinaBusy&&!petBusy&&!featureBusy&&Date.now()-skillPollAt>(due?3000:30000)){
   skillPollAt=Date.now();statePolling=true;const id=player.id;
   api("/api/me").then(d=>{if(player?.id===id&&d.player&&!busy&&!skillBusy&&!melinaBusy&&!petBusy&&!featureBusy){const wise=player.skills?.levels?.wise;setJob(d);renderPlayer(d.player);if(wise!==player.skills?.levels?.wise)loadMarket()}}).catch(()=>{}).finally(()=>{statePolling=false});

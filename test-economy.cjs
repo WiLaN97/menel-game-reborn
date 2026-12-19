@@ -185,3 +185,29 @@ test("laundry: starting prices 6 and 25 PLN, scale with level, sponge adds 40, c
  assert.equal(vm.runInContext("laundryPrices({xp:1000}).sponge",context),900);
  assert.equal(vm.runInContext("laundryPrices({xp:1000}).paid",context),3250);
 });
+test("MenelPower regenerates exactly 200 per four hours in five-minute server ticks",()=>{
+ const data=vm.runInContext(`(()=>{
+  const t=Date.parse("2026-12-20T08:00:00Z");
+  const p={energy:0,home_key:"palace",power_updated_at:new Date(t),power_day:dailyPeriod(t)};
+  const values=[0,299999,300000,600000,1500000,1800000,3600000,14400000].map(dt=>powerState(p,t+dt).energy);
+  const shifted={...p,power_updated_at:new Date(t+120000)};
+  return {values,shifted:powerState(shifted,t+14400000+120000).energy,first:powerSchedule(p,t),sixth:powerSchedule({...p,power_updated_at:new Date(t+1500000)},t+1500000)};
+ })()`,context);
+ assert.equal(JSON.stringify(data.values),JSON.stringify([0,0,4,8,20,25,50,200]));
+ assert.equal(data.shifted,200);assert.equal(data.first.powerNextGain,4);assert.equal(data.sixth.powerNextGain,5);
+});
+test("MenelPower respects housing cap, never banks unused ticks, and still adds daily comfort",()=>{
+ const data=vm.runInContext(`(()=>{
+  const t=Date.parse("2026-12-20T08:00:00Z"),p={energy:100,power_updated_at:new Date(t+299999),power_day:dailyPeriod(t)};
+  const full=powerState(p,t+300000);
+  const spent={...p,energy:95,power_updated_at:new Date(full.anchor),power_day:full.day};
+  const afterSpend=powerState(spent,t+300001),afterTick=powerState(spent,t+600000);
+  const empty={energy:0,power_updated_at:new Date(t),power_day:dailyPeriod(t)};
+  const capped=powerState(empty,t+14400000);
+  const before=Date.parse("2026-12-20T05:59:59Z"),after=Date.parse("2026-12-20T06:00:00Z");
+  const daily=powerState({energy:0,power_updated_at:new Date(before),power_day:dailyPeriod(before)},after);
+  return {full,afterSpend,afterTick,capped,daily};
+ })()`,context);
+ assert.equal(data.full.energy,100);assert.equal(data.afterSpend.energy,95);assert.equal(data.afterTick.energy,99);
+ assert.equal(data.capped.energy,100);assert.equal(data.daily.energy,9); // 5 MP half-hour tick + 4 MP comfort
+});
