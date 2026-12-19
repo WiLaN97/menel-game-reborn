@@ -10,9 +10,11 @@ class Pool{
  if(sql.startsWith('SELECT * FROM players WHERE id='))return result(row);
  if(sql.startsWith('SELECT * FROM collection_jobs'))return job?result(job):result();
  if(sql.startsWith('INSERT INTO collection_jobs')){job={player_id:args[0],district:args[1],started_at:args[2],ends_at:args[3],minutes:args[4],reward_cans:args[5],reward_xp:args[6]};return result(job)}
- if(sql.startsWith('UPDATE players SET energy=$1,power_updated_at=')){row={...row,energy:args[0],power_updated_at:args[1],power_day:args[2],skill_eagle:args[3],skill_wise:args[4],training_skill:args[5],training_ends_at:args[6]};return result(row)}
+ if(sql.startsWith('UPDATE players SET energy=$1,power_updated_at=')){row={...row,energy:args[0],power_updated_at:args[1],power_day:args[2],skill_eagle:args[3],skill_wise:args[4],training_skill:args[5],training_ends_at:args[6],skill_contacts:args[7],skill_focus:args[8],skill_resourceful:args[9]};return result(row)}
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,training_skill=')){row={...row,cash:args[0],cash_grosze:args[1],training_skill:args[2],training_ends_at:args[3]};return result(row)}
- if(sql.startsWith('UPDATE players SET district=$1,energy=')){row={...row,district:args[0],energy:row.energy-args[1]};return result(row)}
+ if(sql.startsWith('UPDATE players SET district=$1,energy=')){row={...row,district:args[0],energy:row.energy-args[1],cleanliness:Math.max(0,(row.cleanliness??100)-args[3])};return result(row)}
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,melina_level=')){row={...row,cash:args[0],cash_grosze:args[1],melina_level:args[2]};return result(row)}
+ if(sql.startsWith('UPDATE players SET energy=energy-3,cleanliness=')){row={...row,energy:row.energy-3,cleanliness:Math.min(100,(row.cleanliness??100)+args[0])};return result(row)}
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,melina_owned=')){row={...row,cash:args[0],cash_grosze:args[1],melina_owned:[...(row.melina_owned||[]),args[2]],melina_equipped:args[3]};return result(row)}
  if(sql.startsWith('UPDATE players SET melina_equipped=')){row={...row,melina_equipped:args[0]};return result(row)}
  if(sql.startsWith('UPDATE players SET avatar_key=')){row={...row,avatar_key:args[0]};return result(row)}
@@ -69,7 +71,7 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  assert(queries[0].includes("CREATE TABLE IF NOT EXISTS collection_jobs"));
  const catalog=(await call('GET','/api/pets')).data.pets;assert.equal(catalog.length,16);
  assert.equal((await call('GET','/api/pets',{},{})).status,401);
- row.xp=0; row.cash=25;row.cash_grosze=0;row.district='stolczyn';
+ row.xp=0; row.cash=25;row.cleanliness=100;row.cash_grosze=0;row.district='stolczyn';
  assert.equal((await call('POST','/api/pets/buy',{id:'cat'})).status,400);
  assert.equal((await call('POST','/api/pets/buy',{id:'not-a-pet'})).status,400);
  assert.equal((await call('POST','/api/pets/activate',{id:'dog'})).status,400);
@@ -83,7 +85,7 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  assert(queries[0].includes("owned_pets TEXT[]"));
  const melinaCatalog=(await call('GET','/api/melina')).data;assert.equal(melinaCatalog.items.length,12);assert.equal(melinaCatalog.slots.length,4);
  assert.equal((await call('GET','/api/melina',{},{})).status,401);
- row={...row,cash:25,cash_grosze:0,xp:0,pet_key:'roach',melina_owned:[],melina_equipped:[],district:'stolczyn',cans:0,energy:100};
+ row={...row,cash:25,cash_grosze:0,xp:0,cleanliness:100,pet_key:'roach',melina_owned:[],melina_equipped:[],district:'stolczyn',cans:0,energy:100};
  assert.equal((await call('POST','/api/melina/buy',{id:'mattress'})).status,400);
  assert.equal((await call('POST','/api/melina/buy',{id:'unknown'})).status,400);
  assert.equal((await call('POST','/api/melina/buy',{id:'sack'},{})).status,401);
@@ -117,10 +119,10 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  const t=Date.parse("2026-12-19T06:00:00Z");
  const p={energy:10,power_updated_at:new Date(t-3600000),power_day:dailyPeriod(t)-1};
  const before=powerState(p,t-1),after=powerState(p,t),again=powerState({...p,energy:after.energy,power_updated_at:new Date(after.anchor),power_day:after.day},t+1000);
- const max={melina_owned:["cot","carpet","table","cart"],melina_equipped:["cot","carpet","table","cart"],energy:490,power_updated_at:new Date(t-86400000),power_day:dailyPeriod(t)-1};
+ const max={melina_level:4,melina_owned:["cot","carpet","table","cart"],melina_equipped:["cot","carpet","table","cart"],energy:490,power_updated_at:new Date(t-86400000),power_day:dailyPeriod(t)-1};
  return {before:before.energy,after:after.energy,again:again.energy,max:powerState(max,t),empty:melinaOf({}),dst:dailyPeriod(Date.parse("2026-03-29T05:00:00Z"))-dailyPeriod(Date.parse("2026-03-29T04:59:59Z")),pre:powerState({energy:10,power_updated_at:new Date(t-1)},t-1).energy};
  })()`,context);
- assert.equal(powerChecks.before,10);assert.equal(powerChecks.after,17);assert.equal(powerChecks.again,17);assert.equal(powerChecks.max.energy,500);assert.equal(powerChecks.max.powerMax,500);assert.equal(powerChecks.max.comfort,20);assert.equal(powerChecks.empty.comfort,4);assert.equal(powerChecks.dst,1);assert.equal(powerChecks.pre,10);
+ assert.equal(powerChecks.before,10);assert.equal(powerChecks.after,17);assert.equal(powerChecks.again,17);assert.equal(powerChecks.max.energy,500);assert.equal(powerChecks.max.powerMax,500);assert.equal(powerChecks.max.comfort,32);assert.equal(powerChecks.empty.comfort,4);assert.equal(powerChecks.dst,1);assert.equal(powerChecks.pre,10);
  row={...row,cash:1000,cash_grosze:0,energy:100,skill_eagle:0,skill_wise:0,training_skill:null,training_ends_at:null,district:"stolczyn"};
  let sk=await call('GET','/api/skills');assert.equal(sk.data.catalog[0].levels.length,20);assert.equal(sk.data.catalog[0].levels[19].priceCents,400000);assert.equal(sk.data.catalog[0].levels[19].bonus,100);
  assert.equal((await call('POST','/api/skills/start',{id:'fake'})).status,400);
@@ -139,6 +141,29 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  row.energy=0;assert.equal((await call('POST','/api/collection/start',{district:'stolczyn',minutes:1})).status,400);
  row.energy=100;let route=await call('POST','/api/collection/start',{district:'stolczyn',minutes:30});assert.equal(route.status,200);assert.equal(route.data.player.energy,98);await call('POST','/api/collection/cancel');
  assert.equal((await call('GET','/api/me')).data.player.energy,98);
+ // New hideout progression and expanded skills.
+ row={...row,melina_level:1,xp:1000,cash:2000,cash_grosze:0,energy:100,cleanliness:100,skill_contacts:0,skill_focus:0,skill_resourceful:0};
+ let houses=await call('GET','/api/melina');assert.equal(houses.data.homes.length,4);assert.equal(houses.data.homes[0].name,"Opuszczona fabryka");
+ assert.equal((await call('POST','/api/melina/upgrade',{id:3})).status,400);
+ assert.equal((await call('POST','/api/melina/upgrade',{id:2})).status,400);
+ let contact=await call('POST','/api/skills/start',{id:'contacts'});assert.equal(contact.status,200);row.training_ends_at=new Date(Date.now()-1000);
+ assert.equal((await call('GET','/api/me')).data.player.skills.levels.contacts,1);
+ let upgrade=await call('POST','/api/melina/upgrade',{id:2});assert.equal(upgrade.status,200);assert.equal(upgrade.data.player.melina.home.level,2);assert.equal(upgrade.data.player.cashCents,190000);
+ assert.equal(upgrade.data.player.melina.owned.length,row.melina_owned.length);
+ assert.equal((await call('POST','/api/melina/upgrade',{id:2})).status,400);
+ row.skill_contacts=3;row.xp=200;assert.equal((await call('POST','/api/melina/upgrade',{id:3})).status,400);
+ row.xp=1000;upgrade=await call('POST','/api/melina/upgrade',{id:3});assert.equal(upgrade.status,200);assert.equal(upgrade.data.player.melina.home.level,3);
+ row.skill_contacts=5;upgrade=await call('POST','/api/melina/upgrade',{id:4});assert.equal(upgrade.status,200);assert.equal(upgrade.data.player.melina.home.level,4);assert.equal(upgrade.data.player.cashCents,60000);
+ assert.equal((await call('POST','/api/melina/upgrade',{id:4})).status,400);
+ row.skill_focus=2;const start=Date.now();let learn=await call('POST','/api/skills/start',{id:'resourceful'});assert.equal(learn.status,200);assert(Date.parse(learn.data.player.skills.training.endsAt)-start>=270000&&Date.parse(learn.data.player.skills.training.endsAt)-start<272000);
+ row.training_ends_at=new Date(Date.now()-1000);assert.equal((await call('GET','/api/me')).data.player.skills.levels.resourceful,1);
+ assert.equal(vm.runInContext('donationCents(DISTRICTS[0],{cleanliness:0})',context),200);
+ assert.equal(vm.runInContext('donationCents(DISTRICTS[0],{skill_resourceful:10})',context),325);
+ row.cleanliness=50;row.energy=100;
+ const wash=await call('POST','/api/melina/wash',{});assert.equal(wash.status,200);assert.equal(wash.data.player.cleanliness,100);assert.equal(wash.data.player.energy,97);
+ assert.equal((await call('POST','/api/melina/wash',{})).status,400);
+ const dirty=await call('POST','/api/collection/start',{district:'stolczyn',minutes:60});assert.equal(dirty.status,200);assert.equal(dirty.data.player.cleanliness,98);assert.equal((await call('POST','/api/melina/wash',{})).status,400);await call('POST','/api/collection/cancel');
+ console.log('PASS: four sequential homes, XP/cash/contact gates, retained equipment, new skill training, focus time, donation bonus and hygiene');
  console.log('PASS: offline MP, Warsaw 07:00 incl DST, daily once, max 500, comfort, training cost/timing/one at a time, skill effects, hidden remote rates and timed route MP cost');
  console.log('PASS: 10,000 random samples, bounded triangular distribution, short routes variable, district and furnishing bonuses, hidden rewards until collection');
  console.log('PASS: 12 furnishings, four slots, free switch/remove, ownership persistence, actual can and donation bonuses, reward snapshot, fund and XP validation');

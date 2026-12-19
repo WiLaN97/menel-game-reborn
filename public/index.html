@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=20-menelpower-skills"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=21-hideout-progress"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -207,6 +207,8 @@
     <div><h2>Aktualne wyposażenie</h2><p id="melinaHome"></p></div>
     <div class="melina-total"><span>Puszki <b id="melinaCansBonus">+0%</b></span><span>Datki <b id="melinaDonationBonus">+0%</b></span><span>Limit MP <b id="melinaPowerMax">100</b></span><span>Komfort o 7:00 <b id="melinaComfort">+4 MP</b></span></div>
   </div>
+  <div id="melinaHomes" class="melina-homes" aria-label="Poziomy meliny"></div>
+  <div class="hygiene-panel"><span class="hygiene-art" aria-hidden="true"></span><div><h2>Czystość: <span id="melinaClean">100%</span></h2><p>Zbieranie puszek brudzi ubrania. Przy niższej czystości dostajesz do 20% mniej datków.</p><progress id="melinaCleanBar" value="100" max="100"></progress></div><button id="melinaWash" type="button">Odśwież się · 3 MP</button></div>
   <div id="melinaRoom" class="melina-room" aria-label="Wyposażenie meliny"></div>
   <div class="melina-catalogue-head"><h2>Graty na sprzedaż</h2><label><input id="melinaAvailable" type="checkbox"> Tylko odblokowane i posiadane</label></div>
   <div class="melina-tabs" id="melinaTabs" aria-label="Kategorie wyposażenia"></div>
@@ -236,7 +238,7 @@
       <div class="character-stats">
         <div><span>Gotówka</span><b id="characterCash">—</b></div><div><span>Puszki</span><b id="characterCans">—</b></div>
         <div><span>MenelPower</span><b id="characterEnergy">—</b><progress id="characterEnergyBar" value="0" max="100" aria-label="MenelPower"></progress></div>
-        <div><span>Baza</span><b id="characterHome">Stołczyn</b></div><div><span>Aktualne zajęcie</span><b id="characterActivity">—</b></div>
+        <div><span>Baza</span><b id="characterHome">Stołczyn</b></div><div><span>Czystość</span><b id="characterClean">100%</b></div><div><span>Aktualne zajęcie</span><b id="characterActivity">—</b></div>
       </div>
       <h2>Twój kompan</h2>
       <div id="characterPet" class="character-pet"></div>
@@ -260,6 +262,6 @@
   <div id="skillTraining" class="skill-training hidden" role="status"></div>
   <div id="skillCards" class="skill-grid"><p>Wczytywanie umiejętności…</p></div>
 </section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.16 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=20-menelpower-skills"></script></body></html>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.17 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=21-hideout-progress"></script></body></html>
 

@@ -392,3 +392,20 @@ body.auth-screen .shell{max-width:none;position:relative;z-index:1;min-height:10
 .remote-prices{margin:12px 0}.remote-price-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.remote-price-grid>div{display:flex;justify-content:space-between;gap:5px;padding:8px;border:1px solid #ad9479;background:#ddd0b6;border-radius:4px;font-size:.85em}.remote-price-grid .current-price{border:2px solid #925238}.skill-note{font-size:.82em;color:#654c37}
 @media(max-width:1100px){.mainnav{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:700px){.mainnav{grid-template-columns:repeat(3,minmax(0,1fr))}.mainnav .navlink,.mainnav .navlink:not(:first-child){font-size:clamp(12px,2.25cqw,18px);gap:5px}.nav-icon{width:clamp(24px,5.9cqw,38px)}.power-overview,.skill-grid,.remote-price-grid{grid-template-columns:1fr}.skill-art{flex-basis:80px}}
+
+/* Hideout progression and expanded street skills. */
+.melina-homes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.home-card{min-width:0;background:#d3bfa4;border:2px solid #977b61;border-radius:5px;overflow:hidden;display:flex;flex-direction:column}
+.home-card.current-home{border:3px solid #935137;box-shadow:0 0 0 1px #e7d4b8}
+.home-art{aspect-ratio:1/1;background-image:url('/images/melina-homes-v1.webp');background-size:200% 200%;background-repeat:no-repeat;background-color:#8f7863}
+.home-art-1{background-position:0 0}.home-art-2{background-position:100% 0}.home-art-3{background-position:0 100%}.home-art-4{background-position:100% 100%}
+.home-copy{display:flex;flex:1;flex-direction:column;padding:10px;gap:6px}.home-copy h3{margin:0;font-size:1.07em}.home-copy small{color:#805b42;font-weight:bold}.home-copy p{font-size:.77em;margin:0;line-height:1.35}.home-copy button{font-size:.78em;padding:8px 4px;margin-top:auto}
+.home-benefits{display:flex;gap:4px;flex-wrap:wrap;font-size:.73em}.home-benefits span{background:#e8d7ba;border:1px solid #ae9175;border-radius:3px;padding:4px 5px}
+.home-copy .home-req{font-weight:bold;margin:5px 0 3px;color:#664b37}
+.hygiene-panel{display:flex;align-items:center;gap:14px;padding:12px;background:#d3bfa4;border:1px solid #9a7e65;border-radius:5px;margin:12px 0}
+.hygiene-art{flex:0 0 64px;aspect-ratio:1/1;border:1px solid #85654a;border-radius:4px;background:url('/images/street-skills-v1.webp') 100% 100%/200% 200%}
+.hygiene-panel>div{flex:1;min-width:0}.hygiene-panel h2{border:0;padding:0;margin:0 0 3px;font-size:1.05em}.hygiene-panel p{margin:0;font-size:.78em}.hygiene-panel progress{width:min(300px,100%);height:12px;accent-color:#966342}.hygiene-panel button{flex:none}
+.skill-contacts,.skill-focus,.skill-resourceful{background-image:url('/images/street-skills-v1.webp');background-size:200% 200%}
+.skill-contacts{background-position:0 0}.skill-focus{background-position:100% 0}.skill-resourceful{background-position:0 100%}
+@media(max-width:1000px){.melina-homes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.melina-homes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.home-copy{padding:7px}.home-art{aspect-ratio:1/1}.hygiene-panel{flex-wrap:wrap;gap:7px}.hygiene-panel button{width:100%}.home-benefits{font-size:.7em}}

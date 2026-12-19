@@ -496,11 +496,24 @@ const MELINA_ITEMS = [
 // Each slot increases maximum MenelPower; best equipment totals 500.
 const COMFORT_VALUES={cardboard:[40,1],mattress:[80,3],cot:[120,6],mat:[20,1],"torn-rug":[40,2],carpet:[80,4],crate:[20,1],stool:[60,2],table:[100,4],sack:[20,0],trolley:[50,1],cart:[100,2]};
 for(const item of MELINA_ITEMS){[item.powerCapacity,item.comfort]=COMFORT_VALUES[item.id];}
+const HOMES=[
+ {level:1,name:"Opuszczona fabryka",description:"Beton, przeciągi i stary kąt przy hali na północy miasta.",priceCents:0,minXP:0,contacts:0,basePower:100,cap:200,comfort:4},
+ {level:2,name:"Budka kolejarska",description:"Stary budynek przy bocznicy. Wreszcie drzwi, które można domknąć.",priceCents:8000,minXP:50,contacts:1,basePower:160,cap:300,comfort:7},
+ {level:3,name:"Domek na działkach",description:"Zaciszny zakątek z odzyskanymi meblami i piecykiem.",priceCents:30000,minXP:250,contacts:3,basePower:240,cap:400,comfort:11},
+ {level:4,name:"Kwatera w kamienicy",description:"Własny ciepły kąt w starej szczecińskiej kamienicy.",priceCents:100000,minXP:600,contacts:5,basePower:320,cap:500,comfort:16}
+];
+const homeOf=p=>HOMES[Math.max(0,Math.min(3,(Number(p.melina_level)||1)-1))]||HOMES[0];
+const cleanliness=p=>Math.max(0,Math.min(100,p.cleanliness==null?100:Number(p.cleanliness)));
+const makeLevels=(prices,times,step)=>prices.map((price,i)=>({level:i+1,priceCents:price*100,minutes:times[i],bonus:(i+1)*step}));
 const SKILLS=[
  {id:"eagle",name:"Sokole Oko",description:"Wyłapujesz puszki szybciej i lepiej znasz okolice.",levels:[15,50,100,200,400,500,750,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000].map((price,i)=>({level:i+1,priceCents:price*100,minutes:[1,2,30,60,120][i]||300,bonus:(i+1)*5}))},
- {id:"wise",name:"Wszechwiedzący",description:"Sprawdzaj ceny skupu na wszystkich osiedlach bez podróży.",levels:[{level:1,priceCents:30000,minutes:360,bonus:0}]}
+ {id:"wise",name:"Wszechwiedzący",description:"Sprawdzaj ceny skupu na wszystkich osiedlach bez podróży.",levels:[{level:1,priceCents:30000,minutes:360,bonus:0}]},
+ {id:"contacts",name:"Uliczne znajomości",description:"Poznawaj ludzi, którzy wiedzą, gdzie znaleźć lepszy dach nad głową.",levels:makeLevels([20,50,100,180,300],[5,30,60,120,240],1)},
+ {id:"focus",name:"Skupienie",description:"Wypracuj rytm nauki. Każdy stopień skraca kolejne szkolenia o 5%.",levels:makeLevels([25,60,120,250,450],[10,30,60,120,240],5)},
+ {id:"resourceful",name:"Zaradność",description:"Naucz się lepiej rozmawiać z przechodniami i zdobywać datki.",levels:makeLevels([20,45,75,120,180,250,350,450,600,800],[5,15,30,60,90,120,180,240,300,300],3)}
 ];
-const skillLevels=p=>({eagle:Math.max(0,Math.min(20,Number(p.skill_eagle)||0)),wise:Math.max(0,Math.min(1,Number(p.skill_wise)||0))});
+const skillLevels=p=>Object.fromEntries(SKILLS.map(s=>[s.id,Math.max(0,Math.min(s.levels.length,Number(p["skill_"+s.id])||0))]));
+const trainingSeconds=(next,p)=>Math.max(10,Math.ceil(next.minutes*60*(100-skillLevels(p).focus*5)/100));
 function publicSkills(p){return {levels:skillLevels(p),training:p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString()}:null};}
 const warsawDate=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"});
 function dailyPeriod(now){
@@ -523,12 +536,12 @@ async function settlePlayer(c,p,now=Date.now()){
  const power=powerState(p,now),levels=skillLevels(p);
  let training=p.training_skill||null,ends=p.training_ends_at||null;
  if(training&&ends&&new Date(ends).getTime()<=now){
-  if(training==="eagle")levels.eagle=Math.min(20,levels.eagle+1);
-  if(training==="wise")levels.wise=1;
+  const skill=SKILLS.find(x=>x.id===training);
+  if(skill)levels[training]=Math.min(skill.levels.length,levels[training]+1);
   training=null;ends=null;
  }
- if(p.energy!==power.energy||Number(p.power_day)!==power.day||!p.power_updated_at||Math.abs(new Date(p.power_updated_at).getTime()-power.anchor)>=60000||p.training_skill!==training||p.skill_eagle!==levels.eagle||p.skill_wise!==levels.wise){
-  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7 WHERE id=$8 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,p.id]);
+ if(p.energy!==power.energy||Number(p.power_day)!==power.day||!p.power_updated_at||Math.abs(new Date(p.power_updated_at).getTime()-power.anchor)>=60000||p.training_skill!==training||SKILLS.some(s=>p["skill_"+s.id]!==levels[s.id])){
+  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7,skill_contacts=$8,skill_focus=$9,skill_resourceful=$10 WHERE id=$11 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,levels.contacts,levels.focus,levels.resourceful,p.id]);
   return q.rows[0];
  }
  return p;
@@ -539,11 +552,12 @@ function melinaOf(p){
   const equipped=new Map();
   for(const id of (p.melina_equipped||[])){const item=melinaItem(id);if(item&&owned.includes(id))equipped.set(item.slot,item)}
   const items=[...equipped.values()];
-  return {owned,items,powerMax:Math.min(500,100+items.reduce((sum,x)=>sum+x.powerCapacity,0)),comfort:4+items.reduce((sum,x)=>sum+x.comfort,0),collectionBonus:items.reduce((sum,x)=>sum+x.collectionBonus,0),donationBonus:items.reduce((sum,x)=>sum+x.donationBonus,0)};
+  const home=homeOf(p);
+  return {owned,items,home,powerMax:Math.min(home.cap,home.basePower+items.reduce((sum,x)=>sum+x.powerCapacity,0)),comfort:home.comfort+items.reduce((sum,x)=>sum+x.comfort,0),collectionBonus:items.reduce((sum,x)=>sum+x.collectionBonus,0),donationBonus:items.reduce((sum,x)=>sum+x.donationBonus,0)};
 }
-const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus;
+const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus+skillLevels(p).resourceful*3;
 const collectionCans=(minutes,d,p)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus+skillLevels(p).eagle*5)/100,.30);
-const donationCents=(d,p)=>boundedRoll((250+(d.tier-1)*25)*(100+totalDonationBonus(p))/100,.30,1);
+const donationCents=(d,p)=>boundedRoll((250+(d.tier-1)*25)*(100+totalDonationBonus(p))/100*(80+cleanliness(p)*.2)/100,.30,1);
 const nextMelinaEquipment=(p,item)=>[...melinaOf(p).items.filter(x=>x.slot!==item.slot).map(x=>x.id),item.id];
 
 
@@ -561,6 +575,10 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS power_day INTEGER;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_eagle INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_wise INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_contacts INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_focus INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_resourceful INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS cleanliness INTEGER NOT NULL DEFAULT 100;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_skill TEXT;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_ends_at TIMESTAMPTZ;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT 'stolczyn';
@@ -570,6 +588,21 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar_key TEXT NOT NULL DEFAULT 'avatar-1';
     ALTER TABLE players ADD COLUMN IF NOT EXISTS melina_owned TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
     ALTER TABLE players ADD COLUMN IF NOT EXISTS melina_equipped TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS melina_level INTEGER;
+    WITH previous_homes AS (
+      SELECT id, GREATEST(energy,100 + COALESCE((
+        SELECT SUM(CASE item
+          WHEN 'cardboard' THEN 40 WHEN 'mattress' THEN 80 WHEN 'cot' THEN 120
+          WHEN 'mat' THEN 20 WHEN 'torn-rug' THEN 40 WHEN 'carpet' THEN 80
+          WHEN 'crate' THEN 20 WHEN 'stool' THEN 60 WHEN 'table' THEN 100
+          WHEN 'sack' THEN 20 WHEN 'trolley' THEN 50 WHEN 'cart' THEN 100
+          ELSE 0 END) FROM unnest(melina_equipped) AS t(item)),0)) AS previous_capacity
+      FROM players WHERE melina_level IS NULL
+    )
+    UPDATE players p SET melina_level=CASE WHEN h.previous_capacity>400 THEN 4 WHEN h.previous_capacity>300 THEN 3 WHEN h.previous_capacity>200 THEN 2 ELSE 1 END
+    FROM previous_homes h WHERE p.id=h.id;
+    ALTER TABLE players ALTER COLUMN melina_level SET DEFAULT 1;
+    ALTER TABLE players ALTER COLUMN melina_level SET NOT NULL;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS owned_pets TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
     UPDATE players SET home='Stołczyn' WHERE home='Dworzec';
     CREATE TABLE IF NOT EXISTS city_map_cache (
@@ -605,7 +638,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, avatarKey:avatarOf(p), melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, avatarKey:avatarOf(p), cleanliness:cleanliness(p), melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -652,11 +685,30 @@ app.post("/api/skills/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=
  if(!next)throw new GameError("Masz już maksymalny poziom.");
  const balance=p.cash*100+(p.cash_grosze||0);
  if(balance<next.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
- const left=balance-next.priceCents,ends=new Date(Date.now()+next.minutes*60000);
+ const left=balance-next.priceCents,ends=new Date(Date.now()+trainingSeconds(next,p)*1000);
  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4 WHERE id=$5 RETURNING *",[Math.floor(left/100),left%100,skill.id,ends,p.id]);
  return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto naukę: "+skill.name+" — poziom "+next.level+"."};
 }));
-app.get("/api/melina",auth,(_req,res)=>res.json({items:MELINA_ITEMS,slots:MELINA_SLOTS}));
+app.get("/api/melina",auth,(_req,res)=>res.json({items:MELINA_ITEMS,slots:MELINA_SLOTS,homes:HOMES}));
+app.post("/api/melina/upgrade",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const home=homeOf(p),next=HOMES[home.level];
+ if(!next)throw new GameError("Masz już najwyższy poziom meliny.");
+ if(req.body?.id!==next.level)throw new GameError("Wybierz kolejny poziom meliny.");
+ if(p.xp<next.minXP)throw new GameError("Wymagane "+next.minXP+" XP.");
+ if(skillLevels(p).contacts<next.contacts)throw new GameError("Wymagane Uliczne znajomości, poziom "+next.contacts+".");
+ const balance=p.cash*100+(p.cash_grosze||0);
+ if(balance<next.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
+ const left=balance-next.priceCents;
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,melina_level=$3 WHERE id=$4 RETURNING *",[Math.floor(left/100),left%100,next.level,p.id]);
+ return {player:publicPlayer(await settlePlayer(c,q.rows[0])),message:"Przeprowadzka: "+next.name+". Wyposażenie zabrano ze sobą."};
+}));
+app.post("/api/melina/wash",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(cleanliness(p)>=100)throw new GameError("Jesteś już czysty.");
+ if(p.energy<3)throw new GameError("Potrzebujesz 3 MP.");
+ if(await getJob(c,p.id))throw new GameError("Najpierw zakończ zbieranie.");
+ const q=await c.query("UPDATE players SET energy=energy-3,cleanliness=LEAST(100,cleanliness+$1) WHERE id=$2 RETURNING *",[25+homeOf(p).level*10,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Udało się odświeżyć."};
+}));
 app.post("/api/melina/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const item=melinaItem(req.body?.id);
   if(!item)throw new GameError("Nieznany przedmiot.");
@@ -768,7 +820,7 @@ app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c
   if(p.energy<cost)throw new GameError("Brakuje MenelPower. Potrzebujesz "+cost+" MP.");
   const started=new Date(),ends=new Date(started.getTime()+minutes*60000);
   const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[p.id,d.id,started,ends,minutes,collectionCans(minutes,d,p),collectionXP(minutes,d)]);
-  const q=await c.query("UPDATE players SET district=$1,energy=energy-$2 WHERE id=$3 RETURNING *",[d.id,cost,p.id]);
+  const q=await c.query("UPDATE players SET district=$1,energy=energy-$2,cleanliness=GREATEST(0,cleanliness-$4) WHERE id=$3 RETURNING *",[d.id,cost,p.id,Math.min(24,Math.ceil(minutes/30))]);
   return {job:publicJob(result.rows[0]),player:publicPlayer(q.rows[0]),message:"Rozpoczęto zbieranie na osiedlu "+d.name+"."};
 }));
 app.post("/api/collection/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{

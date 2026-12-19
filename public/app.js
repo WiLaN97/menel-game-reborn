@@ -1,5 +1,5 @@
 let skillCatalog=[],skillBusy=false,statePolling=false,skillPollAt=0;
-let melinaCatalog=[],melinaSlots=[],melinaView="all",melinaBusy=false;
+let melinaCatalog=[],melinaHomes=[],melinaSlots=[],melinaView="all",melinaBusy=false;
 const AVATAR_KEYS=["avatar-1","avatar-2","avatar-3","avatar-4","avatar-5","avatar-6"];let avatarBusy=false;let avatarRequest=0;let petCatalog=[];let petBusy=false;let mode="login";let player=null;let districts=[];let selectedId="stolczyn";let job=null;let clockOffset=0;let market=null;let marketLoading=false;let lastMarketAttempt=0;const DURATIONS=[1,10,30,60,180,360,540,720];let busy=false;let cityView="yard";let news=null,newsLoading=false,newsAttempt=0;let mapDrawn=false,mapZoom=1,mapCenters=new Map();
 const $=s=>document.querySelector(s);
 const money=cents=>new Intl.NumberFormat("pl-PL",{style:"currency",currency:"PLN"}).format(cents/100);
@@ -25,7 +25,7 @@ function renderMap(){
   updateMapSelection();
   $("#selectedName").textContent=d.name;$("#selectedDescription").textContent=d.description;$("#selectedRate").textContent="Potencjał: "+districtQuality(d);$("#selectedRequirement").textContent="Poziom "+d.minLevel;
   $("#collectionSetup").classList.toggle("hidden",!!job);$("#collectionActive").classList.toggle("hidden",!job);
-  $("#begReward").textContent="Losowe datki · koszt 5 MP"+(donationBonus()?" · bonus +"+donationBonus()+"%":"");
+  $("#begReward").textContent="Losowe datki · koszt 5 MP"+(donationBonus()?" · bonus +"+donationBonus()+"%":"")+(player.cleanliness<100?" · czystość "+player.cleanliness+"%":"");
   const locked=d.minLevel>player.level;$("#startCollect").disabled=busy||locked||!!job||player.energy<Math.ceil(duration()/15);$("#travelButton").disabled=busy||locked||!!job||d.id===player.district.id;$("#begDistrict").disabled=busy||locked||!!job||player.energy<5;
   $("#collectionHint").textContent=locked?"Odblokujesz to osiedle na poziomie "+d.minLevel+".":"Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.";
   updateEstimate();tick();
@@ -61,7 +61,7 @@ async function loadDistricts(){if(districts.length)return;try{const d=await api(
 async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();navigate("city");await loadDistricts();loadMarket();loadNews();openCityView(cityView)}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$("#authForm input[name=password]").autocomplete=mode==="login"?"current-password":"new-password";document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
-async function logout(){skillCatalog=[];market=null;melinaCatalog=[];melinaSlots=[];melinaView="all";avatarRequest++;avatarBusy=false;petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
+async function logout(){skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="all";avatarRequest++;avatarBusy=false;petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
 function renderDistrictPrices(){
  const el=$("#districtPrices");if(!player)return;
  if(!player.skills?.levels?.wise){el.innerHTML='<p class="skill-note">Naucz się Wszechwiedzącego w zakładce Rozwój, aby porównać kursy wszystkich osiedli.</p>';return;}
@@ -71,6 +71,16 @@ function renderDistrictPrices(){
 async function loadSkills(){
  try{const d=await api("/api/skills");if(!player||d.player.id!==player.id)return;skillCatalog=d.catalog;renderPlayer(d.player)}catch(e){$("#skillCards").textContent="Nie udało się wczytać umiejętności. Spróbuj ponownie."}
 }
+function skillEffect(id,lvl){
+ if(!lvl)return "Brak bonusu";
+ if(id==="eagle")return "+"+lvl*5+"% do puszek";
+ if(id==="wise")return "Podgląd cen wszystkich skupów";
+ if(id==="focus")return "−"+lvl*5+"% czasu nauki";
+ if(id==="resourceful")return "+"+lvl*3+"% do datków";
+ if(id==="contacts")return lvl>=5?"Dostęp do kwatery":lvl>=3?"Dostęp do domku na działkach":"Dostęp do budki kolejarskiej";
+ return "";
+}
+function skillDuration(minutes){const secs=Math.ceil(minutes*60*(100-(player.skills?.levels?.focus||0)*5)/100);return Math.floor(secs/60)+" min"+(secs%60?" "+secs%60+" s":"")}
 function renderSkills(){
  if(!player)return;
  $("#skillCash").textContent=money(player.cashCents);$("#powerOverview").textContent=player.energy+" / "+player.powerMax+" MP";$("#powerBar").max=player.powerMax;$("#powerBar").value=player.energy;$("#powerDaily").textContent="+"+player.comfort+" MP";
@@ -78,9 +88,9 @@ function renderSkills(){
  if(!skillCatalog.length)return;
  const opened=new Set([...document.querySelectorAll("#skillCards details[open]")].map(x=>x.dataset.skill));
  $("#skillCards").innerHTML=skillCatalog.map(s=>{
- const lvl=player.skills?.levels?.[s.id]||0,next=s.levels[lvl],active=training?.id===s.id,bonus=lvl?(s.id==="eagle"?"+"+lvl*5+"% do puszek":"Ceny wszystkich skupów odblokowane"):"Brak bonusu";
+ const lvl=player.skills?.levels?.[s.id]||0,next=s.levels[lvl],active=training?.id===s.id,bonus=skillEffect(s.id,lvl);
  const button=next?'<button data-learn="'+esc(s.id)+'" '+(training||skillBusy||player.cashCents<next.priceCents?'disabled':'')+'>'+(active?'Nauka trwa':training?'Zakończ obecną naukę':player.cashCents<next.priceCents?'Brakuje '+money(next.priceCents-player.cashCents):'Rozpocznij naukę')+'</button>':'<b class="skill-max">Maksymalny poziom</b>';
- return '<article class="skill-card"><div class="skill-head"><span class="skill-art skill-'+s.id+'" role="img" aria-label="'+esc(s.name)+'"></span><div><h2>'+esc(s.name)+'</h2><p>'+esc(s.description)+'</p><b>Poziom '+lvl+' / '+s.levels.length+'</b></div></div><div class="skill-current"><small>Obecny bonus</small><strong>'+bonus+'</strong></div>'+(next?'<div class="skill-next"><small>Następny poziom '+next.level+'</small><b>'+money(next.priceCents)+' · '+next.minutes+' min</b><span>'+(s.id==="eagle"?"+"+next.bonus+"% do zbierania puszek":"Podgląd wszystkich kursów")+'</span></div>':'')+button+'<details data-skill="'+s.id+'" '+(opened.has(s.id)?'open':'')+'><summary>Przegląd poziomów</summary><div class="skill-levels">'+s.levels.map(l=>'<div class="'+(l.level<=lvl?'learned':'')+'"><b>Poz. '+l.level+'</b><span>'+money(l.priceCents)+' · '+l.minutes+' min</span><span>'+(s.id==="eagle"?"+"+l.bonus+"%":'Podgląd kursów')+'</span></div>').join("")+'</div></details></article>';
+ return '<article class="skill-card"><div class="skill-head"><span class="skill-art skill-'+s.id+'" role="img" aria-label="'+esc(s.name)+'"></span><div><h2>'+esc(s.name)+'</h2><p>'+esc(s.description)+'</p><b>Poziom '+lvl+' / '+s.levels.length+'</b></div></div><div class="skill-current"><small>Obecny bonus</small><strong>'+bonus+'</strong></div>'+(next?'<div class="skill-next"><small>Następny poziom '+next.level+'</small><b>'+money(next.priceCents)+' · '+skillDuration(next.minutes)+'</b><span>'+skillEffect(s.id,next.level)+'</span></div>':'')+button+'<details data-skill="'+s.id+'" '+(opened.has(s.id)?'open':'')+'><summary>Przegląd poziomów</summary><div class="skill-levels">'+s.levels.map(l=>'<div class="'+(l.level<=lvl?'learned':'')+'"><b>Poz. '+l.level+'</b><span>'+money(l.priceCents)+' · '+l.minutes+' min</span><span>'+skillEffect(s.id,l.level)+'</span></div>').join("")+'</div></details></article>';
  }).join("");
  document.querySelectorAll("[data-learn]").forEach(b=>b.onclick=async()=>{if(skillBusy)return;skillBusy=true;renderSkills();try{const d=await api("/api/skills/start",{method:"POST",body:JSON.stringify({id:b.dataset.learn})});renderPlayer(d.player);$("#gameMsg").textContent=d.message}catch(e){$("#gameMsg").textContent=e.message}finally{skillBusy=false;renderSkills()}});
  skillTick();
@@ -97,11 +107,11 @@ function skillTick(){
 }
 async function loadPets(){try{const d=await api("/api/pets");petCatalog=d.pets;renderPets()}catch(e){$("#petCatalogue").textContent="Nie udało się wczytać zwierząt. Spróbuj ponownie."}}
 function collectionBonus(){return (player?.melina?.collectionBonus||0)+(player?.skills?.levels?.eagle||0)*5}
-function donationBonus(){return (player?.pet?.donationBonus||0)+(player?.melina?.donationBonus||0)}
+function donationBonus(){return (player?.pet?.donationBonus||0)+(player?.melina?.donationBonus||0)+(player?.skills?.levels?.resourceful||0)*3}
 function melinaArt(item){return '<div class="melina-art melina-art-'+esc(item.id)+'" role="img" aria-label="'+esc(item.name)+'"></div>'}
 function melinaStats(item){return '<div class="melina-stats"><span> Puszki <b>+'+item.collectionBonus+'%</b></span><span>Datki <b>+'+item.donationBonus+'%</b></span><span>Limit MP <b>+'+item.powerCapacity+'</b></span><span>Komfort <b>+'+item.comfort+'</b></span></div>'}
 async function loadMelina(){
-  try{const d=await api("/api/melina");melinaCatalog=d.items;melinaSlots=d.slots;renderMelina()}catch(e){$("#melinaCatalogue").textContent="Nie udało się wczytać wyposażenia. Spróbuj ponownie."}
+  try{const d=await api("/api/melina");melinaCatalog=d.items;melinaSlots=d.slots;melinaHomes=d.homes||[];renderMelina()}catch(e){$("#melinaCatalogue").textContent="Nie udało się wczytać wyposażenia. Spróbuj ponownie."}
 }
 async function updateMelina(action,id){
   if(melinaBusy||!player)return;melinaBusy=true;renderMelina();
@@ -112,7 +122,19 @@ async function updateMelina(action,id){
 function renderMelina(){
   if(!player)return;
   $("#melinaCash").textContent=money(player.cashCents);
-  $("#melinaHome").textContent="Twoja baza: "+(player.home||"Stołczyn");
+  $("#melinaHome").textContent="Poziom "+player.melina.home.level+" · "+player.melina.home.name;
+  $("#melinaClean").textContent=player.cleanliness+"%";$("#melinaCleanBar").value=player.cleanliness;
+  $("#melinaWash").disabled=melinaBusy||!!job||player.energy<3||player.cleanliness>=100;
+  const currentHome=player.melina.home.level;
+  $("#melinaHomes").innerHTML=melinaHomes.map(h=>{
+    const current=h.level===currentHome,previous=h.level<currentHome,next=h.level===currentHome+1,missing=[];
+    if(player.xp<h.minXP)missing.push(h.minXP+" XP");
+    if((player.skills?.levels?.contacts||0)<h.contacts)missing.push("Znajomości "+h.contacts);
+    if(player.cashCents<h.priceCents)missing.push("Brakuje "+money(h.priceCents-player.cashCents));
+    const label=current?"Twoja melina":previous?"Poprzednia baza":!next?"Najpierw poprzedni poziom":missing.length?missing.join(" · "):"Przeprowadź się";
+    return '<article class="home-card '+(current?'current-home':'')+'"><div class="home-art home-art-'+h.level+'" role="img" aria-label="'+esc(h.name)+'"></div><div class="home-copy"><small>Poziom '+h.level+'</small><h3>'+esc(h.name)+'</h3><p>'+esc(h.description)+'</p><div class="home-benefits"><span>Baza '+h.basePower+' MP</span><span>Limit '+h.cap+' MP</span><span>Komfort +'+h.comfort+'</span></div><p class="home-req">'+(h.priceCents?money(h.priceCents)+' · '+h.minXP+' XP · Znajomości '+h.contacts:'Za darmo')+'</p><button data-home="'+h.level+'" '+(!next||missing.length||melinaBusy?'disabled':'')+'>'+label+'</button></div></article>';
+  }).join("");
+  document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>updateMelina("upgrade",Number(b.dataset.home)));
   $("#melinaCansBonus").textContent="+"+(player.melina?.collectionBonus||0)+"%";$("#melinaPowerMax").textContent=player.powerMax;$("#melinaComfort").textContent="+"+player.comfort+" MP";
   $("#melinaDonationBonus").textContent="+"+(player.melina?.donationBonus||0)+"%";
   if(!melinaCatalog.length)return;
@@ -131,7 +153,7 @@ function renderMelina(){
   }).join("")||"<p>Nie masz jeszcze dostępu do przedmiotów w tej kategorii.</p>";
   document.querySelectorAll("[data-melina-item]").forEach(b=>b.onclick=()=>updateMelina(b.dataset.melinaAction,b.dataset.melinaItem));
 }
-$("#melinaAvailable").onchange=renderMelina;
+$("#melinaAvailable").onchange=renderMelina;$("#melinaWash").onclick=()=>updateMelina("wash");
 function renderProfileActivity(){
   if(!player)return;$("#characterActivity").textContent=job?"Zbieranie puszek":"Wolny czas";
 }
@@ -145,7 +167,7 @@ function renderProfile(){
   $("#characterCash").textContent=money(p.cashCents);$("#characterCans").textContent=p.cans;
   $("#characterEnergy").textContent=p.energy+"/"+p.powerMax+" MP";$("#characterEnergyBar").max=p.powerMax;$("#characterEnergyBar").value=p.energy;
   
-  $("#characterHome").textContent=p.home||"Stołczyn";
+  $("#characterHome").textContent=p.melina?.home?.name||"Stołczyn";$("#characterClean").textContent=p.cleanliness+"%";
   $("#characterPet").innerHTML=pet?petPortrait(pet)+'<div><b>'+esc(pet.name)+'</b><p>Aktywny zwierzak</p></div>':'<p>Nie masz aktywnego zwierzaka.</p>';
   $("#characterAttack").textContent="+"+(pet?.attack||0);$("#characterDefense").textContent="+"+(pet?.defense||0);
   $("#characterDonation").textContent="+"+donationBonus()+"%";$("#characterCollectionBonus").textContent="+"+collectionBonus()+"%";$("#characterPetCount").textContent=(p.ownedPets||[]).length;
