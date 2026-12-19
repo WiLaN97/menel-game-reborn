@@ -611,3 +611,56 @@ body.chat-closed #game .game-msg{left:50%;max-width:90vw}
 #game #mailStatus{font-size:11px;color:#ffcca2;padding:0 6px;overflow-wrap:anywhere}
 #game #mailStatus:not(:empty){padding:6px}
 #game .chat-nick{font:inherit;font-weight:bold;font-size:12px;min-width:0;color:#593222;background:none;border:0;padding:0;box-shadow:none;text-decoration:underline;text-align:left}
+/* 0.22 — separate travel, collecting and begging. */
+#game .travel-box{min-width:0;background:#d7c6a9;border:1px solid #94765b;border-radius:4px;padding:14px;align-self:start}
+#game .travel-box h2{margin:0 0 8px}
+#game .collect-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+#game .collect-layout .collect-scene{width:100%;margin:0;aspect-ratio:4/1;min-height:0}
+#game .collect-layout .collection-box{margin:0}
+#game .collect-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid #a68b70;margin-top:14px;padding-top:12px}
+#game .beg-action{padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#d7c6a9;border:1px solid #9c8066;border-radius:4px;margin:12px 0 20px}
+#game .beg-action h2,#game .beg-action p{margin:3px 0}
+#game .beg-containers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#game .beg-container{background:linear-gradient(140deg,#e1d5bc,#cbb898);border:1px solid #9c8066;border-radius:4px;display:flex;align-items:center;gap:10px;padding:10px;min-width:0}
+#game .beg-container>div:last-child{flex:1;min-width:0}
+#game .beg-container h3,#game .beg-container p{margin:0 0 4px;overflow-wrap:anywhere}
+#game .beg-container button{display:block;width:100%;margin-top:5px;font-size:12px}
+#game .beg-art{background-image:url('/images/beg-containers-v1.webp');background-repeat:no-repeat;background-size:200% 200%;width:82px;height:82px;flex:0 0 82px;border:1px solid #94765b;border-radius:4px}
+#game .beg-art-1{background-position:0 0}#game .beg-art-2{background-position:100% 0}#game .beg-art-3{background-position:0 100%}#game .beg-art-4{background-position:100% 100%}
+#game .skill-training{display:flex;flex-direction:column;gap:9px}
+#game .skill-training.hidden{display:none}
+#game .skill-training-actions{display:flex;flex-wrap:wrap;gap:6px}
+#game .skill-training-actions button{font-size:12px}
+#game .skill-training small{font-weight:normal}
+#game .scrap-owned{padding:6px 10px;border:1px solid #9e8062;background:#d7c6a9;border-radius:4px}
+#game .scrap-scene{position:relative;isolation:isolate;width:100%;max-width:1100px;aspect-ratio:16/9;background:#46372d url('/images/scrap-interactive-v1.webp') center/100% 100% no-repeat;border:2px solid #6f5440;border-radius:5px;overflow:hidden}
+#game .scrap-window{position:absolute;left:13%;top:24%;width:36%;height:48%;background:transparent;border:2px solid transparent;box-shadow:none;padding:0;cursor:pointer;display:flex;align-items:end;justify-content:center;transition:border-color .15s,background .15s}
+#game .scrap-window span{background:#3a281eda;color:#f6e2b9;border:1px solid #d5ab73;padding:7px 12px;border-radius:3px;font-size:clamp(11px,1.5cqw,18px);margin-bottom:5px}
+#game .scrap-window:hover,#game .scrap-window:focus-visible{background:#eed4a81b;border-color:#e4c08a;outline:none}
+#game .scrap-board{position:absolute;left:55%;top:20%;width:37.5%;height:58%;padding:clamp(6px,1.1cqw,15px);background:#372920db;border:1px solid #9d7a55;color:#f1ddba;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;overflow:hidden}
+#game .scrap-board h2{font-size:clamp(13px,1.7cqw,23px);color:#e5c28c;margin:0;letter-spacing:1px}
+#game .scrap-board>span{font-size:clamp(10px,1.15cqw,15px)}
+#game .scrap-board #canPrice{font-size:clamp(17px,2.4cqw,32px);line-height:1.15;color:#fff4d8}
+#game .scrap-board #marketTrend{font-size:clamp(10px,1cqw,13px);color:#ebc99a}
+#game .scrap-board .market-chart{padding:5px;background:#2c231bbd;color:#e3c9a1;border:1px solid #9c7d5c;width:100%;min-height:0}
+#game .scrap-board .market-chart-head{font-size:clamp(9px,.9cqw,12px);gap:3px;justify-content:space-between;align-items:baseline}
+#game .scrap-board .market-bars{height:clamp(32px,5.5cqw,76px);margin:4px 0 0;gap:2px}
+#game .scrap-board .market-bar{font-size:clamp(8px,.9cqw,12px);color:#fff3dc}
+#game .scrap-sale-popup{position:absolute;left:10%;top:20%;width:40%;z-index:3;background:linear-gradient(130deg,#e0d1b3,#c6b28e);border:2px solid #796049;box-shadow:0 5px 15px #1c130b99;border-radius:4px;padding:clamp(7px,1.3cqw,15px);color:#362820}
+#game .scrap-sale-popup.hidden{display:none}
+#game .scrap-sale-head{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-bottom:8px}
+#game .scrap-sale-head h2{font-size:clamp(13px,1.4cqw,20px);margin:0}
+#game .scrap-sale-head button{padding:2px 8px}
+#game .scrap-sale-popup label{font-size:12px}
+#game .scrap-sale-popup .sell-row{margin:4px 0}
+#game .scrap-sale-popup .sell-row button,#game .scrap-sale-popup .sell-row input{font-size:12px;padding:5px 6px}
+#game .scrap-sale-popup .scrap-total{margin:4px 0;padding:4px 0}
+#game .scrap-sale-popup .scrap-total strong{font-size:clamp(14px,1.4cqw,21px)}
+#game .scrap-sale-popup .primary{padding:7px 4px;font-size:clamp(11px,1.2cqw,15px);margin:2px 0}
+@media(max-width:850px){#game .collect-layout{grid-template-columns:1fr}#game .beg-containers{grid-template-columns:1fr}}
+@media(max-width:600px){#game .scrap-scene{aspect-ratio:auto;min-height:0;padding:56.25% 7px 7px;background-size:100% auto;background-position:top center}#game .scrap-window{top:8%;height:25%;left:13%;width:35%}#game .scrap-board{position:relative;inset:auto;width:100%;height:auto;overflow:visible;margin:0 0 6px}#game .scrap-board .market-bars{height:55px}#game .scrap-sale-popup{position:relative;inset:auto;width:100%}#game .scrap-window span{font-size:11px;padding:4px}}
+@media(min-width:601px){
+#game .scrap-window{left:13%;top:30%;width:35%;height:34%}
+#game .scrap-board{left:52%;top:25%;width:41.5%;height:52%;border:0;background:#35251a35;border-radius:1px;text-shadow:0 1px 2px #24170e}
+#game .scrap-sale-popup{left:12%;top:29%;width:37%}
+}

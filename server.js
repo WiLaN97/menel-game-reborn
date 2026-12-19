@@ -590,7 +590,7 @@ for(const [id,max,base,step] of [["contacts",15,650,1],["focus",10,900,5],["reso
 }
 const skillLevels=p=>Object.fromEntries(SKILLS.map(s=>[s.id,Math.max(0,Math.min(s.levels.length,Number(p["skill_"+s.id])||0))]));
 const trainingSeconds=(next,p)=>Math.max(10,Math.ceil(next.minutes*60*(100-skillLevels(p).focus*5)/100));
-function publicSkills(p){return {levels:skillLevels(p),training:p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString()}:null};}
+function publicSkills(p){return {levels:skillLevels(p),training:p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString(),focused:!!p.training_focused,refundCents:Math.floor((p.training_paid_cents??SKILLS.find(s=>s.id===p.training_skill)?.levels[skillLevels(p)[p.training_skill]]?.priceCents??0)*.8)}:null};}
 const warsawDate=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"});
 function dailyPeriod(now){
  const parts=Object.fromEntries(warsawDate.formatToParts(new Date(now)).map(x=>[x.type,x.value]));
@@ -646,6 +646,13 @@ const BEG_SPOTS=[
  {id:5,name:"Okolice dworca",priceCents:1800000,minXP:20000,bonus:38},
  {id:6,name:"Miejscówka przy bulwarach",priceCents:5500000,minXP:42000,bonus:55}
 ];
+const BEG_CONTAINERS=[
+ {id:1,name:"Pusta puszka",priceCents:0,minXP:0,bonus:0},
+ {id:2,name:"Emaliowany kubek",priceCents:3000,minXP:100,bonus:5},
+ {id:3,name:"Wytarty kaszkiet",priceCents:26000,minXP:800,bonus:12},
+ {id:4,name:"Metalowa skarbonka",priceCents:180000,minXP:3500,bonus:22}
+];
+const begContainer=p=>BEG_CONTAINERS[Math.max(0,Math.min(BEG_CONTAINERS.length-1,(p.beg_container||1)-1))];
 const begSpot=p=>BEG_SPOTS[Math.max(0,Math.min(BEG_SPOTS.length-1,(p.beg_spot||1)-1))];
 const WORK=[
  {id:"papers",name:"Sortowanie makulatury",minutes:30,mp:3,minXP:0,cents:420,xp:10},
@@ -660,7 +667,7 @@ const workOf=p=>p.work_key?{id:p.work_key,name:WORK.find(x=>x.id===p.work_key)?.
 const tripOf=p=>p.pet_trip_key?{id:p.pet_trip_key,name:petById(p.pet_trip_key)?.name||"Zwierzak",endsAt:p.pet_trip_ends_at}:null;
 const petRank=(p,id=p.pet_key)=>Math.min(20,Math.floor(Math.sqrt(Math.max(0,Number(p.pet_walks?.[id])||0)))+1);
 const petRankBonus=p=>p.pet_key?Math.max(0,petRank(p)-1):0;
-const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus+skillLevels(p).resourceful*3+begSpot(p).bonus+petRankBonus(p);
+const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus+skillLevels(p).resourceful*3+begSpot(p).bonus+petRankBonus(p)+begContainer(p).bonus;
 const collectionCans=(minutes,d,p,weatherBonus=0,rentalBonus=0)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus+skillLevels(p).eagle*5+bagBonus(p)+rentalBonus)/100*(100+weatherBonus)/100,.30);
 const donationCents=(d,p)=>boundedRoll((250+(d.tier-1)*25)*(100+totalDonationBonus(p))/100*(80+cleanliness(p)*.2)/100,.30,1);
 const nextMelinaEquipment=(p,item)=>[...melinaOf(p).items.filter(x=>x.slot!==item.slot).map(x=>x.id),item.id];
@@ -699,6 +706,9 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS claimed_achievements TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_skill TEXT;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_ends_at TIMESTAMPTZ;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS training_focused BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS training_paid_cents INTEGER;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS beg_container INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT 'stolczyn';
     ALTER TABLE players ADD COLUMN IF NOT EXISTS cash_grosze INTEGER NOT NULL DEFAULT 0 CHECK(cash_grosze BETWEEN 0 AND 99);
     ALTER TABLE players ALTER COLUMN home SET DEFAULT 'Stołczyn';
@@ -815,7 +825,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p), begSpot:begSpot(p), petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p), combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p), combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -864,8 +874,33 @@ app.post("/api/skills/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=
  const balance=p.cash*100+(p.cash_grosze||0);
  if(balance<next.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
  const left=balance-next.priceCents,ends=new Date(Date.now()+trainingSeconds(next,p)*1000);
- const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4 WHERE id=$5 RETURNING *",[Math.floor(left/100),left%100,skill.id,ends,p.id]);
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4,training_focused=false,training_paid_cents=$6 WHERE id=$5 RETURNING *",[Math.floor(left/100),left%100,skill.id,ends,p.id,next.priceCents]);
  return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto naukę: "+skill.name+" — poziom "+next.level+"."};
+}));
+app.post("/api/skills/focus",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(!p.training_skill)throw new GameError("Nie trwa żadna nauka.");
+ if(p.training_focused)throw new GameError("Koncentrację możesz wykorzystać raz na szkolenie.");
+ if(p.energy<5)throw new GameError("Potrzebujesz 5 MP.");
+ const now=Date.now(),remaining=new Date(p.training_ends_at).getTime()-now;
+ if(remaining<60000)throw new GameError("Do końca pozostała mniej niż minuta.");
+ const ends=new Date(now+Math.ceil(remaining*.9));
+ const q=await c.query("UPDATE players SET training_focused=true,training_ends_at=$1,energy=energy-5 WHERE id=$2 RETURNING *",[ends,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Koncentracja skróciła pozostały czas nauki o 10%."};
+}));
+app.post("/api/skills/cancel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(!p.training_skill)throw new GameError("Nie trwa żadna nauka.");
+ const refund=publicSkills(p).training.refundCents,balance=wallet(p)+refund;
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=NULL,training_ends_at=NULL,training_focused=false,training_paid_cents=NULL WHERE id=$3 RETURNING *",[Math.floor(balance/100),balance%100,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Nauka przerwana. Odzyskano "+(refund/100).toFixed(2)+" zł."};
+}));
+app.post("/api/beg-container/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const next=BEG_CONTAINERS[begContainer(p).id];
+ if(!next||req.body?.id!==next.id)throw new GameError("Wybierz kolejny pojemnik.");
+ if(p.xp<next.minXP)throw new GameError("Brakuje doświadczenia.");
+ if(wallet(p)<next.priceCents)throw new GameError("Brakuje gotówki.");
+ const balance=wallet(p)-next.priceCents;
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,beg_container=$3 WHERE id=$4 RETURNING *",[Math.floor(balance/100),balance%100,next.id,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Kupiono: "+next.name+"."};
 }));
 app.get("/api/melina",auth,(_req,res)=>res.json({items:MELINA_ITEMS,slots:MELINA_SLOTS,homes:HOMES}));
 app.post("/api/melina/upgrade",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
@@ -1079,7 +1114,7 @@ app.post("/api/stash",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  return {player:publicPlayer(q.rows[0]),message:deposit?"Gotówka schowana.":"Gotówka wypłacona."};
 }));
 app.post("/api/action/:type",auth,async(req,res)=>{
-  if(req.params.type==="cans")return res.status(400).json({error:"Wybierz dzielnicę i czas zbierania na mapie."});
+  if(req.params.type==="cans")return res.status(400).json({error:"Wybierz czas w zakładce Puszki."});
   if(req.params.type==="music")return res.status(410).json({error:"Granie na ulicy zostało wyłączone."});
   const actions={
     beg:{cans:0,energy:5}

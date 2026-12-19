@@ -22,6 +22,9 @@ class Pool{
  if(sql.startsWith('SELECT id,level FROM gangs'))return result(gang);
  if(sql.startsWith('INSERT INTO gang_members')){recipientMember=true;return result()}
  if(sql.startsWith('UPDATE gang_invites SET status=$1')){inviteRows.find(i=>i.id===String(args[1])).status=args[0];return result()}
+ if(sql.startsWith('UPDATE players SET training_focused=true')){row={...row,training_focused:true,training_ends_at:args[0],energy:row.energy-5};return result(row)}
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,training_skill=NULL')){row={...row,cash:args[0],cash_grosze:args[1],training_skill:null,training_ends_at:null,training_focused:false,training_paid_cents:null};return result(row)}
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,beg_container=')){row={...row,cash:args[0],cash_grosze:args[1],beg_container:args[2]};return result(row)}
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,travel_destination=')){row={...row,cash:args[0],cash_grosze:args[1],travel_destination:args[2],travel_mode:args[3],travel_started_at:args[4],travel_ends_at:args[5],travel_caught:args[6],travel_note:null};return result(row)}
  if(sql.startsWith('UPDATE players SET district=$1,cash=$2,cash_grosze=$3')){row={...row,district:args[0],cash:args[1],cash_grosze:args[2],energy:Math.max(0,row.energy-args[3]),travel_destination:null,travel_mode:null,travel_started_at:null,travel_ends_at:null,travel_caught:false,travel_note:args[4]};return result(row)}
  if(sql.startsWith('INSERT INTO street_chat')){chatRows.unshift({id:String(chatRows.length+1),username:row.username,body:args[1],created_at:new Date()});return result()}
@@ -57,7 +60,7 @@ class Pool{
  if(sql.startsWith('UPDATE gangs SET treasury_cents=treasury_cents+$1')){gang.treasury_cents+=args[0];return result()}
  if(sql.startsWith('UPDATE gangs SET treasury_cents=treasury_cents-$1')){gang.treasury_cents-=args[0];gang.level++;return result()}
 
- if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,training_skill=')){row={...row,cash:args[0],cash_grosze:args[1],training_skill:args[2],training_ends_at:args[3]};return result(row)}
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,training_skill=')){row={...row,cash:args[0],cash_grosze:args[1],training_skill:args[2],training_ends_at:args[3],training_focused:false,training_paid_cents:args[5]};return result(row)}
  if(sql.startsWith('UPDATE players SET district=$1,energy=')){row={...row,district:args[0],energy:row.energy-args[1],cleanliness:Math.max(0,(row.cleanliness??100)-args[3])};return result(row)}
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,melina_level=')){row={...row,cash:args[0],cash_grosze:args[1],melina_level:args[2]};return result(row)}
  if(sql.startsWith('UPDATE players SET energy=energy-3,cleanliness=')){row={...row,energy:row.energy-3,cleanliness:Math.min(100,(row.cleanliness??100)+args[0])};return result(row)}
@@ -304,5 +307,21 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  const paid=await call('POST','/api/collection/start',{district:'stolczyn',minutes:60,rentCart:true});assert.equal(paid.status,200);assert.equal(paid.data.player.cashCents,950);assert(!('reward_cans' in paid.data.job));await call('POST','/api/collection/cancel');
  row.cash=0;row.cash_grosze=0;assert.equal((await call('POST','/api/collection/start',{district:'stolczyn',minutes:60,rentCart:true})).status,400);
  console.log('PASS: weather bounds and variety, rental prorated and insufficient funds rejected');
+ {
+ row={...row,cash:1000,cash_grosze:0,xp:500,energy:100,training_skill:null,training_ends_at:null,skill_wise:0,beg_container:1};
+ assert.equal((await call('POST','/api/skills/focus')).status,400);
+ let train=await call('POST','/api/skills/start',{id:'wise'});assert.equal(train.status,200);assert.equal(train.data.player.cashCents,70000);
+ let beforeEnds=Date.parse(train.data.player.skills.training.endsAt);
+ let focus=await call('POST','/api/skills/focus');assert.equal(focus.status,200);assert.equal(focus.data.player.energy,95);assert(Date.parse(focus.data.player.skills.training.endsAt)<beforeEnds);assert.equal(focus.data.player.skills.training.focused,true);
+ assert.equal((await call('POST','/api/skills/focus')).status,400);
+ let cancel=await call('POST','/api/skills/cancel');assert.equal(cancel.status,200);assert.equal(cancel.data.player.cashCents,94000);assert.equal(cancel.data.player.skills.training,null);
+ assert.equal((await call('POST','/api/skills/cancel')).status,400);
+ assert.equal((await call('POST','/api/beg-container/buy',{id:3})).status,400);
+ let cup=await call('POST','/api/beg-container/buy',{id:2});assert.equal(cup.status,200);assert.equal(cup.data.player.begContainer.bonus,5);assert.equal(cup.data.player.cashCents,91000);
+ assert.equal((await call('POST','/api/beg-container/buy',{id:2})).status,400);
+ assert.equal((await call('POST','/api/beg-container/buy',{id:3})).status,400);
+ assert(vm.runInContext('totalDonationBonus({beg_container:4})>totalDonationBonus({beg_container:1})',context));
+ console.log('PASS: training focus once, refund 80%, repeat rejection, sequential donation accessories and real bonus');
+ }
  console.log('PASS: all 14 districts; level/interval/auth validation; persisted job; early/duplicate claim rejected; travel blocked; cash correct; higher district yields 6x; cancellation safe');
 })().catch(e=>{console.error(e);process.exit(1)});

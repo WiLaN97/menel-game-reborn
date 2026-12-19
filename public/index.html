@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=25-mail-weather"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=26-street-actions"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -55,11 +55,11 @@
     <div class="district-copy"><strong id="districtName">Stołczyn</strong><span id="districtDescription">Twoja baza wypadowa na północy Szczecina.</span><small id="cityWeather" class="weather-pill"></small></div>
     <div class="city-tabs" aria-label="Miejsca w mieście">
       <button data-city-view="yard" class="selected">Podwórko</button>
-      <button data-city-view="map">Mapa i puszki</button>
+      <button data-city-view="map">Mapa</button><button data-city-view="collect">Puszki</button><button data-city-view="beg">Datki</button>
       <button data-city-view="scrap">Skup puszek</button>
     </div>
   </div>
-  <div id="jobBanner" class="job-banner hidden"><strong id="jobBannerText"></strong><button data-city-view="map">Zobacz zbieranie</button></div>
+  <div id="jobBanner" class="job-banner hidden"><strong id="jobBannerText"></strong><button data-city-view="collect">Zobacz zbieranie</button></div>
   <div id="city-yard" class="city-view">
   <div class="city-scene scene-stolczyn" id="cityScene" role="img" aria-label="Ilustrowane podwórko Stołczyna"></div>
   <section class="panel street-event"><div><h2>Coś się dzieje na osiedlu</h2><p id="streetEventHint">Rozejrzyj się za drobną okazją. Wynik jest losowy.</p><p id="streetEventResult" aria-live="polite"></p></div><button id="streetEventButton" type="button">Rozejrzyj się · 4 MP</button></section>
@@ -175,11 +175,18 @@
           <div class="map-source">Autorska mapa gry · granice osiedli poglądowe.</div>
           <details class="district-list-box" open><summary>Lista osiedli</summary><div id="districtList"></div></details>
         </div>
-        <div class="collection-box">
-          <h2 id="selectedName">Stołczyn</h2><p id="selectedDescription"></p>
-          <div class="route-grade"><span id="selectedRate">Potencjał: podstawowy</span><span id="selectedRequirement">Poziom 1</span></div>
+        <div class="travel-box">
+          <h2 id="selectedName">Stołczyn</h2><p id="travelOrigin"></p>
+          <div class="route-grade"><span id="selectedRequirement">Jesteś tutaj</span></div>
           <div id="travelSetup" class="travel-setup hidden"><h3>Przejazd do dzielnicy</h3><p id="travelQuote"></p><div class="travel-buttons"><button id="travelTicket">Kup bilet</button><button id="travelFree" class="secondary">Na gapę · 0 zł</button></div><small>5% szans na kontrolę. Kara do 15 zł z kieszeni i 5 MP. Bilet gwarantuje przejazd bez kary.</small><p id="travelHint"></p></div>
           <div id="journeyActive" class="journey-active hidden"><b id="journeyDestination"></b><strong id="journeyClock"></strong><p>Przejazd trwa także po wylogowaniu.</p></div>
+          <p id="travelBlocked" class="notice hidden"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div id="city-collect" class="city-view hidden"><section class="panel"><div class="page-heading"><div><h1>Zbieranie puszek</h1><p>Osiedle: <b id="collectDistrict">Stołczyn</b> · potencjał: <b id="collectQuality">—</b></p></div><button data-city-view="map" class="secondary">Zmień osiedle</button></div>
+    <div class="collect-layout"><div id="collectScene" class="collect-scene"></div><div class="collection-box"><p id="collectBlocked" class="notice hidden"></p>
           <div id="collectionSetup">
             <label for="durationSlider">Czas zbierania <output id="durationLabel">30 min</output></label>
             <input id="durationSlider" type="range" min="0" max="7" value="2" step="1">
@@ -187,20 +194,22 @@
             <p class="collection-bonus-hint" id="collectionPowerCost"></p><p id="collectionBonusHint" class="collection-bonus-hint"></p>
             <div id="collectWeather" class="weather-pill"></div><label class="cart-rental"><input id="rentCart" type="checkbox"><span>Wynajmij wózek (+12% puszek)<small id="rentCartCost"></small></span></label><div class="unrevealed-reward"><b>Wynik jest niespodzianką.</b><span>Liczbę puszek i XP poznasz dopiero po odebraniu nagrody.</span></div>
             <button id="startCollect" class="primary" disabled>Rozpocznij zbieranie</button>
-            <p class="job-help" id="collectionHint">Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.</p><div class="district-other"><button id="begDistrict" class="secondary" disabled>Żebraj w tej dzielnicy</button><small id="begReward">Losowe datki · koszt 5 MP</small></div>
+            <p class="job-help" id="collectionHint">Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.</p>
           </div>
           <div id="collectionActive" class="hidden"><p id="jobLocation"></p><strong class="job-clock" id="jobClock">00:00</strong><progress id="jobProgress" value="0" max="100"></progress><p id="jobRewards"></p><button id="claimCollect" class="primary" disabled>Odbierz puszki</button><button id="cancelCollect" class="secondary">Przerwij bez nagrody</button></div>
-        </div>
-      </div>
-    </section>
-  </div>
+</div></div><div class="collect-footer"><span>Posiadane puszki: <b id="collectOwned">0</b></span><button data-city-view="scrap">Idź do skupu</button></div></section></div>
+  <div id="city-beg" class="city-view hidden"><section class="panel"><div class="page-heading"><div><h1>Datki</h1><p id="begLocation"></p></div><button id="begSpotsLink" class="secondary">Miejscówki</button></div>
+    <div class="beg-action"><div><h2 id="begSpotName">Ławka pod blokiem</h2><p id="begReward">Losowe datki · koszt 5 MP</p><p id="begClean"></p></div><button id="begDistrict" class="primary" disabled>Poproś o datki · 5 MP</button></div>
+    <h2>Pojemniki na datki</h2><p>Lepszy pojemnik zachęca przechodniów do hojności. Jednorazowy zakup, stały bonus.</p><div id="begContainers" class="beg-containers"></div>
+  </section></div>
   <div id="city-scrap" class="city-view hidden"><section class="panel scrap-panel">
-    <div class="scrap-heading"><div><h1>Skup puszek — <span id="scrapDistrict">—</span></h1><p>Sprzedaj aluminium po bieżącej cenie skupu.</p></div><div class="scrap-illustration" aria-hidden="true"></div></div>
-    <div class="scrap-desk"><div class="scrap-box"><h2>Tablica kursów</h2><div class="scrap-price"><strong id="canPrice">—</strong><small id="marketTrend"></small></div>
-    <div class="market-chart" aria-label="Historia kursu puszek"><div class="market-chart-head"><strong>Ostatnie 60 minut</strong><span>Zmiana za <b id="marketClock">—</b></span></div><div id="marketBars" class="market-bars"></div><small>Kurs wspólny dla graczy · aktualizacja co 5 minut.</small></div></div>
-    <div class="scrap-box scrap-sale"><h2>Sprzedaż puszek</h2><div class="scrap-stock">Masz puszek <strong id="ownedCans">0</strong></div><label for="sellQuantity">Ilość do sprzedaży</label><div class="sell-row"><input id="sellQuantity" type="number" min="1" step="1" value="1"><button id="sellAll">Wszystkie</button></div>
-    <div class="scrap-total"><span>Do wypłaty</span><strong id="sellTotal">0 zł</strong></div><button id="sellCans" class="primary" disabled>Sprzedaj puszki</button></div></div>
-    <div id="districtPrices" class="remote-prices"></div><button data-city-view="map" class="secondary">Wróć do zbierania</button>
+    <div class="page-heading"><div><h1>Skup puszek — <span id="scrapDistrict">—</span></h1><p>Wejdź w interakcję z okienkiem skupu. Kurs znajdziesz na tablicy.</p></div><span class="scrap-owned">Masz puszek: <b id="ownedCans">0</b></span></div>
+    <div class="scrap-scene" role="group" aria-label="Interaktywny skup puszek">
+      <button id="scrapWindow" class="scrap-window" type="button" aria-expanded="false" aria-controls="scrapSale"><span>Sprzedaj puszki</span></button>
+      <section class="scrap-board" aria-label="Tablica kursów"><h2>SKUP ALUMINIUM</h2><span>Kurs za puszkę</span><strong id="canPrice">—</strong><small id="marketTrend"></small><div class="market-chart" aria-label="Historia kursu puszek"><div class="market-chart-head"><strong>Ostatnia godzina</strong><span>Zmiana za <b id="marketClock">—</b></span></div><div id="marketBars" class="market-bars"></div></div></section>
+      <div id="scrapSale" class="scrap-sale-popup hidden"><div class="scrap-sale-head"><h2>Sprzedaż puszek</h2><button id="scrapClose" type="button" aria-label="Zamknij okienko">×</button></div><label for="sellQuantity">Ilość do sprzedaży</label><div class="sell-row"><input id="sellQuantity" type="number" min="1" step="1" value="1"><button id="sellAll">Wszystkie</button></div><div class="scrap-total"><span>Do wypłaty</span><strong id="sellTotal">0 zł</strong></div><button id="sellCans" class="primary" disabled>Sprzedaj puszki</button></div>
+    </div>
+    <div id="districtPrices" class="remote-prices"></div><button data-city-view="collect" class="secondary">Wróć do zbierania</button>
   </section></div>
 </section>
 <div id="gameMsg" class="msg game-msg" role="status" aria-live="polite"></div>
@@ -265,7 +274,7 @@
 <section class="page" id="page-development"><section class="panel development-panel">
   <div class="page-heading"><div><h1>Rozwój menela</h1><p>Ucz się nowych sztuczek i zwiększaj swoje możliwości. Jedna nauka naraz, także po wylogowaniu.</p></div><b class="pet-wallet">Gotówka: <span id="skillCash">—</span></b></div>
   <div class="power-overview"><div><h2>MenelPower</h2><strong id="powerOverview">—</strong><progress id="powerBar" value="0" max="100" aria-label="MenelPower"></progress></div><div><b>+3 MP / godz.</b><p>Automatyczna regeneracja do limitu meliny.</p></div><div><b id="powerDaily">+4 MP</b><p>Codziennie od 7:00 (czas polski), zależnie od komfortu.</p></div></div>
-  <div id="skillTraining" class="skill-training hidden" role="status"></div>
+  <div id="skillTraining" class="skill-training hidden"><strong id="skillTrainingClock" role="status"></strong><div class="skill-training-actions"><button id="focusTraining" type="button">Koncentracja · 5 MP</button><button id="cancelTraining" class="secondary" type="button">Przerwij naukę</button></div><small id="trainingHelp"></small></div>
   <div class="subnav" role="group" aria-label="Kategorie"><button type="button" class="subtab selected" data-subgroup="skill" data-subtab="economy">Zarabianie</button><button type="button" class="subtab " data-subgroup="skill" data-subtab="knowledge">Znajomości i nauka</button><button type="button" class="subtab " data-subgroup="skill" data-subtab="combat">Pojedynki</button></div><div id="skillCards" class="skill-grid"><p>Wczytywanie umiejętności…</p></div>
 </section></section>
 <section class="page" id="page-career"><section class="panel career-panel">
@@ -278,7 +287,7 @@
 </div><div data-subpane="career:daily" class="subpane hidden"><h2>Cele dzienne</h2><p>Nowa pula o północy czasu polskiego.</p><div id="tasks-day" class="career-grid"></div>
 </div><div data-subpane="career:week" class="subpane hidden"><h2>Cele tygodniowe</h2><p>Nowa pula w poniedziałek. Postęp jest wspólny z celami dziennymi.</p><div id="tasks-week" class="career-grid"></div>
 </div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.21 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.22 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
 <aside id="streetChat" class="street-chat" aria-label="Czat uliczny">
 <header class="chat-head"><span class="chat-dot"></span><strong>Czat uliczny</strong><button id="chatToggle" aria-label="Zwiń lub rozwiń czat" aria-expanded="true">−</button></header>
 <div id="chatBody" class="chat-body">
@@ -290,5 +299,5 @@
 <div id="mailConversation" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailThreadBack" type="button" aria-label="Wróć do poczty">‹</button><strong id="mailThreadName"></strong></div><div id="mailThreadMessages" class="chat-messages" role="log" aria-live="polite"></div><form id="mailReplyForm" class="chat-compose"><textarea id="mailReplyInput" aria-label="Prywatna wiadomość" maxlength="1000" rows="2" placeholder="Napisz prywatnie…" required></textarea><button type="submit">Wyślij</button><button id="mailReplyInvite" type="button" class="hidden">Zaproś do bandy</button></form></div>
 <div id="mailCompose" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailComposeBack" type="button" aria-label="Wróć do poczty">‹</button><strong>Nowa wiadomość</strong></div><form id="mailComposeForm" class="chat-compose mail-new-form"><label for="mailRecipient">Do gracza</label><input id="mailRecipient" maxlength="20" placeholder="Login gracza" required><label for="mailInput">Wiadomość</label><textarea id="mailInput" maxlength="1000" rows="5" placeholder="Treść wiadomości…" required></textarea><button type="submit">Wyślij prywatnie</button><button id="mailInviteButton" type="button" class="hidden">Zaproś do bandy</button></form></div><small id="mailStatus" aria-live="polite"></small></div></div>
 </aside>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=25-mail-weather"></script></body></html>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=26-street-actions"></script></body></html>
 
