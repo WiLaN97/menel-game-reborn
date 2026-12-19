@@ -927,9 +927,7 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 #game .risk-list{display:grid;grid-template-columns:1fr;gap:10px}
 #game .risk-row{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px 18px;background:#33372f;border:1px solid #616357;padding:12px 16px}
 #game .risk-row h3{grid-column:1/-1;margin:0;padding:5px 0;border-bottom:1px solid #575a4e;font-size:15px;color:#e7d8b8}
-#game .risk-thumb{display:block;width:100px;height:100px;border:5px solid #a48e6b;border-bottom-width:12px;box-shadow:1px 3px 5px #171915;background-image:url('/images/street-skills-v1.webp');background-size:200% 200%}
-.risk-thumb-0{background-position:0 0}.risk-thumb-1{background-position:100% 0}.risk-thumb-2{background-position:0 100%}.risk-thumb-3{background-position:100% 100%}
-#game .risk-thumb-4,#game .risk-thumb-5{background-image:url('/images/skill-art-v1.webp');background-size:200% 100%}.risk-thumb-4{background-position:0 0}.risk-thumb-5{background-position:100% 0}
+#game .risk-thumb{display:block;width:100px;height:100px;border:5px solid #a48e6b;border-bottom-width:12px;box-shadow:1px 3px 5px #171915;background-image:url('/images/street-atlas-v28.webp');background-size:600% 400%}
 #game .risk-copy p{font-size:13px;margin:0 0 7px;color:#d9d4c6}
 #game .risk-copy dl{display:grid;gap:4px;margin:8px 0 10px;font-size:12px}
 #game .risk-copy dl>div{display:flex;flex-wrap:wrap;gap:6px}
@@ -989,3 +987,20 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 #game .condition-link span{font-size:inherit}
 #game .inventory-filter,#game .supply-filter{margin:8px 0;gap:4px}
 #game #inventoryCategoryStatus{font-size:13px;font-weight:600;color:#e0cba6}
+
+/* 0.28 – custom industrial wordmark and 24 original, distinct painted thumbnails */
+#game .brand.edition-brand,.auth-head .brand.edition-brand{background:linear-gradient(112deg,#302e28,#3d3c31 60%,#242823);border-bottom:2px solid #aa8f5f;box-shadow:inset 0 1px 0 #b8aa7b50;min-height:62px;padding:10px 15px;align-items:center;justify-content:flex-start;gap:12px}
+#game .edition-wordmark,.auth-head .edition-wordmark{display:flex;align-items:baseline;gap:5px;color:#e6d8b8;font-family:Impact,"Arial Black",Arial,sans-serif;font-weight:950;line-height:1;letter-spacing:-.04em;font-size:clamp(28px,4vw,43px);text-shadow:2px 3px 0 #131712}
+#game .edition-wordmark .edition-game,.auth-head .edition-wordmark .edition-game{color:#d39c5d;text-shadow:2px 3px 0 #1b1710}
+#game .edition-subtitle,.auth-head .edition-subtitle{color:#d3c5a5;font-size:10px;letter-spacing:.18em;border-left:1px solid #a48d62;padding:3px 0 3px 12px;text-shadow:0 1px #111;white-space:nowrap}
+.auth-head .brand.edition-brand{flex-direction:column;align-items:flex-start;gap:7px;min-height:105px;padding:14px 19px}
+.auth-head .edition-wordmark{font-size:clamp(32px,5vw,57px)}
+.auth-head .edition-subtitle{border:0;padding:0;letter-spacing:.25em}
+#game .skill-art,#game .risk-thumb,#game .action-collect{background-image:url('/images/street-atlas-v28.webp');background-repeat:no-repeat;background-size:600% 400%;background-origin:padding-box}
+#game .risk-thumb-0{background-position:0 0}#game .risk-thumb-1{background-position:20% 0}#game .risk-thumb-2{background-position:40% 0}#game .risk-thumb-3{background-position:60% 0}#game .risk-thumb-4{background-position:80% 0}#game .risk-thumb-5{background-position:100% 0}
+#game .risk-thumb-6{background-position:0 33.333333%}#game .risk-thumb-7{background-position:20% 33.333333%}#game .risk-thumb-8{background-position:40% 33.333333%}#game .risk-thumb-9{background-position:60% 33.333333%}#game .risk-thumb-10{background-position:80% 33.333333%}#game .risk-thumb-11{background-position:100% 33.333333%}
+#game .skill-attack{background-position:0 66.666667%}#game .skill-defense{background-position:20% 66.666667%}#game .skill-dexterity{background-position:40% 66.666667%}#game .skill-resourceful{background-position:60% 66.666667%}#game .skill-education{background-position:80% 66.666667%}#game .skill-music{background-position:100% 66.666667%}
+#game .skill-contacts{background-position:0 100%}#game .skill-focus{background-position:20% 100%}#game .skill-pickpocket{background-position:40% 100%}#game .skill-eagle{background-position:60% 100%}#game .skill-wise{background-position:80% 100%}#game .action-collect{background-position:100% 100%}
+#game .potential-display{display:grid;gap:4px;padding:8px 10px;margin:6px 0;border:1px solid #76745e;background:#393d32;color:#e5d7af}
+#game .potential-display small{font-size:11px;color:#bab59f}
+@media(max-width:600px){#game .brand.edition-brand{min-height:52px;padding:8px;gap:8px}#game .edition-wordmark{font-size:clamp(25px,6.1vw,34px)}#game .edition-subtitle{font-size:8px;letter-spacing:.1em;padding-left:7px}}

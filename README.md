@@ -47,3 +47,8 @@ Ustaw zmienne `DATABASE_URL` i `SESSION_SECRET`. Dla prywatnego adresu PostgreSQ
 
 ## Aktualizacja 0.27.2
 - Klikalne wskaźniki kondycji w górnym pasku i profilu. Najedzenie, Upojenie, Nikotyna prowadzą do odpowiednich kategorii własnego inwentarza, Higiena do mycia. Przycisk Sklep przekazuje kategorię do supermarketu.
+
+## Aktualizacja 0.28
+- Wspólny losowy potencjał wszystkich dzielnic 55–190% bazowego tempa, zmieniający się co 30 minut. Wpływa na liczbę puszek i jest zapisywany pośrednio w nagrodzie ustalonej przy starcie zbierania. Widoczny na liście dzielnic, mapie i ekranie zbierania.
+- Zakupy w supermarkecie oraz korzystanie z zapasów są możliwe także podczas aktywnych zajęć i podróży; nie przerywają ich i nie przeliczają już zapisanej nagrody. Higiena możliwa podczas zajęć, z wyjątkiem przejazdu.
+- Nowy logotyp i 24 autorskie ilustracje: 12 akcji ryzyka, 11 umiejętności, 1 zbieranie.
