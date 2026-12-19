@@ -674,18 +674,18 @@ const WORK=[
 ];
 // Original fictional action scenarios; outcomes are abstract game rolls.
 const RISK_ACTIONS=[
- ["lost-fant","Zaginiony fant","Drobna sprawa w osiedlowej kronice.",10,3,1,5,120,75,25],
- ["mysterious-parcel","Tajemnicza paczka","Nie wiadomo, co przyniesie ten interes.",15,4,1,8,180,80,40],
- ["market-deal","Podejrzany interes na targu","W miejskiej opowieści okazja może okazać się pułapką.",20,5,2,12,300,85,60],
- ["street-scam","Uliczny przekręt","Fikcyjna próba szczęścia z ryzykiem utraty gotówki.",30,6,3,17,550,80,100],
- ["missing-wallet","Sprawa zaginionego portfela","Kolejna zagadka z kart kroniki miasta.",45,7,4,24,850,85,160],
- ["counterfeit-story","Historia fałszywego banknotu","Abstrakcyjne zdarzenie fabularne z losowym wynikiem.",60,8,5,35,1350,80,250],
- ["night-deal","Nocny układ","Tajemnicza sprawa wymagająca doświadczenia.",75,9,7,50,2200,85,400],
- ["harbour-secret","Portowa tajemnica","Rozdział szczecińskiej kroniki pod znakiem ryzyka.",90,10,9,70,3500,85,600],
- ["black-market","Czarny rynek","Fikcyjny incydent z większą stawką.",120,12,12,105,6000,80,1000],
- ["warehouse-story","Sprawa starego magazynu","Niepewne zakończenie osiedlowej legendy.",180,14,16,155,10000,85,1600],
- ["city-conspiracy","Miejska intryga","Długa, ryzykowna historia dla doświadczonych postaci.",240,16,20,225,18000,85,2500],
- ["urban-legend","Legenda nad Odrą","Najtrudniejsza sprawa w miejskiej kronice.",360,20,25,350,32000,90,4500]
+ ["lost-fant","Zaginiony fant","Drobna sprawa w osiedlowej kronice.",10,3,1,5,4000,75,25],
+ ["mysterious-parcel","Tajemnicza paczka","Nie wiadomo, co przyniesie ten interes.",15,4,1,8,6000,80,40],
+ ["market-deal","Podejrzany interes na targu","W miejskiej opowieści okazja może okazać się pułapką.",20,5,2,12,9000,85,60],
+ ["street-scam","Uliczny przekręt","Fikcyjna próba szczęścia z ryzykiem utraty gotówki.",30,6,3,17,14000,80,100],
+ ["missing-wallet","Sprawa zaginionego portfela","Kolejna zagadka z kart kroniki miasta.",45,7,4,24,20000,85,160],
+ ["counterfeit-story","Historia fałszywego banknotu","Abstrakcyjne zdarzenie fabularne z losowym wynikiem.",60,8,5,35,30000,80,250],
+ ["night-deal","Nocny układ","Tajemnicza sprawa wymagająca doświadczenia.",75,9,7,50,43000,85,400],
+ ["harbour-secret","Portowa tajemnica","Rozdział szczecińskiej kroniki pod znakiem ryzyka.",90,10,9,70,60000,85,600],
+ ["black-market","Czarny rynek","Fikcyjny incydent z większą stawką.",120,12,12,105,90000,80,1000],
+ ["warehouse-story","Sprawa starego magazynu","Niepewne zakończenie osiedlowej legendy.",180,14,16,155,140000,85,1600],
+ ["city-conspiracy","Miejska intryga","Długa, ryzykowna historia dla doświadczonych postaci.",240,16,20,225,200000,85,2500],
+ ["urban-legend","Legenda nad Odrą","Najtrudniejsza sprawa w miejskiej kronice.",360,20,25,350,300000,90,4500]
 ].map(([id,name,description,minutes,mp,minLevel,xp,maxCents,maxChance,maxLoss])=>({id,name,description,minutes,mp,minLevel,xp,maxCents,maxChance,maxLoss}));
 const riskForKey=key=>RISK_ACTIONS.find(a=>"risk:"+a.id===key);
 function riskChance(a,p){const skills=skillLevels(p);return Math.min(a.maxChance,Math.max(15,55-a.minLevel+skills.dexterity+skills.pickpocket*2+Math.floor(cleanliness(p)/20)));}

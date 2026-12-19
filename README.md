@@ -33,3 +33,6 @@ Ustaw zmienne `DATABASE_URL` i `SESSION_SECRET`. Dla prywatnego adresu PostgreSQ
 - 12 autorskich fikcyjnych akcji ryzyka: 10–360 minut, stopnie trudności, koszt MP, maksymalna nagroda i strata. Wynik zapisuje się przy starcie i jest odbierany po czasie; zajęcie trwa offline oraz wyklucza równoczesną fuchę lub zbieranie.
 - Osobny Inwentarz z posiadanymi zapasami, liczbą puszek, ostatnim znaleziskiem i historią 50 ostatnich tras. Szczegóły przedmiotów są zapisywane od 0.26, starsze trasy pokazują jedynie liczbę puszek.
 - Kompaktowy, tekstowy pasek nawigacji retro.
+
+## Aktualizacja 0.26.1
+- Znacznie zwiększone nagrody za udane akcje ryzyka: 20–40 zł na początku, do 1500–3000 zł w najtrudniejszej akcji. Przedział widoczny w katalogu. Szanse, ryzyko strat, MP i czas pozostają bez zmian, a wcześniej rozpoczęte akcje zachowują zapisany wynik.
