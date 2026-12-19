@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=38-lombard"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=39-pets"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -282,11 +282,11 @@
 <section class="page" id="page-pets"><section class="panel pets-panel">
   <div class="page-heading"><div><h1>Zwierzęta</h1><p>Twoje zwierzaki, ich statystyki i spacery.</p></div><b class="pet-wallet">Gotówka: <span id="petCash">—</span></b></div>
 <div class="subnav" role="group" aria-label="Kategorie"><button type="button" class="subtab selected" data-subgroup="pets" data-subtab="active">Moje zwierzaki</button><button type="button" class="subtab " data-subgroup="pets" data-subtab="adopt">Przygarnij</button><button type="button" class="subtab " data-subgroup="pets" data-subtab="walk">Spacery</button></div><div data-subpane="pets:active" class="subpane ">  <div id="activePet" class="active-pet"><div><h2>Nie masz jeszcze zwierzaka</h2><p>Wybierz pierwszego kompana z listy.</p></div></div><div class="pet-owned-head"><h2>Twoja kolekcja</h2><span id="petOwnedCount"></span></div><div id="ownedPetList" class="pet-catalogue"></div>
-</div><div data-subpane="pets:adopt" class="subpane hidden">  <div class="pet-controls"><h2>Zwierzęta do przygarnięcia</h2><label><input type="checkbox" id="petsAvailable"> Tylko dostępne za gotówkę i XP</label></div>
+</div><div data-subpane="pets:adopt" class="subpane hidden">  <div class="pet-controls"><h2>Sklep zoologiczny</h2><label><input type="checkbox" id="petsAvailable"> Tylko zwierzęta, na które mnie stać</label></div>
   
   
 <div id="petCatalogue" class="pet-catalogue" aria-live="polite">Wczytywanie zwierząt…</div>
-  <p class="pet-footnote">Nowo przygarnięty zwierzak staje się aktywnym kompanem. W zakładce Moje zwierzaki możesz go zmienić bez opłat.</p>
+  <p class="pet-footnote">Nowo kupiony zwierzak staje się aktywnym kompanem. W zakładce Moje zwierzaki możesz go zmienić bez opłat. <a href="/pet-photo-credits.html" target="_blank" rel="noopener">Źródła i licencje fotografii</a>.</p>
 </div><div data-subpane="pets:walk" class="subpane hidden"><section id="petWalkSection"><h2>Więź ze zwierzakiem</h2><div class="career-active pet-walk"><div id="petWalkPanel"></div><p id="petWalkStatus"></p><button id="petWalkStart">Wyślij na spacer · 3 MP</button><button id="petWalkClaim" class="hidden">Odbierz wynik spaceru</button></div></section>
 </div></section></section>
 <section class="page" id="page-pvp"><section class="panel pvp-panel"><div class="page-heading"><div><h1>Uliczne pojedynki</h1><p>Dobrowolne walki wirtualne na Twoim osiedlu. Od poziomu 2, z graczami w granicach dwóch poziomów.</p></div><button id="pvpToggle">Włącz pojedynki</button></div>
@@ -341,7 +341,7 @@
 </div><div data-subpane="career:daily" class="subpane hidden"><h2>Cele dzienne</h2><p>Nowa pula o północy czasu polskiego.</p><div id="tasks-day" class="career-grid"></div>
 </div><div data-subpane="career:week" class="subpane hidden"><h2>Cele tygodniowe</h2><p>Nowa pula w poniedziałek. Postęp jest wspólny z celami dziennymi.</p><div id="tasks-week" class="career-grid"></div>
 </div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.30 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.31 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
 </div><!-- game-workbench -->
 <aside id="streetChat" class="street-chat" aria-label="Czat uliczny">
 <header class="chat-head"><span class="chat-dot"></span><strong>Czat uliczny</strong><button id="chatToggle" aria-label="Zwiń lub rozwiń czat" aria-expanded="true">−</button></header>
@@ -354,5 +354,5 @@
 <div id="mailConversation" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailThreadBack" type="button" aria-label="Wróć do poczty">‹</button><strong id="mailThreadName"></strong></div><div id="mailThreadMessages" class="chat-messages" role="log" aria-live="polite"></div><form id="mailReplyForm" class="chat-compose"><textarea id="mailReplyInput" aria-label="Prywatna wiadomość" maxlength="1000" rows="2" placeholder="Napisz prywatnie…" required></textarea><button type="submit">Wyślij</button><button id="mailReplyInvite" type="button" class="hidden">Zaproś do bandy</button></form></div>
 <div id="mailCompose" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailComposeBack" type="button" aria-label="Wróć do poczty">‹</button><strong>Nowa wiadomość</strong></div><form id="mailComposeForm" class="chat-compose mail-new-form"><label for="mailRecipient">Do gracza</label><input id="mailRecipient" maxlength="20" placeholder="Login gracza" required><label for="mailInput">Wiadomość</label><textarea id="mailInput" maxlength="1000" rows="5" placeholder="Treść wiadomości…" required></textarea><button type="submit">Wyślij prywatnie</button><button id="mailInviteButton" type="button" class="hidden">Zaproś do bandy</button></form></div><small id="mailStatus" aria-live="polite"></small></div></div>
 </aside>
-<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=38-lombard"></script></body></html>
+<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=39-pets"></script></body></html>
 

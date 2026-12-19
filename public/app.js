@@ -384,14 +384,14 @@ document.querySelectorAll("[data-avatar]").forEach(b=>b.onclick=async()=>{
   catch(e){if(request===avatarRequest)$("#avatarStatus").textContent=e.message}
   finally{if(request===avatarRequest){avatarBusy=false;renderProfile()}}
 });
-function petPortrait(p){return '<div class="pet-portrait pet-art pet-art-'+esc(p.id)+'" role="img" aria-label="'+esc(p.name)+'"></div>'}
+function petPortrait(p){return '<img class="pet-portrait pet-art pet-photo" src="/images/pets-v31/'+esc(p.id)+'.webp" alt="'+esc(p.name)+'" loading="lazy">'}
 function petStats(p,bonus=0){return '<div class="pet-stats"><span>Atak <b>+'+(p.attack+bonus)+'</b></span><span>Obrona <b>+'+(p.defense+bonus)+'</b></span><span>Datki <b>+'+(p.donationBonus+bonus)+'%</b></span></div>'}
 function petBond(id){return Math.min(20,Math.floor(Math.sqrt(Math.max(0,Number(player?.petWalks?.[id])||0)))+1)}
 function renderPets(){
  if(!player)return;
  $("#petCash").textContent=money(player.cashCents);
  const a=player.pet,owned=new Set(player.ownedPets||[]),rank=player.petRank||1;
- $("#petOwnedCount").textContent=owned.size+" / "+(petCatalog.length||16);
+ $("#petOwnedCount").textContent=owned.size+" / "+(petCatalog.length||30);
  $("#activePet").innerHTML=a?petPortrait(a)+'<div class="active-pet-copy"><div class="active-pet-title"><h2>'+esc(a.name)+'</h2><span class="pet-status">Aktywny</span></div>'+petStats(a,rank-1)+'<div class="pet-bond"><span>Więź: '+rank+' / 20</span><progress max="20" value="'+rank+'"></progress></div><p>'+(player.petTrip?esc(player.petTrip.name)+' jest na spacerze.':'Gotowy do spaceru.')+'</p><button class="secondary" data-pet-view="walk">Spacery</button></div>':'<div><h2>Nie masz jeszcze zwierzaka</h2><button data-pet-view="adopt">Przygarnij pierwszego kompana</button></div>';
  if(!petCatalog.length)return;
  const list=petCatalog.filter(p=>!owned.has(p.id)&&(!$("#petsAvailable").checked||(player.xp>=p.minXP&&player.cashCents>=p.priceCents)));
@@ -399,8 +399,8 @@ function renderPets(){
  $("#ownedPetList").innerHTML=ownedList.map(p=>{const active=p.id===a?.id,level=petBond(p.id);return '<article class="pet-card owned-pet '+(active?'pet-active':'')+'">'+petPortrait(p)+'<div class="pet-copy"><div class="pet-card-title"><h3>'+esc(p.name)+'</h3>'+(active?'<span class="pet-status">Aktywny</span>':'')+'</div>'+petStats(p,level-1)+'<small>Więź '+level+'/20 · spacery: '+(player.petWalks?.[p.id]||0)+'</small><button data-pet="'+esc(p.id)+'" data-pet-action="activate" '+(active||petBusy?'disabled':'')+'>'+(active?'Wybrany':'Ustaw jako kompana')+'</button></div></article>'}).join("")||'<p class="pet-empty">Nie masz jeszcze zwierząt. Przejdź do zakładki Przygarnij.</p>';
  $("#petCatalogue").innerHTML=list.map(p=>{
  const locked=player.xp<p.minXP,poor=player.cashCents<p.priceCents;
- const label=locked?"Brakuje "+(p.minXP-player.xp).toLocaleString("pl-PL")+" XP":poor?"Brakuje "+money(p.priceCents-player.cashCents):"Przygarnij";
- return '<article class="pet-card '+(locked?'pet-locked':'')+'">'+petPortrait(p)+'<div class="pet-copy"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p>'+petStats(p)+'<div class="pet-price"><b>'+money(p.priceCents)+'</b><span>'+p.minXP.toLocaleString("pl-PL")+' XP</span></div><button data-pet="'+esc(p.id)+'" data-pet-action="buy" '+(locked||poor||petBusy?'disabled':'')+'>'+label+'</button></div></article>'
+ const label="Kup za "+money(p.priceCents);
+ return '<article class="pet-card '+(locked?'pet-locked':'')+'">'+petPortrait(p)+'<div class="pet-copy"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p>'+petStats(p)+'<div class="pet-price"><b>'+money(p.priceCents)+'</b>'+(poor?'<span>Brakuje '+money(p.priceCents-player.cashCents)+'</span>':'')+'</div><button data-pet="'+esc(p.id)+'" data-pet-action="buy" '+(locked||poor||petBusy?'disabled':'')+'>'+label+'</button></div></article>'
  }).join("")||'<p class="pet-empty">'+(owned.size===petCatalog.length?'Masz już wszystkie zwierzaki.':'Brak zwierząt spełniających filtr.')+'</p>';
  document.querySelectorAll("[data-pet-view]").forEach(b=>b.onclick=()=>chooseSub("pets",b.dataset.petView));
  document.querySelectorAll("[data-pet]").forEach(b=>b.onclick=async()=>{

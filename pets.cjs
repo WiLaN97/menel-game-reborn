@@ -1,0 +1,35 @@
+// Original Polish descriptions; base statistics and prices from the approved balancing table.
+const rows=[
+ ["roach","Karaluch",1,0,0,0,"Lokator znaleziony w bucie. Przeżyliście razem sporo przygód, ale do dalszej kariery przyda się odważniejszy kompan."],
+ ["goldfish","Złota rybka",100,1,1,1,"W starciu niewiele pomoże, za to jej kolor przyciąga życzliwe spojrzenia."],
+ ["mouse","Mysz",150,2,3,7,"Mały gryzoń wypatrzony przy zoologicznym. Trudno przejść obojętnie obok tych uszu."],
+ ["hamster","Chomik",380,5,4,12,"Gdy zwykła mysz nie robi już wrażenia, puchaty chomik potrafi wzbudzić więcej sympatii."],
+ ["budgie","Papużka falista",500,7,5,16,"Kolorowy ptaszek, którego Twój kumpel Zdzich chętnie by podziwiał. Bywa niezłym hałaśnikiem."],
+ ["pigeon","Gołąb",750,8,3,1,"Stały bywalec miejskich placów. Z nim na ramieniu na pewno zwrócisz uwagę ekipy."],
+ ["rat","Szczur",1500,10,5,0,"Zna podziemia miasta. W świecie gry to tani i zadziorny kompan, choć nie wzbudza zachwytu przechodniów."],
+ ["rabbit","Zając",2250,13,10,17,"Długie uszy budzą sympatię, a szybkie nogi i zęby przydają się w ulicznych przygodach."],
+ ["ferret","Fretka",7500,18,15,19,"Zwinny następca zająca. Niepozorna, ciekawska i zawsze gotowa do kolejnej eskapady."],
+ ["cat","Kot",8500,25,20,32,"Mistrz podwórkowych zakamarków. Łączy spryt z talentem do zjednywania sobie ludzi."],
+ ["falcon","Sokół",8800,27,25,22,"Bystre oczy i błyskawiczny lot czynią z niego znakomitego obserwatora. Jego sylwetka budzi respekt."],
+ ["snake","Wąż",9500,44,38,10,"Cichy i niepokojący uliczny towarzysz. Niewielu przechodniów odważy się podejść."],
+ ["goat","Koza",10000,36,40,21,"Mocne rogi i uparty charakter. Zapewnij jej towarzystwo, a odwdzięczy się wierną obecnością."],
+ ["poodle","Pudel",20000,28,29,62,"Spacer z eleganckim pudlem nadaje nawet znoszonemu płaszczowi odrobinę luksusu."],
+ ["trained-mouse","Tresowana mysz",22000,43,37,253,"Niezwykłe sztuczki małego futrzaka przyciągają tłumy. W grze jego największym talentem jest zdobywanie datków."],
+ ["eagle","Orzeł",30000,39,41,38,"Dumny ptak o czujnym wzroku. W grze pozostaje przy Twoim boku niezależnie od sytuacji."],
+ ["dog","Owczarek niemiecki",60000,55,45,43,"Przypomina bohatera serialu o komisarzu Rexie. Łączy urok wiernego psa z imponującą siłą."],
+ ["pitbull","Pit bull",100000,65,59,1,"Atletyczny pies o imponującej sylwetce. W fikcyjnych pojedynkach ma świetne statystyki, lecz niewielką premię do datków."],
+ ["cocker","Cocker spaniel",147000,59,40,56,"Angielski kompan myśliwych, przywiązany do opiekuna i lubiany przez przechodniów."],
+ ["chihuahua","Chihuahua",200000,32,28,133,"Malutki celebryta ulicy. Siłą nie imponuje, za to ma ogromny talent do przyciągania publiczności."],
+ ["horse","Koń",250000,62,69,80,"Zwierzę znane dotąd z okładek czasopism. Z bliska zachwyca rozmiarami i elegancją."],
+ ["giraffe","Żyrafa",300000,71,82,98,"Takiego kompana w Szczecinie nikt się nie spodziewa. Nad tłumem widać go z daleka."],
+ ["hippo","Hipopotam",350000,74,89,34,"Kto potrzebuje zwykłego psa, gdy można przechadzać się z tak pokaźnym towarzyszem?"],
+ ["crocodile","Krokodyl",480000,95,75,30,"Egzotyczny olbrzym z australijskim rodowodem. W fikcyjnej walce świetny, przy zbieraniu datków mniej przekonujący."],
+ ["tiger","Tygrys",500000,136,46,69,"Pasiasty gwiazdor rodem z widowiska w Las Vegas. Jego siła w grze robi wrażenie."],
+ ["monkey","Małpka",600000,52,43,230,"Bystra, zwinna i pełna pomysłów. Potrafi rozbawić tłum i pomóc uzbierać więcej groszy."],
+ ["rhino","Nosorożec",700000,100,95,39,"Potężny kompan o masywnej sylwetce i charakterystycznym rogu. W grze zapewnia wyjątkowo mocną obronę."],
+ ["elephant","Słoń",2500000,110,101,42,"Najbardziej okazały towarzysz miejskich przechadzek. Z takim olbrzymem zyskujesz królewską prezencję."],
+ ["bear","Niedźwiedź",6900000,138,87,64,"Polarny olbrzym, którego wygląd budzi podziw. W grze łączy ogromną siłę z premią do współczucia."],
+ ["mammoth","Mamut",15000000,138,87,67,"Legendarny bohater epoki lodowcowej powraca w naszym fikcyjnym Szczecinie. Najdroższy kompan w całej kolekcji."]
+];
+const PETS=rows.map(([id,name,priceCents,attack,defense,donationBonus,description])=>({id,name,priceCents,minXP:0,attack,defense,donationBonus,description}));
+module.exports={PETS};
