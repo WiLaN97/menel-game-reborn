@@ -433,8 +433,8 @@ $("#gangForm").onsubmit=e=>{e.preventDefault();featureAction("/api/gangs",{name:
 $("#leaveGang").onclick=()=>{if(confirm("Opuścić bandę?"))featureAction("/api/gangs/leave",{},async()=>{await loadGangs();const d=await api("/api/me");if(d.player)renderPlayer(d.player)})};
 $("#streetEventButton").onclick=()=>featureAction("/api/events/search",{},d=>{$("#streetEventResult").textContent=d.message});
 function extraTick(){if(!player)return;careerTick();const now=Date.now()+clockOffset,remain=player.streetEventAt-now;
- $("#streetEventButton").disabled=featureBusy||!!job||!!player.work||!!player.journey||player.energy<4||remain>0;
- $("#streetEventHint").textContent=remain>0?"Kolejna okazja za "+countdown(remain):"Rozejrzyj się za okazją. Wynik jest losowy.";
+ $("#streetEventButton").disabled=featureBusy||!!player.journey||player.energy<4||remain>0;
+ $("#streetEventHint").textContent=remain>0?"Kolejna okazja za "+countdown(remain):player.journey?"Dostępne po zakończeniu przejazdu.":player.energy<4?"Potrzebujesz 4 MP.":"Rozejrzyj się za okazją. Wynik jest losowy.";
  const wait=player.pvp.nextAt-now,eligible=player.pvp.enabled&&!job&&!player.work&&!player.journey&&player.energy>=10&&wait<=0&&!featureBusy;
  $("#pvpStatus").textContent=!player.pvp.enabled?"Włącz pojedynki, aby walczyć.":job||player.work||player.journey?"Zakończ aktualne zajęcie.":wait>0?"Kolejny pojedynek za "+countdown(wait):player.energy<10?"Brakuje MenelPower.":"Możesz rozpocząć pojedynek.";
  document.querySelectorAll("[data-fight]").forEach(b=>b.disabled=!eligible);
