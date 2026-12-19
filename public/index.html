@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=14-melina"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=15-nav"></head>
 <body><div class="shell">
 <header class="auth-head" id="authHead"><div class="brand"><span class="sr-only">Menel Game Reborn</span></div></header>
 <main id="auth" class="auth"><section class="panel"><div class="eyebrow">POWRÓT NA ULICĘ</div><h1>Witaj w Szczecinie!</h1><p>Zacznij przygodę na Stołczynie albo wróć do gry.</p><div class="tabs"><button class="tab active" data-mode="login">Logowanie</button><button class="tab" data-mode="register">Rejestracja</button></div><form id="authForm"><label>Login<input name="username" minlength="3" maxlength="20" required autocomplete="username"></label><label>Hasło<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><button class="primary" id="authSubmit">Wejdź do gry</button></form><p id="authMsg" class="msg"></p></section></main>
@@ -13,7 +13,16 @@
   <div class="topinfo"><span>Beta test 0.11 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
 </header>
 <nav class="mainnav" aria-label="Nawigacja gry">
-<button class="navlink active" data-page="city" aria-current="page"><span class="sr-only">Miasto</span></button><button class="navlink" data-page="shop"><span class="sr-only">Sklep</span></button><button class="navlink melina-nav" data-page="melina"><span class="melina-art melina-art-mattress nav-melina-icon" aria-hidden="true"></span><span>Melina</span></button><button class="navlink" data-page="pets"><span class="sr-only">Zwierzęta</span></button><button class="navlink" data-page="gangs"><span class="sr-only">Bandy</span></button><button class="navlink" data-page="ranking"><span class="sr-only">Rankingi</span></button><button class="navlink" data-page="chat"><span class="sr-only">Czat</span></button><button class="navlink profile-nav" data-page="profile"><span class="avatar-art avatar-1 nav-avatar" aria-hidden="true"></span><span>Profil</span></button><button class="navlink" data-page="settings"><span class="sr-only">Ustawienia</span></button></nav>
+<button class="navlink active" data-page="city" aria-current="page"><span class="nav-icon nav-icon-city" aria-hidden="true"></span><span class="nav-label">Miasto</span></button>
+<button class="navlink" data-page="shop"><span class="nav-icon nav-icon-shop" aria-hidden="true"></span><span class="nav-label">Sklep</span></button>
+<button class="navlink" data-page="melina"><span class="nav-icon nav-icon-melina" aria-hidden="true"></span><span class="nav-label">Melina</span></button>
+<button class="navlink" data-page="pets"><span class="nav-icon nav-icon-pets" aria-hidden="true"></span><span class="nav-label">Zwierzęta</span></button>
+<button class="navlink" data-page="gangs"><span class="nav-icon nav-icon-gangs" aria-hidden="true"></span><span class="nav-label">Bandy</span></button>
+<button class="navlink" data-page="ranking"><span class="nav-icon nav-icon-ranking" aria-hidden="true"></span><span class="nav-label">Rankingi</span></button>
+<button class="navlink" data-page="chat"><span class="nav-icon nav-icon-chat" aria-hidden="true"></span><span class="nav-label">Czat</span></button>
+<button class="navlink" data-page="profile"><span class="nav-icon nav-icon-profile" aria-hidden="true"></span><span class="nav-label">Profil</span></button>
+<button class="navlink" data-page="settings"><span class="nav-icon nav-icon-settings" aria-hidden="true"></span><span class="nav-label">Ustawienia</span></button>
+</nav>
 <section class="stats" aria-label="Statystyki postaci">
 <div class="stat stat-cash"><div><small>Gotówka:</small><strong id="cash">—</strong></div></div>
 <div class="stat stat-cans"><div><small>Puszki:</small><strong id="cans">—</strong></div></div>
@@ -227,5 +236,5 @@
   </div>
 </section></section>
 <section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.11 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=14-melina"></script></body></html>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=15-nav"></script></body></html>
 

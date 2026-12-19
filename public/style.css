@@ -70,13 +70,6 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .profile-numbers .star{background-image:var(--art);background-repeat:no-repeat;background-size:3980.95238% 2240.47619%;background-position:55.70552% 4.33815%;}
 .profile-numbers .bolt{background-image:var(--art);background-repeat:no-repeat;background-size:3980.95238% 2240.47619%;background-position:63.49693% 4.33815%;}
 .logout{background-image:var(--art);background-repeat:no-repeat;background-size:1202.87770% 1920.40816%;background-position:98.82583% 6.39013%;}
-.navlink[data-page=city]{background-image:var(--art);background-repeat:no-repeat;background-size:696.66667% 1363.76812%;background-position:1.67598% 14.33486%;}
-.navlink[data-page=shop]{background-image:var(--art);background-repeat:no-repeat;background-size:763.47032% 1363.76812%;background-position:18.71989% 14.33486%;}
-.navlink[data-page=pets]{background-image:var(--art);background-repeat:no-repeat;background-size:688.06584% 1363.76812%;background-position:34.91952% 14.33486%;}
-.navlink[data-page=gangs]{background-image:var(--art);background-repeat:no-repeat;background-size:743.11111% 1363.76812%;background-position:51.62405% 14.33486%;}
-.navlink[data-page=ranking]{background-image:var(--art);background-repeat:no-repeat;background-size:723.80952% 1363.76812%;background-position:67.93893% 14.33486%;}
-.navlink[data-page=chat]{background-image:var(--art);background-repeat:no-repeat;background-size:840.20101% 1363.76812%;background-position:82.62050% 14.33486%;}
-.navlink[data-page=settings]{background-image:var(--art);background-repeat:no-repeat;background-size:739.82301% 1363.76812%;background-position:98.61687% 14.33486%;}
 .stat-cash{background-image:var(--art);background-repeat:no-repeat;background-size:490.32258% 1254.66667%;background-position:1.35237% 24.24942%;}
 .stat-cans{background-image:var(--art);background-repeat:no-repeat;background-size:512.88344% 1254.66667%;background-position:27.11738% 24.24942%;}
 .stat-level{background-image:var(--art);background-repeat:no-repeat;background-size:574.57045% 1254.66667%;background-position:50.47067% 24.24942%;}
@@ -246,3 +239,46 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .melina-art-sack{background-position:33.333333% 100%}
 .melina-art-trolley{background-position:66.666667% 100%}
 .melina-art-cart{background-position:100.000000% 100%}
+
+/* Unified illustrated navigation: nine buttons, one palette and icon atlas */
+.mainnav{
+ display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;
+ padding:5px;background:#282c1c;border:2px solid #71734c;border-radius:8px;
+}
+.mainnav .navlink,.mainnav .navlink:not(:first-child){
+ display:flex;align-items:center;justify-content:center;gap:clamp(4px,.45cqw,9px);min-width:0;
+ height:clamp(40px,4.2cqw,70px);aspect-ratio:auto;padding:5px 4px;
+ background:linear-gradient(180deg,#9bd125 0%,#80b921 13%,#629d16 52%,#49791b 100%);
+ color:#fff9e6;font:bold clamp(11px,1.45cqw,23px)/1 Arial,Helvetica,sans-serif;
+ -webkit-text-stroke:.2px #17260c;text-shadow:1px 2px 2px #1e350d;
+ border:2px solid #273817;border-radius:7px;box-shadow:inset 0 0 0 2px #b1d05d,inset 0 -4px 5px #365b12,0 1px 2px #12190c;
+}
+.mainnav .navlink.active{
+ background:linear-gradient(180deg,#abd83d,#81b523 45%,#51851b);
+ border-color:#d4cb67;box-shadow:inset 0 0 0 2px #e6e98b,inset 0 -3px 4px #42641a,0 1px 3px #10190b;
+}
+.mainnav .navlink:hover{filter:brightness(1.13)}
+.nav-icon{display:block;width:clamp(24px,2.9cqw,48px);aspect-ratio:1/1;flex:none;
+ background-image:url("/images/navigation-icons-v1.webp");background-repeat:no-repeat;background-size:300% 300%;
+ filter:drop-shadow(0 1px 1px #24401380);
+}
+.nav-label{white-space:nowrap;min-width:0}
+.nav-icon-city{background-position:0% 0%}
+.nav-icon-shop{background-position:50% 0%}
+.nav-icon-melina{background-position:100% 0%}
+.nav-icon-pets{background-position:0% 50%}
+.nav-icon-gangs{background-position:50% 50%}
+.nav-icon-ranking{background-position:100% 50%}
+.nav-icon-chat{background-position:0% 100%}
+.nav-icon-profile{background-position:50% 100%}
+.nav-icon-settings{background-position:100% 100%}
+
+@media(min-width:851px) and (max-width:1100px){
+ .mainnav .navlink,.mainnav .navlink:not(:first-child){gap:2px;padding:4px 2px;font-size:clamp(10.5px,1.3cqw,14px)}
+ .nav-icon{width:clamp(20px,2.55cqw,28px)}
+}
+@media(max-width:850px){
+ .mainnav{grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 5px 6px;gap:5px}
+ .mainnav .navlink,.mainnav .navlink:not(:first-child){height:clamp(42px,8cqw,62px);aspect-ratio:auto;font-size:clamp(12px,2.25cqw,18px);gap:7px;padding:5px}
+ .nav-icon{width:clamp(24px,5.9cqw,38px)}
+}

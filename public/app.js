@@ -102,7 +102,7 @@ function renderProfileActivity(){
 function renderProfile(){
   if(!player)return;
   const p=player,key=AVATAR_KEYS.includes(p.avatarKey)?p.avatarKey:AVATAR_KEYS[0],pet=p.pet;
-  for(const el of [$("#characterAvatar"),$(".nav-avatar")]){el.classList.remove(...AVATAR_KEYS);el.classList.add(key)}
+  for(const el of [$("#characterAvatar")]){el.classList.remove(...AVATAR_KEYS);el.classList.add(key)}
   $("#characterName").textContent=p.username;$("#characterDistrict").textContent=p.district?.name||"Szczecin";
   $("#characterLevel").textContent=p.level;$("#characterXP").textContent=p.xp+" XP";
   const progress=((p.xp%100)+100)%100;$("#characterXPBar").value=progress;$("#characterNextXP").textContent=(100-progress)+" XP do kolejnego poziomu";
