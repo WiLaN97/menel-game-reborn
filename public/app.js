@@ -384,7 +384,7 @@ document.querySelectorAll("[data-avatar]").forEach(b=>b.onclick=async()=>{
   catch(e){if(request===avatarRequest)$("#avatarStatus").textContent=e.message}
   finally{if(request===avatarRequest){avatarBusy=false;renderProfile()}}
 });
-function petPortrait(p){return '<img class="pet-portrait pet-art pet-photo" src="/images/pets-v31/'+esc(p.id)+'.webp" alt="'+esc(p.name)+'" loading="lazy">'}
+function petPortrait(p){return '<img class="pet-portrait pet-art pet-photo" src="/images/pets-v31/'+esc(p.id)+'.webp" alt="'+esc(p.name)+'" decoding="async">'}
 function petStats(p,bonus=0){return '<div class="pet-stats"><span>Atak <b>+'+(p.attack+bonus)+'</b></span><span>Obrona <b>+'+(p.defense+bonus)+'</b></span><span>Datki <b>+'+(p.donationBonus+bonus)+'%</b></span></div>'}
 function petBond(id){return Math.min(20,Math.floor(Math.sqrt(Math.max(0,Number(player?.petWalks?.[id])||0)))+1)}
 function renderPets(){
