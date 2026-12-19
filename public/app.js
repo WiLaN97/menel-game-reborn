@@ -73,8 +73,8 @@ function renderCollection(){
  $("#collectionHint").textContent="Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.";updateEstimate();
 }
 function renderBeg(){
- if(!player)return;$("#begLocation").textContent="Aktualne osiedle: "+player.district.name;$("#begSpotName").textContent=player.begSpot?.name||"Ławka pod blokiem";
- $("#begReward").textContent="Losowe datki · koszt 5 MP"+(donationBonus()?" · bonus +"+donationBonus()+"%":"");$("#begClean").textContent="Czystość: "+player.cleanliness+"%"+(player.journey?" · Jesteś w drodze":job||player.work?" · Masz już zajęcie":"");
+ if(!player)return;$("#begLocation").textContent="Aktualne osiedle: "+player.district.name;$("#begSpotName").textContent=player.begSpot?.name||"Okolice przedszkola";renderBegSpots();
+ $("#begReward").textContent="Losowe datki · koszt 5 MP · miejsce +"+money(player.begSpot?.bonusCents||0)+(donationBonus()?" · bonus +"+donationBonus()+"%":"");$("#begClean").textContent="Czystość: "+player.cleanliness+"%"+(player.journey?" · Jesteś w drodze":job||player.work?" · Masz już zajęcie":"");
  $("#begDistrict").disabled=busy||!!job||!!player.work||!!player.journey||player.energy<5;
  const current=player.begContainer?.id||1;
  $("#begContainers").innerHTML=(player.begContainers||[]).map(c=>'<article class="beg-container">'+photo34('beg-'+c.id,c.name,'beg-art','<div class="beg-art beg-art-'+c.id+'" role="img" aria-label="'+esc(c.name)+'"></div>')+'<div><h3>'+esc(c.name)+'</h3><p>Datki +'+c.bonus+'% · '+money(c.priceCents)+'</p><small>'+c.minXP+' XP</small><button data-container-buy="'+c.id+'" '+(c.id!==current+1||player.xp<c.minXP||player.cashCents<c.priceCents||busy||featureBusy?'disabled':'')+'>'+(c.id===current?'Aktualny':c.id<current?'Kupiono':c.id>current+1?'Najpierw poprzedni':player.xp<c.minXP?'Brakuje XP':player.cashCents<c.priceCents?'Brakuje gotówki':'Kup')+'</button></div></article>').join("");
@@ -248,7 +248,7 @@ function skillTick(){
  if(!player)return;
  const training=player.skills?.training,now=Date.now()+clockOffset;
  if(training){const remain=Date.parse(training.endsAt)-now;const name=skillCatalog.find(x=>x.id===training.id)?.name||(training.id==="eagle"?"Sokole Oko":"Wszechwiedzący");$("#skillTrainingClock").textContent="Nauka: "+name+" · "+(remain>0?fullDuration(remain/1000):"Ukończono, zapisuję…");$("#focusTraining").disabled=skillBusy||!!training.focused||player.energy<5||remain<60000;$("#focusTraining").textContent=training.focused?"Koncentracja wykorzystana":"Koncentracja · 5 MP";$("#cancelTraining").disabled=skillBusy||remain<=0;$("#trainingHelp").textContent="Koncentracja skraca pozostały czas o 20% (raz na szkolenie). Przerwanie: zwrot "+money(training.refundCents||0)+". ";}
- const due=(player.petTraining?.active&&player.petTraining.active.endsAt<=now)||(training&&Date.parse(training.endsAt)<=now)||(player.journey&&Date.parse(player.journey.endsAt)<=now);
+ const due=(player.activeDefense?.endsAt&&Date.parse(player.activeDefense.endsAt)<=now)||(player.petTraining?.active&&player.petTraining.active.endsAt<=now)||(training&&Date.parse(training.endsAt)<=now)||(player.journey&&Date.parse(player.journey.endsAt)<=now);
  if(!statePolling&&!busy&&!skillBusy&&!melinaBusy&&!petBusy&&!featureBusy&&Date.now()-skillPollAt>(due?3000:30000)){
   skillPollAt=Date.now();statePolling=true;const id=player.id;
   api("/api/me").then(d=>{if(player?.id===id&&d.player&&!busy&&!skillBusy&&!melinaBusy&&!petBusy&&!featureBusy){const wise=player.skills?.levels?.wise;setJob(d);renderPlayer(d.player);if(wise!==player.skills?.levels?.wise)loadMarket()}}).catch(()=>{}).finally(()=>{statePolling=false});
@@ -257,7 +257,7 @@ function skillTick(){
 async function trainingAction(action){if(skillBusy||!player)return;skillBusy=true;renderSkills();try{const d=await api("/api/skills/"+action,{method:"POST",body:"{}"});renderPlayer(d.player);$("#gameMsg").textContent=d.message}catch(e){$("#gameMsg").textContent=e.message}finally{skillBusy=false;renderSkills()}}
 $("#focusTraining").onclick=()=>trainingAction("focus");
 $("#cancelTraining").onclick=()=>{if(confirm("Przerwać naukę? Odzyskasz 80% kosztu, ale stracisz postęp."))trainingAction("cancel")};
-$("#begSpotsLink").onclick=()=>{navigate("career");chooseSub("career","spots")};
+$("#begSpotsLink").onclick=()=>{$("#begSpotHeading").scrollIntoView?.({behavior:"smooth",block:"start"})};
 function openScrapSale(){ $("#scrapSale").classList.remove("hidden");$("#scrapWindow").setAttribute("aria-expanded","true");}
 function closeScrapSale(){ $("#scrapSale").classList.add("hidden");$("#scrapWindow").setAttribute("aria-expanded","false");if($("#scrapSale").contains?.(document.activeElement))document.activeElement.blur?.();}
 const scrapService=$("#scrapService");
@@ -270,7 +270,7 @@ document.addEventListener?.("pointerdown",e=>{if(cityView==="scrap"&&!scrapServi
 document.addEventListener?.("keydown",e=>{if(e.key==="Escape"){if(cityView==="scrap")closeScrapSale();}});
 async function loadPets(){try{const d=await api("/api/pets");petCatalog=d.pets;renderPets()}catch(e){$("#petCatalogue").textContent="Nie udało się wczytać zwierząt. Spróbuj ponownie."}}
 function collectionBonus(){return (player?.melina?.collectionBonus||0)+(player?.skills?.levels?.eagle||0)*5+(player?.skills?.levels?.dexterity||0)*2+(player?.bagBonus||0)}
-function donationBonus(){return (player?.pet?.donationBonus||0)+(player?.melina?.donationBonus||0)+(player?.skills?.levels?.resourceful||0)*3+(player?.begSpot?.bonus||0)+Math.max(0,(player?.petRank||0)-1)+(player?.begContainer?.bonus||0)}
+function donationBonus(){return (player?.pet?.donationBonus||0)+(player?.melina?.donationBonus||0)+(player?.skills?.levels?.resourceful||0)*3+Math.max(0,(player?.petRank||0)-1)+(player?.begContainer?.bonus||0)}
 function melinaArt(item){return photo34(item.id,item.name,"melina-art",'<div class="melina-art melina-art-'+esc(item.id)+'" role="img" aria-label="'+esc(item.name)+'"></div>')}
 function melinaStats(item){return '<div class="melina-stats"><span> Puszki <b>+'+item.collectionBonus+'%</b></span><span>Datki <b>+'+item.donationBonus+'%</b></span><span>Limit MP <b>+'+item.powerCapacity+'</b></span><span>Komfort <b>+'+item.comfort+'</b></span></div>'}
 async function loadMelina(){
@@ -283,16 +283,43 @@ async function updateMelina(action,id){
   finally{melinaBusy=false;renderMelina()}
 }
 const stuffPhoto=(item,kind)=>'<img class="street-photo" src="/images/street-v32/'+esc(item.photo||item.key)+'.webp" alt="'+esc(item.name)+'" decoding="async">';
+const newPhoto=(key,name,cls="street-photo")=>'<img class="'+cls+'" src="/images/photos-v36/'+esc(key)+'.webp" alt="'+esc(name)+'" loading="lazy" decoding="async">';
+let weaponTab="attack";
+function currentDefense(p=player){const a=p?.activeDefense;return a&&(!a.endsAt||Date.parse(a.endsAt)>Date.now()+clockOffset)?a:null;}
+function defenseDuration(x){return x.minutes?"Maks. "+fullDuration(x.minutes*60)+" lub do obrony":"Do następnej obrony";}
+function defenseBonuses(x){return x.defense?"🛡 Obrona +"+x.defense:"Zręczność w obronie +"+x.dexterity;}
 function renderWeapons(){
- if(!player)return;const p=player,owned=new Set(p.ownedWeapons||[]);
+ if(!player)return;const p=player,owned=new Set(p.ownedWeapons||[]),protection=currentDefense(p),def=weaponTab==="defense";
  $("#weaponCash").textContent=money(p.cashCents);
+ $("#weaponAttackTab").classList.toggle("selected",!def);$("#weaponDefenseTab").classList.toggle("selected",def);
+ $("#weaponsOwnedLabel").classList.toggle("hidden",def);
+ $("#weaponCategoryHelp").textContent=def?"Ochrona działa tylko podczas obrony przed innym graczem. Możesz aktywować jeden przedmiot naraz. Znika po obronie lub po upływie czasu.":"Broń ofensywna jest trwałym wyposażeniem i zwiększa siłę ataku.";
+ if(def){
+ $("#weaponList").innerHTML=(p.defenseCatalog||[]).map(x=>{
+ const active=protection?.key===x.key,poor=p.cashCents<x.priceCents;
+ return '<article class="street-shop-card">'+newPhoto(x.photo,x.name)+'<div><h3>'+esc(x.name)+'</h3><p>'+esc(x.description)+'</p><b class="street-stat defense-stat">'+defenseBonuses(x)+'</b><p>'+esc(defenseDuration(x))+(active&&protection.endsAt?' · Pozostało '+fullDuration((Date.parse(protection.endsAt)-Date.now()-clockOffset)/1000):'')+'</p><button data-defense-buy="'+esc(x.key)+'" '+(protection||poor||busy?'disabled':'')+'>'+(active?'Aktywna ochrona':protection?'Masz aktywną ochronę':'Kup za '+money(x.priceCents))+'</button>'+(poor&&!protection?'<small> Brakuje '+money(x.priceCents-p.cashCents)+'</small>':'')+'</div></article>';
+ }).join("");
+ document.querySelectorAll("[data-defense-buy]").forEach(b=>b.onclick=()=>perform("/api/weapons/defense/buy",{id:b.dataset.defenseBuy}));
+ }else{
  $("#weaponList").innerHTML=(p.weaponCatalog||[]).filter(x=>!$("#weaponsOwned").checked||owned.has(x.key)).map(x=>{
  const has=owned.has(x.key),active=p.weapon?.key===x.key,poor=p.cashCents<x.priceCents;
  return '<article class="street-shop-card">'+stuffPhoto(x,"weapon")+'<div><h3>'+esc(x.name)+'</h3><p>'+esc(x.description)+'</p><b class="street-stat attack-stat">⚔ Atak +'+x.attack+'</b><p>'+money(x.priceCents)+(has?' · Kupiony':'')+'</p><button data-weapon="'+esc(x.key)+'" data-weapon-action="'+(has?'equip':'buy')+'" '+(active||(!has&&poor)||busy?'disabled':'')+'>'+(active?'Wyposażony':has?'Wyposaż':'Kup za '+money(x.priceCents))+'</button>'+(poor&&!has?'<small> Brakuje '+money(x.priceCents-p.cashCents)+'</small>':'')+'</div></article>';
  }).join("")||"<p>Nie masz jeszcze broni.</p>";
  document.querySelectorAll("[data-weapon]").forEach(b=>b.onclick=()=>perform("/api/weapons/"+b.dataset.weaponAction,{id:b.dataset.weapon}));
+ }
 }
 $("#weaponsOwned").onchange=renderWeapons;
+$("#weaponAttackTab").onclick=()=>{weaponTab="attack";renderWeapons()};
+$("#weaponDefenseTab").onclick=()=>{weaponTab="defense";renderWeapons()};
+function renderBegSpots(){
+ if(!player)return;const p=player;
+ const cards=(p.begSpots||careerData?.spots||[]).map(s=>{
+ const current=s.id===p.begSpot.id,open=s.unlocked??(p.xp>=s.minXP);
+ return '<article class="street-shop-card '+(current?'current-home':'')+'">'+newPhoto(s.photo,s.name)+'<div><h3>'+esc(s.name)+'</h3><p>'+esc(s.description)+'</p><b class="street-stat">💵 +'+money(s.bonusCents)+' za zbiórkę</b><p>'+(open?'Dostępne':'Wymagane '+s.minXP.toLocaleString("pl-PL")+' XP')+'</p><button data-spot-buy="'+s.id+'" '+(current||!open||busy?'disabled':'')+'>'+(current?'Twoja miejscówka':open?'Idź':'Zablokowane')+'</button></div></article>';
+ }).join("");
+ for(const id of ["cityBegSpotCards","begSpotCards"])if($("#"+id))$("#"+id).innerHTML=cards;
+ document.querySelectorAll("[data-spot-buy]").forEach(b=>b.onclick=()=>perform("/api/beg-spot/buy",{id:Number(b.dataset.spotBuy)}));
+}
 function renderMelina(){
   if(!player)return;
   $("#melinaCash").textContent=money(player.cashCents);
@@ -360,12 +387,13 @@ function renderHygieneControls(){
  $("#hygieneBlock").textContent=block;
  $("#freeWashStatus").textContent=remaining>0?"Darmowe mycie za "+countdown(remaining):"Dostępne teraz · co 30 minut";
  $("#melinaWashGain").textContent="+"+(Math.min(100,25+p.melina.home.level*10))+"% higieny · 3 MP";
- $("#freeWash").disabled=disabled||remaining>0;$("#melinaWash").disabled=disabled||p.energy<3;const washPrice=p.showerPriceCents??300;$("#paidWashGain").textContent="Pełna regeneracja higieny · "+money(washPrice);$("#paidWash").textContent="Weź prysznic · "+money(washPrice);$("#paidWash").disabled=disabled||p.cashCents<washPrice;
+ $("#freeWash").disabled=disabled||remaining>0;$("#melinaWash").disabled=disabled||p.energy<3;const washPrice=p.showerPriceCents??2500,spongePrice=p.spongePriceCents??600;$("#paidWashGain").textContent="Przywraca 100% higieny";$("#paidWash").textContent="Kup za "+money(washPrice);$("#paidWash").disabled=disabled||p.cashCents<washPrice;$("#spongeWash").textContent="Kup za "+money(spongePrice);$("#spongeWash").disabled=disabled||p.cashCents<spongePrice;
 }
 $("#melinaAvailable").onchange=renderMelina;
 $("#melinaWash").onclick=()=>updateMelina("wash","mp");
 $("#freeWash").onclick=()=>updateMelina("wash","free");
 $("#paidWash").onclick=()=>updateMelina("wash","paid");
+$("#spongeWash").onclick=()=>updateMelina("wash","sponge");
 function openHygiene(){navigate("melina","laundry");chooseSub("melina","hygiene");renderHygieneControls()}
 $("#profileHygiene").onclick=$("#begHygiene").onclick=openHygiene;
 function renderProfileActivity(){
@@ -383,16 +411,17 @@ function renderProfile(){
   $("#characterHome").textContent=p.melina?.home?.name||"Stołczyn";$("#characterClean").textContent=p.cleanliness+"%";
   $("#characterPet").innerHTML=pet?petPortrait(pet)+'<div><b>'+esc(p.petNickname||pet.name)+'</b>'+petStats(pet,Math.max(0,(p.petRank||1)-1))+'<p>Aktywny zwierzak</p></div>':'<p>Nie masz aktywnego zwierzaka.</p>';
   $("#characterAttack").textContent=p.combat.attack;$("#characterDefense").textContent=p.combat.defense;
-  $("#characterDonation").textContent="+"+donationBonus()+"%";$("#characterCollectionBonus").textContent="+"+collectionBonus()+"%";$("#characterPetCount").textContent=(p.ownedPets||[]).length;
+  $("#characterDonation").textContent="+"+donationBonus()+"% · +"+money(p.begSpot?.bonusCents||0);$("#characterCollectionBonus").textContent="+"+collectionBonus()+"%";$("#characterPetCount").textContent=(p.ownedPets||[]).length;
   renderProfileActivity();renderActions();
   const weapon=p.weapon,home=p.melina?.home;
   $("#profileWeapon").innerHTML=weapon?stuffPhoto(weapon,"weapon")+'<div><b>'+esc(weapon.name)+'</b><p class="street-stat attack-stat">⚔ Atak +'+weapon.attack+'</p><button id="profileWeaponChange" class="secondary">Zmień broń</button></div>':'<p>Nie masz wyposażonej broni.</p>';
-  if($("#profileWeaponChange"))$("#profileWeaponChange").onclick=()=>{ $("#weaponsOwned").checked=true;openCityView("weapons") };
+  if($("#profileWeaponChange"))$("#profileWeaponChange").onclick=()=>{weaponTab="attack";$("#weaponsOwned").checked=true;openCityView("weapons") };
+  const protection=currentDefense(p);$("#profileDefense").innerHTML=protection?newPhoto(protection.photo,protection.name)+'<div><b>'+esc(protection.name)+'</b><p>'+defenseBonuses(protection)+'</p><small>'+esc(defenseDuration(protection))+'</small></div>':"<p>Brak aktywnej ochrony.</p>";
   $("#profileHousing").innerHTML=home?stuffPhoto(home,"home")+'<div><b>'+esc(home.name)+'</b><p class="street-stat defense-stat">🛡 Obrona +'+home.defense+'</p><p>Limit '+p.powerMax+' MP</p></div>':'<p>Brak mieszkania.</p>';
   const instrument=p.music?.instrument;
  $("#profileInstrument").innerHTML=instrument?musicPhoto(instrument.id,instrument.name)+'<div><b>'+esc(instrument.name)+'</b><p>'+money(instrument.dailyCents)+' / 24 h</p></div>':"<p>Liść</p>";renderMusicBalance();
-  $("#profileBegSpot").textContent=(p.begSpot?.name||"Ławka pod blokiem")+" · +"+(p.begSpot?.bonus||0)+"% datków";
-  $("#profileWeaponShop").onclick=()=>{$("#weaponsOwned").checked=false;openCityView("weapons")};
+  $("#profileBegSpot").innerHTML=p.begSpot?newPhoto(p.begSpot.photo,p.begSpot.name)+'<div><b>'+esc(p.begSpot.name)+'</b><p>+'+money(p.begSpot.bonusCents)+' za zbiórkę</p></div>':"";
+  $("#profileWeaponShop").onclick=()=>{weaponTab="attack";$("#weaponsOwned").checked=false;openCityView("weapons")};
   $("#profileHomeShop").onclick=()=>openCityDestination("homes");
   $("#profileMusicLink").onclick=()=>openCityView("music");
   $("#profileBegLink").onclick=()=>openCityView("beg");
@@ -522,15 +551,11 @@ function renderCareer(){
  $("#petWalkStatus").textContent=trip?trip.name+" jest na spacerze.":"Spacer trwa 4 godziny, kosztuje 3 MP i może trwać w czasie zbierania puszek.";
  if(careerData){
   $("#workCards").innerHTML=careerData.work.map(w=>'<article><h3>'+esc(w.name)+'</h3><p>'+w.minutes+' min · '+w.mp+' MP · '+w.minXP.toLocaleString("pl-PL")+' XP wymagane</p><p><b>'+money(Math.floor(w.cents*.8))+' – '+money(Math.ceil(w.cents*1.2))+'</b> · +'+w.xp+' XP</p><button data-work-start="'+w.id+'" '+(featureBusy||t||job||p.journey||p.xp<w.minXP||p.energy<w.mp?'disabled':'')+'>'+(p.xp<w.minXP?"Zablokowane":t||job||p.journey?"Masz już zajęcie":"Rozpocznij fuchę")+'</button></article>').join("");
-  $("#begSpotCards").innerHTML=careerData.spots.map(s=>{
-   const current=s.id===p.begSpot.id,previous=s.id<p.begSpot.id,next=s.id===p.begSpot.id+1;
-   return '<article class="'+(current?"current-spot":"")+'"><h3>'+esc(s.name)+'</h3><p>Datki +'+s.bonus+'% · '+s.minXP.toLocaleString("pl-PL")+' XP</p><p><b>'+money(s.priceCents)+'</b></p><button data-spot-buy="'+s.id+'" '+(featureBusy||!next||s.minXP>p.xp||s.priceCents>p.cashCents?'disabled':'')+'>'+(current?"Twoja miejscówka":previous?"Odblokowano":!next?"Najpierw poprzednia":p.xp<s.minXP?"Brakuje XP":p.cashCents<s.priceCents?"Brakuje gotówki":"Wykup miejscówkę")+'</button></article>'
-  }).join("");
+  renderBegSpots();
   for(const period of ["day","week"]){
    $("#tasks-"+period).innerHTML=careerData.tasks.filter(x=>x.period===period).map(x=>'<article><h3>'+esc(x.name)+'</h3><progress max="'+x.target+'" value="'+Math.min(x.target,x.progress)+'"></progress><p>'+Math.min(x.progress,x.target).toLocaleString("pl-PL")+' / '+x.target.toLocaleString("pl-PL")+' · '+money(x.rewardCents)+' · '+x.xp+' XP</p><button data-task-id="'+x.id+'" data-cycle="'+x.cycle+'" '+(featureBusy||x.claimed||x.progress<x.target?'disabled':'')+'>'+(x.claimed?"Odebrano":"Odbierz nagrodę")+'</button></article>').join("");
   }
   document.querySelectorAll("[data-work-start]").forEach(b=>b.onclick=()=>featureAction("/api/work/start",{id:b.dataset.workStart},loadCareer));
-  document.querySelectorAll("[data-spot-buy]").forEach(b=>b.onclick=()=>featureAction("/api/beg-spot/buy",{id:Number(b.dataset.spotBuy)},loadCareer));
   document.querySelectorAll("[data-task-id]").forEach(b=>b.onclick=()=>featureAction("/api/tasks/claim",{id:b.dataset.taskId,cycle:b.dataset.cycle},loadCareer));
  }
  careerTick();

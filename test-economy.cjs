@@ -7,6 +7,10 @@ class Pool{async query(){return {rows:[],rowCount:0}}}
 const mocks={"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 let player,job,chatEvents=[],saleEvents=[];
 const db={async query(sql,args){
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,defense_key=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],defense_key:args[2],defense_ends_at:args[3]});return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET defense_key=NULL,defense_ends_at=NULL")){Object.assign(player,{defense_key:null,defense_ends_at:null});return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET beg_spot=$1")){player.beg_spot=args[0];return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,cleanliness=LEAST")){Object.assign(player,{cash:args[0],cash_grosze:args[1],cleanliness:Math.min(100,player.cleanliness+args[3])});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],training_skill:args[2],training_ends_at:args[3],training_paid_cents:args[5],training_points:1});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,music_key=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],music_key:args[2],owned_music:args[3],music_bank_cents:args[4],music_remainder:args[5],music_since:args[6]});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,music_bank_cents=0")){Object.assign(player,{cash:args[0],cash_grosze:args[1],music_bank_cents:0,music_remainder:args[2],music_since:args[3]});return {rows:[player]}}
@@ -152,4 +156,32 @@ test("player training charges the server quote, blocks a second training, settle
  Object.assign(player,{training_skill:"defense",training_ends_at:new Date(Date.now()-1000),training_points:2,skill_defense:10});
  await vm.runInContext("settlePlayer(dbForTest,playerForTest)",context);assert.equal(player.skill_defense,12);
  player.skill_education=13;await assert.rejects(routes["/api/skills/start"]({body:{id:"education"}},{}),/maksymalny/);
+});
+
+test("defense protects only the defending player; activates independently, expires or is consumed",async()=>{
+ player={id:1,username:"Tester",district:"stolczyn",cash:10000,cash_grosze:0,xp:500,energy:50,cans:12,weapon_key:"pistol",owned_weapons:["pistol"]};
+ context.playerForTest=player;context.dbForTest=db;
+ const before=vm.runInContext("combatStats(playerForTest)",context);
+ const bought=await routes["/api/weapons/defense/buy"]({body:{id:"sign",priceCents:1}},{});assert.equal(bought.player.cashCents,999000);assert.equal(bought.player.combat.attack,before.attack);assert.equal(bought.player.combat.defense,before.defense+12);
+ assert.equal(bought.player.weapon.key,"pistol");assert.equal(bought.player.activeDefense.endsAt,null);
+ await assert.rejects(routes["/api/weapons/defense/buy"]({body:{id:"sand"}},{}),/aktywną ochronę/);
+ assert.equal(await vm.runInContext("consumeDefense(dbForTest,playerForTest)",context),true);assert.equal(player.defense_key,null);
+ await routes["/api/weapons/defense/buy"]({body:{id:"disguise"}},{});assert.equal(vm.runInContext("combatStats(playerForTest).defense",context),before.defense+15);
+ player.defense_ends_at=new Date(Date.now()-1000);assert.equal(vm.runInContext("defenseOf(playerForTest)",context),null);assert.equal(vm.runInContext("combatStats(playerForTest).defense",context),before.defense);
+});
+test("begging spots grant exact additive bonuses and preserve legacy paid access",async()=>{
+ player={id:1,username:"Tester",district:"stolczyn",cash:100,cash_grosze:0,xp:300,energy:100,cans:0,beg_spot:1,beg_spot_legacy:5};
+ await assert.rejects(routes["/api/beg-spot/buy"]({body:{id:8}},{}),/Wymagane/);
+ const legacy=await routes["/api/beg-spot/buy"]({body:{id:5}},{});assert.equal(legacy.player.begSpot.bonusCents,300);assert.equal(legacy.player.cashCents,10000);
+ const downgrade=await routes["/api/beg-spot/buy"]({body:{id:1}},{});assert.equal(downgrade.player.begSpot.bonusCents,10);assert.equal(downgrade.player.cashCents,10000);
+ assert.equal(JSON.stringify(vm.runInContext("BEG_SPOTS.map(s=>s.bonusCents)",context)),JSON.stringify([10,50,100,200,300,400,500,700]));
+ // Replace the random roll with its unchanged base to isolate the location bonus.
+ assert.equal(vm.runInContext("totalDonationBonus({...{xp:0,district:'stolczyn'},beg_spot:1})",context),vm.runInContext("totalDonationBonus({...{xp:0,district:'stolczyn'},beg_spot:8})",context));
+});
+test("laundry: starting prices 6 and 25 PLN, scale with level, sponge adds 40, car wash restores full hygiene",async()=>{
+ player={id:1,username:"Tester",district:"stolczyn",cash:100,cash_grosze:0,xp:0,energy:0,cleanliness:15,cans:0};
+ const s=await routes["/api/melina/wash"]({body:{mode:"sponge",priceCents:1}},{});assert.equal(s.player.cleanliness,55);assert.equal(s.player.cashCents,9400);assert.equal(s.player.energy,0);
+ const m=await routes["/api/melina/wash"]({body:{mode:"paid"}},{});assert.equal(m.player.cleanliness,100);assert.equal(m.player.cashCents,6900);
+ assert.equal(vm.runInContext("laundryPrices({xp:1000}).sponge",context),900);
+ assert.equal(vm.runInContext("laundryPrices({xp:1000}).paid",context),3250);
 });
