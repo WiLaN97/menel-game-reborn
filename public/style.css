@@ -190,3 +190,28 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .pet-art-eagle{background-position:66.666667% 100.000000%}
 .pet-art-crocodile{background-position:100.000000% 100.000000%}
 @media(max-width:720px){.pet-portrait.pet-art{width:92px;height:92px;min-width:92px;min-height:92px;flex-basis:92px}.active-pet .pet-art{width:104px;height:104px;min-width:104px;min-height:104px;flex-basis:104px}}
+
+/* Character profile and illustrated selectable portraits */
+.mainnav{grid-template-columns:246fr 221fr 243fr 225fr 230fr 204fr 208fr 226fr}
+.navlink.profile-nav{display:flex;align-items:center;justify-content:center;gap:.45cqw;color:#fffde8;font-weight:bold;font-size:1.55cqw;text-shadow:1px 2px 2px #182b0b;background:linear-gradient(#8bc822 0%,#6ca813 40%,#4a7b13 100%);border:2px solid #273517;box-shadow:inset 0 0 0 2px #a4ca50,inset 0 -3px 4px #375c11}
+.navlink.profile-nav.active{box-shadow:inset 0 0 0 3px #f4e880}
+.avatar-art{display:block;aspect-ratio:1/1;background-image:url("/images/character-avatars-v1.webp");background-repeat:no-repeat;background-size:300% 200%;background-color:#d5b078}
+.avatar-1{background-position:0 0}.avatar-2{background-position:50% 0}.avatar-3{background-position:100% 0}.avatar-4{background-position:0 100%}.avatar-5{background-position:50% 100%}.avatar-6{background-position:100% 100%}
+.nav-avatar{width:2.55cqw;border:1.5px solid #263717;border-radius:4px;box-shadow:0 1px 2px #17260c}
+.character-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:18px;align-items:start}
+.character-info,.avatar-picker{background:linear-gradient(135deg,#fff1ce,#edcd91);border:2px solid #927140;border-radius:6px;padding:14px;min-width:0;box-shadow:inset 0 0 0 1px #fff3cc}
+.character-heading{display:flex;gap:15px;align-items:center;margin-bottom:18px}
+.character-avatar{width:min(36%,190px);flex:none;border:3px solid #5e4328;border-radius:5px;box-shadow:0 2px 5px #39260d55}
+.character-id{min-width:0;flex:1}.character-id h2{border:0;padding:0;margin:0;font-size:1.55em;overflow-wrap:anywhere}.character-id p{margin:4px 0 8px;font-size:.88em}
+.character-xp{font-size:.77em;display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;margin:8px 0 3px;color:#604824}
+.character-info progress{display:block;accent-color:#69952e;width:100%;height:13px;border:0;margin-top:3px}.character-info progress::-webkit-progress-bar{background:#d7c49c;border-radius:4px}.character-info progress::-webkit-progress-value{background:linear-gradient(#95bd3f,#568221);border-radius:4px}
+.character-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:18px}
+.character-stats>div{border:1px solid #b9965d;background:#f8e6ba;border-radius:4px;padding:9px;min-width:0;display:flex;flex-direction:column;gap:4px}.character-stats span{font-size:.78em;color:#6b502b}.character-stats b{font-size:1.06em;overflow-wrap:anywhere}
+.character-pet{display:flex;align-items:center;gap:12px;margin:6px 0 10px}.character-pet p{font-size:.86em;margin:4px 0}.character-pet .pet-art{width:65px;height:65px;min-width:65px;min-height:65px;flex-basis:65px;align-self:center}
+.character-note{display:block;color:#70552f;font-size:.77em}
+.avatar-picker p{font-size:.86em}.avatar-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.panel .avatar-choice{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:4px;background:linear-gradient(#fbebc0,#dcb879);border:2px solid #8b6538;border-radius:5px;color:#4b3316;text-shadow:none;box-shadow:0 1px 3px #52381745;overflow:hidden}
+.panel .avatar-choice:hover{border-color:#5b7f24;background:#eceeb0}.panel .avatar-choice.selected{border:3px solid #54791d;background:linear-gradient(#d7eaa1,#a8c94d);padding:3px;box-shadow:0 0 0 2px #f9eabb;cursor:default}
+.avatar-choice .avatar-art{width:100%;border:1px solid #7e633b;border-radius:3px}.avatar-state{padding:7px 2px;font-size:.79em;white-space:nowrap}.avatar-choice:disabled:not(.selected){opacity:.6;cursor:wait}.avatar-picker #avatarStatus{margin:10px 0 0;min-height:1em;font-size:.79em;color:#4b651e;font-weight:bold}
+@media(max-width:900px){.character-layout{grid-template-columns:1fr}.avatar-choices{max-width:680px}.character-avatar{width:min(35%,150px)}}
+@media(max-width:700px){.mainnav{grid-template-columns:repeat(4,1fr)}.navlink.profile-nav{font-size:clamp(11px,3vw,16px);gap:4px}.nav-avatar{width:clamp(20px,5vw,32px)}.character-info,.avatar-picker{padding:10px}.character-heading{gap:9px}.avatar-choices{gap:5px}}

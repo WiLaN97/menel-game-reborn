@@ -1,13 +1,13 @@
-let petCatalog=[];let petBusy=false;let mode="login";let player=null;let districts=[];let selectedId="stolczyn";let job=null;let clockOffset=0;let market=null;let marketLoading=false;let lastMarketAttempt=0;const DURATIONS=[1,10,30,60,180,360,540,720];let busy=false;let cityView="yard";let news=null,newsLoading=false,newsAttempt=0;let mapDrawn=false,mapZoom=1,mapCenters=new Map();
+const AVATAR_KEYS=["avatar-1","avatar-2","avatar-3","avatar-4","avatar-5","avatar-6"];let avatarBusy=false;let avatarRequest=0;let petCatalog=[];let petBusy=false;let mode="login";let player=null;let districts=[];let selectedId="stolczyn";let job=null;let clockOffset=0;let market=null;let marketLoading=false;let lastMarketAttempt=0;const DURATIONS=[1,10,30,60,180,360,540,720];let busy=false;let cityView="yard";let news=null,newsLoading=false,newsAttempt=0;let mapDrawn=false,mapZoom=1,mapCenters=new Map();
 const $=s=>document.querySelector(s);
 const money=cents=>new Intl.NumberFormat("pl-PL",{style:"currency",currency:"PLN"}).format(cents/100);
 const duration=()=>DURATIONS[Number($("#durationSlider").value)];
 async function api(url,opts={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...opts});const d=await r.json();if(!r.ok)throw new Error(d.error||"Coś poszło nie tak.");return d}
 function showAuth(){$("#authHead").classList.remove("hidden");$("#auth").classList.remove("hidden");$("#game").classList.add("hidden")}
 function showGame(){$("#authHead").classList.add("hidden");$("#auth").classList.add("hidden");$("#game").classList.remove("hidden")}
-function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===page;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="shop"){loadShop();loadInventory()}if(page==="pets")loadPets();if(page==="ranking")loadRanking();if(page==="gangs")loadGangs()}
+function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===page;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="shop"){loadShop();loadInventory()}if(page==="pets")loadPets();if(page==="profile")renderProfile();if(page==="ranking")loadRanking();if(page==="gangs")loadGangs()}
 document.querySelectorAll(".navlink").forEach(b=>b.addEventListener("click",()=>b.dataset.page==="city"?openCityView("yard"):navigate(b.dataset.page)));
-function renderPlayer(p){player=p;$("#headerCash").textContent=money(p.cashCents);$("#headerXP").textContent=p.xp+" pkt";$("#headerEnergy").textContent=p.energy+"%";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"%";$("#hunger").textContent=p.hunger+"%";renderDistrict(p.district);renderPets()}
+function renderPlayer(p){player=p;$("#headerCash").textContent=money(p.cashCents);$("#headerXP").textContent=p.xp+" pkt";$("#headerEnergy").textContent=p.energy+"%";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"%";$("#hunger").textContent=p.hunger+"%";renderDistrict(p.district);renderPets();renderProfile()}
 function renderDistrict(d){if(!d)return;$("#headerDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
 function openCityView(view){navigate("city");cityView=view;document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));document.querySelectorAll(".city-tabs button").forEach(b=>b.classList.toggle("selected",b.dataset.cityView===view));if(view==="map"){renderMap();tick();drawImageMap()}if(view==="yard"){loadNews()}if(view==="scrap"){renderScrap();loadMarket()}}
 document.querySelectorAll("[data-city-view]").forEach(b=>b.onclick=()=>openCityView(b.dataset.cityView));
@@ -28,7 +28,7 @@ function renderMap(){
 }
 function updateEstimate(){const d=districts.find(x=>x.id===selectedId);if(!d)return;const m=duration();$("#durationLabel").textContent=m>=60?Math.floor(m/60)+" godz. "+(m%60)+" min":m+" min";$("#expectedCans").textContent=m*d.rate;$("#expectedCash").textContent=market?money(m*d.rate*market.priceCents):"—";$("#expectedXP").textContent=Math.ceil(m/10)*(1+d.tier)+" XP"}
 $("#durationSlider").oninput=updateEstimate;
-function setJob(data){job=data.job||null;if(Number.isFinite(data.serverNow))clockOffset=data.serverNow-Date.now();if(job)selectedId=job.district.id;renderMap();tick()}
+function setJob(data){job=data.job||null;renderProfileActivity();if(Number.isFinite(data.serverNow))clockOffset=data.serverNow-Date.now();if(job)selectedId=job.district.id;renderMap();tick()}
 function countdown(ms){const t=Math.max(0,Math.ceil(ms/1000));return [Math.floor(t/3600),Math.floor(t%3600/60),t%60].map(n=>String(n).padStart(2,"0")).join(":")}
 function tick(){
   marketTick();newsTick();$("#jobBanner").classList.toggle("hidden",!job);if(!job)return;
@@ -57,8 +57,34 @@ async function loadDistricts(){if(districts.length)return;try{const d=await api(
 async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();navigate("city");await loadDistricts();loadMarket();loadNews();openCityView(cityView)}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
-async function logout(){petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;cityView="yard";showAuth()}$("#logout").onclick=logout;$("#settingsLogout").onclick=logout;
+async function logout(){avatarRequest++;avatarBusy=false;petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;cityView="yard";showAuth()}$("#logout").onclick=logout;$("#settingsLogout").onclick=logout;
 async function loadPets(){try{const d=await api("/api/pets");petCatalog=d.pets;renderPets()}catch(e){$("#petCatalogue").textContent="Nie udało się wczytać zwierząt. Spróbuj ponownie."}}
+function renderProfileActivity(){
+  if(!player)return;$("#characterActivity").textContent=job?"Zbieranie puszek":"Wolny czas";
+}
+function renderProfile(){
+  if(!player)return;
+  const p=player,key=AVATAR_KEYS.includes(p.avatarKey)?p.avatarKey:AVATAR_KEYS[0],pet=p.pet;
+  for(const el of [$("#characterAvatar"),$(".nav-avatar")]){el.classList.remove(...AVATAR_KEYS);el.classList.add(key)}
+  $("#characterName").textContent=p.username;$("#characterDistrict").textContent=p.district?.name||"Szczecin";
+  $("#characterLevel").textContent=p.level;$("#characterXP").textContent=p.xp+" XP";
+  const progress=((p.xp%100)+100)%100;$("#characterXPBar").value=progress;$("#characterNextXP").textContent=(100-progress)+" XP do kolejnego poziomu";
+  $("#characterCash").textContent=money(p.cashCents);$("#characterCans").textContent=p.cans;
+  $("#characterEnergy").textContent=p.energy+"%";$("#characterEnergyBar").value=p.energy;
+  $("#characterHunger").textContent=p.hunger+"%";$("#characterHungerBar").value=p.hunger;
+  $("#characterHome").textContent=p.home||"Stołczyn";
+  $("#characterPet").innerHTML=pet?petPortrait(pet)+'<div><b>'+esc(pet.name)+'</b><p>Aktywny zwierzak</p></div>':'<p>Nie masz aktywnego zwierzaka.</p>';
+  $("#characterAttack").textContent="+"+(pet?.attack||0);$("#characterDefense").textContent="+"+(pet?.defense||0);
+  $("#characterDonation").textContent="+"+(pet?.donationBonus||0)+"%";$("#characterPetCount").textContent=(p.ownedPets||[]).length;
+  renderProfileActivity();
+  document.querySelectorAll("[data-avatar]").forEach(b=>{const active=b.dataset.avatar===key;b.classList.toggle("selected",active);b.setAttribute("aria-pressed",String(active));b.disabled=avatarBusy||active;b.querySelector(".avatar-state").textContent=active?"Wybrany":"Wybierz"});
+}
+document.querySelectorAll("[data-avatar]").forEach(b=>b.onclick=async()=>{
+  if(avatarBusy||!player)return;const id=player.id,request=++avatarRequest;avatarBusy=true;$("#avatarStatus").textContent="Zapisywanie…";renderProfile();
+  try{const d=await api("/api/profile/avatar",{method:"POST",body:JSON.stringify({avatarKey:b.dataset.avatar})});if(request!==avatarRequest||player?.id!==id)return;player.avatarKey=d.avatarKey;$("#avatarStatus").textContent=d.message}
+  catch(e){if(request===avatarRequest)$("#avatarStatus").textContent=e.message}
+  finally{if(request===avatarRequest){avatarBusy=false;renderProfile()}}
+});
 function petPortrait(p){return '<div class="pet-portrait pet-art pet-art-'+esc(p.id)+'" role="img" aria-label="'+esc(p.name)+'"></div>'}
 function petStats(p){return '<div class="pet-stats"><span title="Atak">⚔ <b>+'+p.attack+'</b></span><span title="Obrona">🛡 <b>+'+p.defense+'</b></span><span class="pet-heart" title="Bonus do datków">♥ <b>+'+p.donationBonus+'%</b></span></div>'}
 function renderPets(){

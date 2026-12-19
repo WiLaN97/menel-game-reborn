@@ -361,6 +361,8 @@ const PETS = [
 const petById = id => PETS.find(p=>p.id===id);
 const petOf = p => petById(p.pet_key)||null;
 const petBonus = p => petOf(p)?.donationBonus||0;
+const AVATAR_KEYS = ["avatar-1","avatar-2","avatar-3","avatar-4","avatar-5","avatar-6"];
+const avatarOf = p => AVATAR_KEYS.includes(p.avatar_key)?p.avatar_key:AVATAR_KEYS[0];
 
 async function init() {
   await pool.query(`
@@ -376,6 +378,7 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS cash_grosze INTEGER NOT NULL DEFAULT 0 CHECK(cash_grosze BETWEEN 0 AND 99);
     ALTER TABLE players ALTER COLUMN home SET DEFAULT 'Stołczyn';
     ALTER TABLE players ADD COLUMN IF NOT EXISTS pet_key TEXT;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar_key TEXT NOT NULL DEFAULT 'avatar-1';
     ALTER TABLE players ADD COLUMN IF NOT EXISTS owned_pets TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
     UPDATE players SET home='Stołczyn' WHERE home='Dworzec';
     CREATE TABLE IF NOT EXISTS city_map_cache (
@@ -411,7 +414,7 @@ async function init() {
     );
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, avatarKey:avatarOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: p.energy, hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -442,6 +445,12 @@ function checkDistrict(d,p){if(!d)throw new GameError("Nieznana dzielnica.");if(
 app.get("/api/me", async (req,res) => {
   const p=await me(req);res.json({player:p?publicPlayer(p):null,job:p?publicJob(await getJob(pool,p.id)):null,serverNow:Date.now()});
 });
+app.post("/api/profile/avatar",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+  const key=req.body?.avatarKey;
+  if(!AVATAR_KEYS.includes(key))throw new GameError("Wybierz awatar z dostępnych w grze.");
+  const result=await c.query("UPDATE players SET avatar_key=$1 WHERE id=$2 RETURNING *",[key,p.id]);
+  return {avatarKey:avatarOf(result.rows[0]),message:"Awatar zapisany."};
+}));
 app.get("/api/pets",auth,(_req,res)=>res.json({pets:PETS}));
 app.post("/api/pets/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const pet=petById(req.body?.id);

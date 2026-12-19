@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=12-pet-art"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=13-profile"></head>
 <body><div class="shell">
 <header class="auth-head" id="authHead"><div class="brand"><span class="sr-only">Menel Game Reborn</span></div></header>
 <main id="auth" class="auth"><section class="panel"><div class="eyebrow">POWRÓT NA ULICĘ</div><h1>Witaj w Szczecinie!</h1><p>Zacznij przygodę na Stołczynie albo wróć do gry.</p><div class="tabs"><button class="tab active" data-mode="login">Logowanie</button><button class="tab" data-mode="register">Rejestracja</button></div><form id="authForm"><label>Login<input name="username" minlength="3" maxlength="20" required autocomplete="username"></label><label>Hasło<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><button class="primary" id="authSubmit">Wejdź do gry</button></form><p id="authMsg" class="msg"></p></section></main>
@@ -10,10 +10,10 @@
     <div class="profile-text"><strong>Gracz: <span id="username"></span></strong><span>Miasto: Szczecin</span><span class="profile-district" id="headerDistrict">Stołczyn</span></div>
     <div class="profile-numbers"><span><i class="coin"></i><b id="headerCash">—</b></span><span><i class="star"></i><b id="headerXP">—</b></span><span><i class="bolt"></i><b id="headerEnergy">—</b></span></div>
   </div>
-  <div class="topinfo"><span>Beta test 0.9 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
+  <div class="topinfo"><span>Beta test 0.10 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
 </header>
 <nav class="mainnav" aria-label="Nawigacja gry">
-<button class="navlink active" data-page="city" aria-current="page"><span class="sr-only">Miasto</span></button><button class="navlink" data-page="shop"><span class="sr-only">Sklep</span></button><button class="navlink" data-page="pets"><span class="sr-only">Zwierzęta</span></button><button class="navlink" data-page="gangs"><span class="sr-only">Bandy</span></button><button class="navlink" data-page="ranking"><span class="sr-only">Rankingi</span></button><button class="navlink" data-page="chat"><span class="sr-only">Czat</span></button><button class="navlink" data-page="settings"><span class="sr-only">Ustawienia</span></button></nav>
+<button class="navlink active" data-page="city" aria-current="page"><span class="sr-only">Miasto</span></button><button class="navlink" data-page="shop"><span class="sr-only">Sklep</span></button><button class="navlink" data-page="pets"><span class="sr-only">Zwierzęta</span></button><button class="navlink" data-page="gangs"><span class="sr-only">Bandy</span></button><button class="navlink" data-page="ranking"><span class="sr-only">Rankingi</span></button><button class="navlink" data-page="chat"><span class="sr-only">Czat</span></button><button class="navlink profile-nav" data-page="profile"><span class="avatar-art avatar-1 nav-avatar" aria-hidden="true"></span><span>Profil</span></button><button class="navlink" data-page="settings"><span class="sr-only">Ustawienia</span></button></nav>
 <section class="stats" aria-label="Statystyki postaci">
 <div class="stat stat-cash"><div><small>Gotówka:</small><strong id="cash">—</strong></div></div>
 <div class="stat stat-cans"><div><small>Puszki:</small><strong id="cans">—</strong></div></div>
@@ -183,6 +183,37 @@
 <section class="page" id="page-gangs"><section class="panel"><div class="eyebrow">EKIPA TO PODSTAWA</div><h1>Bandy</h1><p>Załóż własną ekipę albo dołącz do istniejącej. Maksymalnie 10 osób w bandzie.</p><form id="gangForm" class="inline"><input name="name" placeholder="Nazwa nowej bandy" maxlength="24"><button class="primary">Załóż bandę</button></form><div id="gangs"></div><button id="leaveGang" class="ghost hidden">Opuść bandę</button></section></section>
 <section class="page" id="page-ranking"><section class="panel"><div class="eyebrow">KTO RZĄDZI NA DZIELNI?</div><h1>Ranking ulicy</h1><p>Najbardziej zaradni gracze wspólnego świata.</p><ol id="leaderboard" class="ranking"></ol></section></section>
 <section class="page" id="page-chat"><section class="panel"><div class="eyebrow">POGADUCHY POD BLOKIEM</div><h1>Czat uliczny</h1><p>Tu będzie można rozmawiać z innymi graczami na serwerze.</p><div class="notice">Czat nie jest jeszcze aktywny. Pracujemy nad tą funkcją.</div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.9 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=12-pet-art"></script></body></html>
+<section class="page" id="page-profile"><section class="panel character-panel">
+  <h1>Profil menela</h1>
+  <div class="character-layout">
+    <div class="character-info">
+      <div class="character-heading"><div id="characterAvatar" class="avatar-art avatar-1 character-avatar" role="img" aria-label="Twój awatar"></div>
+        <div class="character-id"><h2 id="characterName">—</h2><p>Szczecin · <b id="characterDistrict">Stołczyn</b></p><strong>Poziom <span id="characterLevel">1</span></strong>
+        <div class="character-xp"><span id="characterXP">0 XP</span><span id="characterNextXP">100 XP do następnego poziomu</span></div><progress id="characterXPBar" value="0" max="100" aria-label="Postęp do kolejnego poziomu"></progress></div>
+      </div>
+      <h2>Statystyki</h2>
+      <div class="character-stats">
+        <div><span>Gotówka</span><b id="characterCash">—</b></div><div><span>Puszki</span><b id="characterCans">—</b></div>
+        <div><span>Energia</span><b id="characterEnergy">—</b><progress id="characterEnergyBar" value="0" max="100" aria-label="Energia"></progress></div>
+        <div><span>Sytość</span><b id="characterHunger">—</b><progress id="characterHungerBar" value="0" max="100" aria-label="Sytość"></progress></div>
+        <div><span>Baza</span><b id="characterHome">Stołczyn</b></div><div><span>Aktualne zajęcie</span><b id="characterActivity">—</b></div>
+      </div>
+      <h2>Twój kompan</h2>
+      <div id="characterPet" class="character-pet"></div>
+      <div class="character-stats combat-stats">
+        <div><span>Bonus ataku</span><b id="characterAttack">+0</b></div><div><span>Bonus obrony</span><b id="characterDefense">+0</b></div>
+        <div><span>Bonus do datków</span><b id="characterDonation">+0%</b></div><div><span>Posiadane zwierzęta</span><b id="characterPetCount">0</b></div>
+      </div>
+      <small class="character-note">Bonusy bojowe pochodzą od aktywnego zwierzaka. System walk nie jest jeszcze dostępny.</small>
+    </div>
+    <div class="avatar-picker">
+      <h2>Zmień awatar</h2><p>Wybierz portret. Zmiana jest darmowa i zapisuje się na Twoim koncie.</p>
+      <div id="avatarChoices" class="avatar-choices" aria-label="Dostępne awatary">
+        <button class="avatar-choice" type="button" data-avatar="avatar-1" aria-label="Wybierz awatar 1" aria-pressed="false"><span class="avatar-art avatar-1" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button><button class="avatar-choice" type="button" data-avatar="avatar-2" aria-label="Wybierz awatar 2" aria-pressed="false"><span class="avatar-art avatar-2" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button><button class="avatar-choice" type="button" data-avatar="avatar-3" aria-label="Wybierz awatar 3" aria-pressed="false"><span class="avatar-art avatar-3" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button><button class="avatar-choice" type="button" data-avatar="avatar-4" aria-label="Wybierz awatar 4" aria-pressed="false"><span class="avatar-art avatar-4" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button><button class="avatar-choice" type="button" data-avatar="avatar-5" aria-label="Wybierz awatar 5" aria-pressed="false"><span class="avatar-art avatar-5" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button><button class="avatar-choice" type="button" data-avatar="avatar-6" aria-label="Wybierz awatar 6" aria-pressed="false"><span class="avatar-art avatar-6" aria-hidden="true"></span><span class="avatar-state">Wybierz</span></button>
+      </div><p id="avatarStatus" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.10 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=13-profile"></script></body></html>
 
