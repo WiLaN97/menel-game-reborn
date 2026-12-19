@@ -5,7 +5,6 @@ const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
 const { createHmac } = require("node:crypto");
-const {query:boundaryQuery,parse:parseBoundaries}=require("./public/map-data");
 const { rateLimit } = require("express-rate-limit");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
@@ -286,29 +285,6 @@ function newsAt(now=Date.now()){const step=10*60*1000,tick=Math.floor(now/step);
   return {tick,fiction:true,nextAt:(tick+1)*step,serverNow:now,items:[0,1,2].map(i=>{const [place,title,body]=NEWS[((tick-i)%NEWS.length+NEWS.length)%NEWS.length];return {place,title,body,publishedAt:(tick-i)*step}})};
 }
 app.get("/api/news",(_req,res)=>res.json(newsAt()));
-let mapInFlight=null,mapRetryAfter=0,mapMemory=null;
-async function fetchBoundaries(){
-  for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
-    try{
-      const response=await fetch(endpoint+"?data="+encodeURIComponent(boundaryQuery),{signal:AbortSignal.timeout(14000),headers:{"User-Agent":"MenelGameReborn/0.7 (Szczecin district map)"}});
-      if(!response.ok)throw Error("HTTP "+response.status);
-      const data=parseBoundaries(await response.json());
-      await pool.query("INSERT INTO city_map_cache(id,data,fetched_at) VALUES(1,$1,NOW()) ON CONFLICT(id) DO UPDATE SET data=EXCLUDED.data,fetched_at=NOW()",[JSON.stringify(data)]);
-      return {data,fetchedAt:Date.now()};
-    }catch(e){console.warn("Mapa OSM:",e.message)}
-  }throw Error("Brak odpowiedzi z usług granic.");
-}
-app.get("/api/map-boundaries",async(_req,res)=>{
-  try{
-    if(!mapMemory){const r=await pool.query("SELECT data,fetched_at FROM city_map_cache WHERE id=1");if(r.rows[0])mapMemory={data:r.rows[0].data,fetchedAt:new Date(r.rows[0].fetched_at).getTime()}}
-    if(mapMemory&&Date.now()-mapMemory.fetchedAt<86400000)return res.json({...mapMemory.data,fetchedAt:mapMemory.fetchedAt});
-    if(!mapInFlight&&Date.now()>mapRetryAfter){mapInFlight=fetchBoundaries().then(result=>{mapMemory=result;return result}).catch(e=>{mapRetryAfter=Date.now()+60000;return null}).finally(()=>{mapInFlight=null})}
-    if(mapMemory)return res.json({...mapMemory.data,fetchedAt:mapMemory.fetchedAt,stale:true});
-    const result=mapInFlight?await mapInFlight:null;
-    if(result)return res.json({...result.data,fetchedAt:result.fetchedAt});
-    return res.status(503).json({error:"Usługa granic jest chwilowo niedostępna."});
-  }catch(e){console.warn("Cache mapy:",e.message);return res.status(503).json({error:"Nie udało się wczytać granic."})}
-});
 app.get("/api/market", (_req,res) => res.json(marketQuote()));
 app.post("/api/districts/travel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const d=districtById(req.body?.district);checkDistrict(d,p);

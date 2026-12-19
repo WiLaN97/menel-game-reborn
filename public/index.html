@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=8-city-news"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=9-image-map"></head>
 <body><div class="shell">
 <header class="auth-head" id="authHead"><div class="brand"><span class="sr-only">Menel Game Reborn</span></div></header>
 <main id="auth" class="auth"><section class="panel"><div class="eyebrow">POWRÓT NA ULICĘ</div><h1>Witaj w Szczecinie!</h1><p>Zacznij przygodę na Stołczynie albo wróć do gry.</p><div class="tabs"><button class="tab active" data-mode="login">Logowanie</button><button class="tab" data-mode="register">Rejestracja</button></div><form id="authForm"><label>Login<input name="username" minlength="3" maxlength="20" required autocomplete="username"></label><label>Hasło<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><button class="primary" id="authSubmit">Wejdź do gry</button></form><p id="authMsg" class="msg"></p></section></main>
@@ -10,7 +10,7 @@
     <div class="profile-text"><strong>Gracz: <span id="username"></span></strong><span>Miasto: Szczecin</span><span class="profile-district" id="headerDistrict">Stołczyn</span></div>
     <div class="profile-numbers"><span><i class="coin"></i><b id="headerCash">—</b></span><span><i class="star"></i><b id="headerXP">—</b></span><span><i class="bolt"></i><b id="headerEnergy">—</b></span></div>
   </div>
-  <div class="topinfo"><span>Beta test 0.7 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
+  <div class="topinfo"><span>Beta test 0.8 | Szczecin</span><button id="logout" class="logout"><span class="sr-only">Wyloguj</span></button></div>
 </header>
 <nav class="mainnav" aria-label="Nawigacja gry">
 <button class="navlink active" data-page="city" aria-current="page"><span class="sr-only">Miasto</span></button><button class="navlink" data-page="shop"><span class="sr-only">Sklep</span></button><button class="navlink" data-page="pets"><span class="sr-only">Zwierzęta</span></button><button class="navlink" data-page="gangs"><span class="sr-only">Bandy</span></button><button class="navlink" data-page="ranking"><span class="sr-only">Rankingi</span></button><button class="navlink" data-page="chat"><span class="sr-only">Czat</span></button><button class="navlink" data-page="settings"><span class="sr-only">Ustawienia</span></button></nav>
@@ -43,14 +43,12 @@
       <div class="map-title"><div><h1>Mapa Szczecina</h1><p>Wybierz osiedle. Wyższy poziom odblokowuje wydajniejsze trasy.</p></div><b>Poziom <span id="mapLevel">1</span></b></div>
       <div class="map-layout">
         <div>
-          <div class="district-map actual-map" id="districtMap" aria-label="Mapa granic szczecińskich osiedli">
-            <div class="map-load-state" id="mapStatus" role="status"><strong>Wczytywanie aktualnych granic osiedli…</strong><p>Wybór z listy poniżej działa także bez mapy.</p><button id="retryMap" class="hidden">Ponów wczytywanie</button></div>
-            <svg id="mapCanvas" class="hidden" role="group" aria-label="Interaktywna mapa granic osiedli" xmlns="http://www.w3.org/2000/svg"></svg>
-            <div class="map-zoom hidden" id="mapZoom"><button id="zoomIn" aria-label="Powiększ mapę">+</button><button id="zoomOut" aria-label="Pomniejsz mapę">−</button><button id="zoomReset" aria-label="Pokaż cały Szczecin">Całe miasto</button></div>
-            <div class="map-credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
+          <div class="district-map actual-map image-map" id="districtMap" aria-label="Klikalna mapa szczecińskich osiedli">
+            <svg id="mapCanvas" viewBox="0 0 606 606" role="group" aria-label="Wybierz osiedle na mapie" xmlns="http://www.w3.org/2000/svg"><image href="/images/szczecin-districts.webp" x="0" y="0" width="606" height="606"></image></svg>
+            <div class="map-zoom" id="mapZoom"><button id="zoomIn" aria-label="Powiększ mapę">+</button><button id="zoomOut" aria-label="Pomniejsz mapę">−</button><button id="zoomReset" aria-label="Pokaż cały Szczecin">Całe miasto</button></div>
           </div>
-          <div class="map-legend"><span>● Dostępne</span><span>◆ Wybrane</span><span>▣ Zablokowane</span><span>Szare: poza aktualną rozgrywką</span></div>
-          <div class="map-source"><span id="mapDate">Granice: OpenStreetMap</span> · <a href="https://mapa.szczecin.eu/gpt4/?profile=10450&amp;projection=EPSG%3A2180&amp;scale=25000&amp;x=209554.4057723&amp;y=627138.6261576" target="_blank" rel="noopener">Miejski geoportal</a> · <a href="https://bip.um.szczecin.pl/files/ABB932F5A0724306A5D4F776C6F8D3DD/495.pdf#page=33" target="_blank" rel="noopener">Mapa urzędowa (2026)</a></div>
+          <div class="map-legend"><span>● Dostępne</span><span>◆ Wybrane</span><span>▣ Zablokowane</span><span>Wybierz podświetlone osiedle</span></div>
+          <div class="map-source">Podkład z przesłanej grafiki · obszary wyboru dopasowane ręcznie; mapa poglądowa.</div>
           <details class="district-list-box" open><summary>Lista osiedli i wymagania</summary><div id="districtList"></div></details>
         </div>
         <div class="collection-box">
@@ -84,6 +82,6 @@
 <section class="page" id="page-gangs"><section class="panel"><div class="eyebrow">EKIPA TO PODSTAWA</div><h1>Bandy</h1><p>Załóż własną ekipę albo dołącz do istniejącej. Maksymalnie 10 osób w bandzie.</p><form id="gangForm" class="inline"><input name="name" placeholder="Nazwa nowej bandy" maxlength="24"><button class="primary">Załóż bandę</button></form><div id="gangs"></div><button id="leaveGang" class="ghost hidden">Opuść bandę</button></section></section>
 <section class="page" id="page-ranking"><section class="panel"><div class="eyebrow">KTO RZĄDZI NA DZIELNI?</div><h1>Ranking ulicy</h1><p>Najbardziej zaradni gracze wspólnego świata.</p><ol id="leaderboard" class="ranking"></ol></section></section>
 <section class="page" id="page-chat"><section class="panel"><div class="eyebrow">POGADUCHY POD BLOKIEM</div><h1>Czat uliczny</h1><p>Tu będzie można rozmawiać z innymi graczami na serwerze.</p><div class="notice">Czat nie jest jeszcze aktywny. Pracujemy nad tą funkcją.</div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.7 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=8"></script><script src="/app.js?v=8-city-news"></script></body></html>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.8 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=9"></script><script src="/app.js?v=9-image-map"></script></body></html>
 

@@ -1,4 +1,4 @@
-let mode="login";let player=null;let districts=[];let selectedId="stolczyn";let job=null;let clockOffset=0;let market=null;let marketLoading=false;let lastMarketAttempt=0;const DURATIONS=[1,10,30,60,180,360,540,720];let busy=false;let cityView="yard";let news=null,newsLoading=false,newsAttempt=0;let boundaryData=null,mapLoading=false,mapFull=null,mapZoom=1,mapCenters=new Map();
+let mode="login";let player=null;let districts=[];let selectedId="stolczyn";let job=null;let clockOffset=0;let market=null;let marketLoading=false;let lastMarketAttempt=0;const DURATIONS=[1,10,30,60,180,360,540,720];let busy=false;let cityView="yard";let news=null,newsLoading=false,newsAttempt=0;let mapDrawn=false,mapZoom=1,mapCenters=new Map();
 const $=s=>document.querySelector(s);
 const money=cents=>new Intl.NumberFormat("pl-PL",{style:"currency",currency:"PLN"}).format(cents/100);
 const duration=()=>DURATIONS[Number($("#durationSlider").value)];
@@ -9,10 +9,10 @@ function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classLis
 document.querySelectorAll(".navlink").forEach(b=>b.addEventListener("click",()=>b.dataset.page==="city"?openCityView("yard"):navigate(b.dataset.page)));
 function renderPlayer(p){player=p;$("#headerCash").textContent=money(p.cashCents);$("#headerXP").textContent=p.xp+" pkt";$("#headerEnergy").textContent=p.energy+"%";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"%";$("#hunger").textContent=p.hunger+"%";renderDistrict(p.district)}
 function renderDistrict(d){if(!d)return;$("#headerDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
-function openCityView(view){navigate("city");cityView=view;document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));document.querySelectorAll(".city-tabs button").forEach(b=>b.classList.toggle("selected",b.dataset.cityView===view));if(view==="map"){renderMap();tick();loadBoundaries()}if(view==="yard"){loadNews()}if(view==="scrap"){renderScrap();loadMarket()}}
+function openCityView(view){navigate("city");cityView=view;document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));document.querySelectorAll(".city-tabs button").forEach(b=>b.classList.toggle("selected",b.dataset.cityView===view));if(view==="map"){renderMap();tick();drawImageMap()}if(view==="yard"){loadNews()}if(view==="scrap"){renderScrap();loadMarket()}}
 document.querySelectorAll("[data-city-view]").forEach(b=>b.onclick=()=>openCityView(b.dataset.cityView));
 $("#shopScrap").onclick=()=>openCityView("scrap");
-function selectDistrict(id){if(!districts.some(d=>d.id===id))return;selectedId=id;renderMap()}
+function selectDistrict(id){if(!districts.some(d=>d.id===id))return;selectedId=id;renderMap();if(mapZoom>1)applyMapZoom()}
 function renderMap(){
   const d=districts.find(x=>x.id===selectedId)||districts[0];if(!player||!d)return;
   $("#mapLevel").textContent=player.level;
@@ -52,7 +52,7 @@ function renderScrap(){if(!player)return;$("#ownedCans").textContent=player.cans
 $("#sellQuantity").oninput=()=>{const qty=Number($("#sellQuantity").value);const ok=player&&Number.isInteger(qty)&&qty>=1&&qty<=player.cans;$("#sellTotal").textContent=money(ok&&market?qty*market.priceCents:0);$("#sellCans").disabled=busy||!ok||!market};
 $("#sellAll").onclick=()=>{$("#sellQuantity").value=player.cans;renderScrap()};
 $("#sellCans").onclick=()=>perform("/api/cans/sell",{quantity:Number($("#sellQuantity").value),tick:market?.tick});
-async function loadDistricts(){if(districts.length)return;try{const d=await api("/api/districts");districts=d.districts;setMarket(d.market);renderMap();renderScrap()}catch(e){$("#gameMsg").textContent="Nie udało się wczytać mapy. Odśwież stronę."}}
+async function loadDistricts(){if(districts.length)return;try{const d=await api("/api/districts");districts=d.districts;setMarket(d.market);renderMap();renderScrap();if(cityView==="map")drawImageMap()}catch(e){$("#gameMsg").textContent="Nie udało się wczytać mapy. Odśwież stronę."}}
 async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();navigate("city");await loadDistricts();loadMarket();loadNews();openCityView(cityView)}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
@@ -69,47 +69,23 @@ function newsTick(){if(!news)return;const remaining=news.nextAt-(Date.now()+cloc
 async function loadNews(){if(newsLoading)return;newsLoading=true;newsAttempt=Date.now();try{const data=await api("/api/news");if(!news||news.tick!==data.tick){const date=new Intl.DateTimeFormat("pl-PL",{timeZone:"Europe/Warsaw",hour:"2-digit",minute:"2-digit"});$("#newsStories").replaceChildren(...data.items.map((item,i)=>{const a=document.createElement("article");a.className="news-story"+(!i?" latest":"");const meta=document.createElement("div");meta.className="news-meta";meta.textContent=item.place+" · "+date.format(new Date(item.publishedAt));const h=document.createElement("h3");h.textContent=item.title;const p=document.createElement("p");p.textContent=item.body;a.append(meta,h,p);return a}))}news=data;clockOffset=data.serverNow-Date.now();newsTick()}catch(e){if(!news)$("#newsStories").textContent="Redakcja chwilowo niedostępna. Kolejna próba za chwilę."}finally{newsLoading=false}}
 setInterval(()=>{if(player)loadNews()},30000);
 
-// Render actual OSM relation boundaries. Nothing is drawn as a boundary unless returned by OSM.
-const NS="http://www.w3.org/2000/svg",TILE_Z=11,WORLD=256*2**TILE_Z;
+// The exact uploaded image and clickable areas share the same 606×606 coordinate space.
+const NS="http://www.w3.org/2000/svg";
 const svgEl=(tag,attrs={})=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el};
-function project(pt){const lon=pt[0],lat=pt[1]*Math.PI/180;return [(lon+180)/360*WORLD,(1-Math.asinh(Math.tan(lat))/Math.PI)/2*WORLD]}
-function ringPath(r){return r.map((p,i)=>{const [x,y]=project(p);return (i?"L":"M")+x.toFixed(2)+" "+y.toFixed(2)}).join(" ")+" Z"}
-function featureCenter(f){const ring=f.outer.reduce((a,b)=>b.length>a.length?b:a,[]).map(project);let area=0,cx=0,cy=0;
-  if(!ring.length)return null;const [ox,oy]=ring[0];for(let i=0;i<ring.length-1;i++){const x=ring[i][0]-ox,y=ring[i][1]-oy,u=ring[i+1][0]-ox,v=ring[i+1][1]-oy,k=x*v-u*y;area+=k;cx+=(x+u)*k;cy+=(y+v)*k}return Math.abs(area)>1e-10?[ox+cx/(3*area),oy+cy/(3*area)]:ring[0]}
-function updateMapSelection(){if(!boundaryData||!player)return;document.querySelectorAll("#mapCanvas .district-shape").forEach(el=>{const d=districts.find(x=>x.id===el.dataset.id);el.classList.toggle("playable",!!d);el.classList.toggle("locked",!!d&&d.minLevel>player.level);el.classList.toggle("chosen",!!d&&d.id===selectedId);if(d)el.setAttribute("aria-pressed",String(d.id===selectedId))})}
-function applyMapZoom(){if(!mapFull)return;const [x,y,w,h]=mapFull;const target=mapZoom===1?[x+w/2,y+h/2]:mapCenters.get(selectedId)||[x+w/2,y+h/2];const ww=w/mapZoom,hh=h/mapZoom;const xx=Math.min(x+w-ww,Math.max(x,target[0]-ww/2)),yy=Math.min(y+h-hh,Math.max(y,target[1]-hh/2));$("#mapCanvas").setAttribute("viewBox",[xx,yy,ww,hh].join(" "));$("#zoomIn").disabled=mapZoom>=4;$("#zoomOut").disabled=mapZoom<=1}
-$("#zoomIn").onclick=()=>{mapZoom=Math.min(4,mapZoom*1.5);applyMapZoom()};$("#zoomOut").onclick=()=>{mapZoom=Math.max(1,mapZoom/1.5);applyMapZoom()};$("#zoomReset").onclick=()=>{mapZoom=1;applyMapZoom()};
-function drawBoundaries(data){
-  if(!data.features?.length)throw Error("Brak geometrii");
-  const svg=$("#mapCanvas");svg.replaceChildren();mapCenters.clear();
-  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-  for(const f of [...data.features,...(data.city?[data.city]:[])])for(const ring of f.outer)for(const pt of ring){const [x,y]=project(pt);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
-  const pad=12;mapFull=[minX-pad,minY-pad,maxX-minX+2*pad,maxY-minY+2*pad];if(!mapFull.every(Number.isFinite)||mapFull[2]<1||mapFull[3]<1)throw Error("Błędny zasięg mapy");
-  const tiles=svgEl("g",{"aria-hidden":"true","class":"base-tiles"});const [x,y,w,h]=mapFull;
-  for(let ix=Math.floor(x/256);ix<=Math.floor((x+w)/256);ix++)for(let iy=Math.floor(y/256);iy<=Math.floor((y+h)/256);iy++)tiles.append(svgEl("image",{x:ix*256,y:iy*256,width:256,height:256,href:"https://tile.openstreetmap.org/"+TILE_Z+"/"+ix+"/"+iy+".png"}));
-  svg.append(tiles);
-  if(data.city){const path=svgEl("path",{d:[...data.city.outer,...data.city.inner].map(ringPath).join(" "),"class":"city-outline","fill-rule":"evenodd","aria-hidden":"true"});svg.append(path)}
-  const labels=svgEl("g",{"class":"map-labels","aria-hidden":"true"}),font=Math.max(5,w/80);
-  const known=new Map(districts.map(d=>[CityBoundaries.key(d.name),d]));
-  for(const f of data.features){const d=known.get(CityBoundaries.key(f.name)),center=featureCenter(f);const path=svgEl("path",{d:[...f.outer,...f.inner].map(ringPath).join(" "),"class":"district-shape","fill-rule":"evenodd"});
-    const title=svgEl("title");title.textContent=f.name+(d?" · "+d.rate+" puszek/min · poziom "+d.minLevel:" · poza aktualną rozgrywką");path.append(title);
-    if(d){path.dataset.id=d.id;path.setAttribute("role","button");path.setAttribute("tabindex","0");path.setAttribute("aria-label",title.textContent);const choose=()=>{selectDistrict(d.id);if(mapZoom>1)applyMapZoom()};path.addEventListener("click",choose);path.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose()}});if(center)mapCenters.set(d.id,center)}
+function updateMapSelection(){if(!mapDrawn||!player)return;document.querySelectorAll("#mapCanvas .district-shape").forEach(el=>{const d=districts.find(x=>x.id===el.dataset.id);el.classList.toggle("locked",!!d&&d.minLevel>player.level);el.classList.toggle("chosen",!!d&&d.id===selectedId);if(d)el.setAttribute("aria-pressed",String(d.id===selectedId))})}
+function applyMapZoom(){const w=606/mapZoom,h=w;const target=mapZoom===1?[303,303]:mapCenters.get(selectedId)||[303,303];const x=Math.min(606-w,Math.max(0,target[0]-w/2)),y=Math.min(606-h,Math.max(0,target[1]-h/2));$("#mapCanvas").setAttribute("viewBox",[x,y,w,h].join(" "));$("#zoomIn").disabled=mapZoom>=3;$("#zoomOut").disabled=mapZoom<=1}
+$("#zoomIn").onclick=()=>{mapZoom=Math.min(3,mapZoom*1.5);applyMapZoom()};$("#zoomOut").onclick=()=>{mapZoom=Math.max(1,mapZoom/1.5);applyMapZoom()};$("#zoomReset").onclick=()=>{mapZoom=1;applyMapZoom()};
+function drawImageMap(){
+  if(mapDrawn||!districts.length)return;const svg=$("#mapCanvas");svg.replaceChildren();mapCenters.clear();
+  svg.append(svgEl("image",{href:CityMap.src,x:0,y:0,width:CityMap.width,height:CityMap.height,"aria-hidden":"true"}));
+  for(const area of CityMap.areas){const d=districts.find(x=>x.id===area.id);if(!d)continue;mapCenters.set(d.id,area.center);
+    const path=svgEl("polygon",{points:area.points.map(x=>x.join(",")).join(" "),"class":"district-shape playable","role":"button","tabindex":"0","aria-label":d.name+" · "+d.rate+" puszek/min · poziom "+d.minLevel});path.dataset.id=d.id;
+    const title=svgEl("title");title.textContent=d.name+" · "+d.rate+" puszek/min · poziom "+d.minLevel;path.append(title);
+    const choose=()=>selectDistrict(d.id);path.addEventListener("click",choose);path.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose()}});
     svg.append(path);
-    if(center){const label=svgEl("text",{x:center[0],y:center[1],"font-size":d?font:font*.77,"text-anchor":"middle","class":d?"label-playable":"label-inactive"});label.textContent=f.name;labels.append(label)}
-  }svg.append(labels);$("#mapStatus").classList.add("hidden");svg.classList.remove("hidden");$("#mapZoom").classList.remove("hidden");
-  const stamp=new Date(data.updatedAt||data.fetchedAt);$("#mapDate").textContent="OSM · "+data.features.length+" osiedli · dane "+(Number.isNaN(stamp.getTime())?"—":stamp.toLocaleDateString("pl-PL"))+(data.stale?" (z pamięci)":"");
-  updateMapSelection();applyMapZoom();
+    if(area.short&&area.short.length>1){const label=svgEl("text",{x:area.center[0],y:area.center[1]+3,"text-anchor":"middle","class":"image-map-label","aria-hidden":"true"});label.textContent=area.short;svg.append(label)}
+  }
+  mapDrawn=true;updateMapSelection();applyMapZoom();
 }
-async function loadBoundaries(force=false){
-  if(mapLoading||boundaryData&&!force)return;mapLoading=true;$("#mapStatus").classList.remove("hidden");$("#retryMap").classList.add("hidden");$("#mapStatus strong").textContent="Wczytywanie aktualnych granic osiedli…";
-  try{
-    let data;
-    try{const c=localStorage.getItem("szczecin-osm-boundaries-v1");if(c&&!force){const cached=JSON.parse(c);if(Date.now()-cached.fetchedAt<86400000&&cached.features?.length>=20)data=cached}}catch{}
-    if(!data)try{data=await api("/api/map-boundaries",{signal:AbortSignal.timeout(33000)})}catch{}
-    if(!data){const r=await fetch("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(CityBoundaries.query),{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error("HTTP "+r.status);data={...CityBoundaries.parse(await r.json()),fetchedAt:Date.now()}}
-    if(!data.features||data.features.length<20)throw Error("Niepełne granice");boundaryData=data;drawBoundaries(data);try{localStorage.setItem("szczecin-osm-boundaries-v1",JSON.stringify(data))}catch{}
-  }catch(e){boundaryData=null;$("#mapStatus strong").textContent="Usługa granic jest chwilowo niedostępna.";$("#retryMap").classList.remove("hidden");$("#mapDate").textContent="Zobacz urzędową mapę lub wybierz osiedle z listy."}finally{mapLoading=false}
-}
-$("#retryMap").onclick=()=>loadBoundaries(true);
 refresh().catch(e=>{console.error(e);showAuth()});
 

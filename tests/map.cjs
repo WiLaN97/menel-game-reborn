@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");const m=require("../public/map-data");
-assert.equal(m.names.length,37);
-assert.equal(m.key("Golęcino – Gocław"),m.key("Golęcino-Gocław"));
-const raw={osm3s:{timestamp_osm_base:"2026-12-19T00:00:00Z"},elements:m.names.map((name,i)=>({type:"relation",id:i+1,tags:{name},members:[{type:"way",role:"outer",geometry:[{lon:14+i/100,lat:53},{lon:14.005+i/100,lat:53},{lon:14.005+i/100,lat:53.005}]},{type:"way",role:"outer",geometry:[{lon:14+i/100,lat:53},{lon:14+i/100,lat:53.005},{lon:14.005+i/100,lat:53.005}]}]}))};
-const parsed=m.parse(raw);assert.equal(parsed.features.length,37);for(const d of parsed.features){assert.equal(d.outer.length,1);assert.deepEqual(d.outer[0][0],d.outer[0].at(-1))}
-assert.throws(()=>m.parse({elements:[]}));
-console.log("PASS: names, relation-way merging, 37 closed test polygons, empty source rejected");
+function inside([x,y],p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!=(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+assert.equal(m.width,606);assert.equal(m.height,606);assert.equal(m.areas.length,14);
+assert.equal(new Set(m.areas.map(a=>a.id)).size,14);
+for(const a of m.areas){assert(a.points.length>=3);assert(a.points.every(([x,y])=>x>=0&&x<=606&&y>=0&&y<=606));assert(inside(a.center,a.points),a.id)}
+assert(m.areas.find(a=>a.id==="stolczyn"));
+console.log("PASS: all 14 playable district hotspots, centers inside, image bounds correct");

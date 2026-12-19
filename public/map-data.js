@@ -1,33 +1,20 @@
-/* OSM boundary geometry, ODbL: https://www.openstreetmap.org/copyright */
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.CityBoundaries=api})(typeof globalThis==="object"?globalThis:this,function(){
-  const names=["Centrum","Drzetowo-Grabowo","Łękno","Międzyodrze-Wyspa Pucka","Niebuszewo-Bolinko","Nowe Miasto","Stare Miasto","Śródmieście-Północ","Śródmieście-Zachód","Turzyn","Arkońskie-Niemierzyn","Głębokie-Pilchowo","Gumieńce","Krzekowo-Bezrzecze","Osów","Pogodno","Pomorzany","Świerczewo","Zawadzkiego-Klonowica","Bukowe-Klęskowo","Dąbie","Kijewo","Majowe","Płonia-Śmierdnica-Jezierzyce","Podjuchy","Słoneczne","Wielgowo-Sławociesze-Zdunowo","Załom-Kasztanowe","Zdroje","Żydowce-Klucz","Bukowo","Golęcino-Gocław","Niebuszewo","Skolwin","Stołczyn","Warszewo","Żelechowa"];
-  const key=s=>String(s||"").toLowerCase().replace(/ł/g,"l").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^osiedle\s+/,"").replace(/[^a-z0-9]/g,"");
-  const aliases={"zalomkasztanowo":"zalomkasztanowe","wielgowoslawociesze":"wielgowoslawocieszezdunowo","srodmiesciecentrum":"centrum"};
-  const norm=s=>aliases[key(s)]||key(s);
-  const known=new Map(names.map(n=>[key(n),n]));
-  const query= '[out:json][timeout:25];rel(2873415);map_to_area->.city;(rel(2873415);rel(area.city)["boundary"="administrative"]["admin_level"~"^(9|10|11)$"];);out geom;';
-  const ends=(a,b)=>a&&b&&Math.abs(a[0]-b[0])<0.0000001&&Math.abs(a[1]-b[1])<0.0000001;
-  function rings(parts){const pending=parts.filter(p=>p.length>1).map(p=>p.slice());const result=[];
-    while(pending.length){let ring=pending.shift(),merged=true;
-      while(!ends(ring[0],ring[ring.length-1])&&merged){merged=false;
-        for(let i=0;i<pending.length;i++){let p=pending[i],last=ring[ring.length-1];if(ends(last,p[0])){ring=ring.concat(p.slice(1));}else if(ends(last,p[p.length-1])){ring=ring.concat(p.slice(0,-1).reverse());}else continue;pending.splice(i,1);merged=true;break;}
-      }if(ring.length>3&&ends(ring[0],ring[ring.length-1]))result.push(ring);
-    }return result;
-  }
-  function parse(raw){
-    const features=new Map();let city=null;
-    for(const el of raw?.elements||[]){if(el.type!=="relation")continue;let name=known.get(norm(el.tags?.name))||known.get(norm(el.tags?.["name:pl"]));if(el.id!==2873415&&!name)continue;
-      const ways=(el.members||[]).filter(m=>m.type==="way"&&m.geometry?.length>1);
-      const points=m=>m.geometry.map(p=>[p.lon,p.lat]).filter(p=>p.every(Number.isFinite));
-      const outer=rings(ways.filter(m=>m.role==="outer"||!m.role).map(points));
-      const inner=rings(ways.filter(m=>m.role==="inner").map(points));
-      if(!outer.length)continue;
-      const feature={id:el.id,name:name||"Szczecin",outer,inner};
-      if(el.id===2873415)city=feature;else if(!features.has(key(name)))features.set(key(name),feature);
-    }
-    const result={source:"OpenStreetMap",updatedAt:raw.osm3s?.timestamp_osm_base||new Date().toISOString(),city,features:[...features.values()]};
-    if(result.features.length<20)throw Error("Niepełne dane o granicach osiedli ("+result.features.length+").");
-    return result;
-  }
-  return {query,parse,key:norm,rings,names}
+/* Hand-fit click regions on the supplied 606×606 city map.
+   These are image coordinates, not surveyed or current legal boundary data. */
+(function(root,factory){const v=factory();if(typeof module==="object"&&module.exports)module.exports=v;else root.CityMap=v})(typeof globalThis==="object"?globalThis:this,function(){
+  return {width:606,height:606,src:"/images/szczecin-districts.webp",areas:[
+    {id:"skolwin",center:[253,76],points:[[185,39],[209,27],[230,31],[231,25],[235,37],[247,42],[263,31],[274,27],[289,34],[300,37],[301,50],[307,60],[319,59],[319,66],[304,69],[298,76],[300,102],[270,103],[264,95],[258,104],[252,104],[250,111],[233,113],[232,100],[228,89],[230,82],[225,74],[216,70],[213,64],[207,70],[199,65],[185,53]]},
+    {id:"stolczyn",center:[263,138],points:[[221,119],[234,113],[251,111],[252,103],[263,96],[268,103],[300,103],[298,78],[304,69],[313,67],[323,69],[332,69],[335,77],[330,85],[328,108],[324,125],[319,139],[317,155],[310,176],[299,171],[279,171],[270,183],[262,178],[259,168],[253,169],[248,159],[242,170],[235,166],[234,152],[231,138]]},
+    {id:"golecino-goclaw",center:[272,209],points:[[223,198],[246,187],[257,188],[261,183],[273,181],[279,171],[299,171],[310,177],[314,190],[327,194],[334,205],[338,220],[326,241],[316,256],[317,247],[312,237],[304,235],[295,239],[293,232],[286,233],[284,244],[276,241],[267,245],[261,243],[254,250],[250,235],[243,229],[237,232],[240,225],[233,219],[224,223],[222,203]]},
+    {id:"zelechowa",center:[211,229],points:[[195,193],[208,194],[220,196],[222,203],[223,219],[232,219],[240,225],[237,231],[242,232],[237,238],[231,249],[224,245],[218,249],[216,239],[211,252],[201,246],[192,236],[185,223],[190,215]]},
+    {id:"niebuszewo",center:[186,245],short:"Nieb.",points:[[169,234],[174,230],[180,232],[186,223],[192,237],[202,246],[211,252],[204,259],[194,258],[185,254],[169,254]]},
+    {id:"warszewo",center:[188,176],points:[[162,145],[187,146],[194,159],[206,168],[215,170],[223,177],[226,185],[220,195],[208,194],[195,193],[190,214],[185,224],[181,232],[173,230],[169,238],[166,227],[151,223],[150,210],[158,198],[154,188],[150,180],[161,164],[167,162]]},
+    {id:"krzekowo",center:[52,268],points:[[41,228],[74,236],[78,246],[79,258],[81,275],[81,290],[72,296],[58,288],[46,282],[42,278],[16,270],[19,263],[24,262],[30,267],[42,268],[43,261],[53,253],[45,243],[40,240]]},
+    {id:"pogodno",center:[105,277],points:[[79,259],[94,257],[107,257],[115,254],[133,261],[137,278],[136,286],[130,297],[112,302],[104,298],[93,292],[81,294],[81,277]]},
+    {id:"centrum",center:[176,306],short:"2",points:[[158,299],[167,291],[178,293],[190,295],[185,311],[177,319],[166,311]]},
+    {id:"stare-miasto",center:[191,314],short:"1",points:[[190,293],[204,294],[208,298],[207,309],[202,319],[189,333],[179,324],[179,318],[185,310]]},
+    {id:"pomorzany",center:[139,405],points:[[119,363],[134,352],[145,345],[151,357],[161,360],[167,363],[174,358],[179,379],[172,393],[164,415],[153,433],[145,425],[125,421],[105,409],[103,390],[115,389],[125,376]]},
+    {id:"dabie",center:[367,392],points:[[310,306],[332,286],[349,297],[370,299],[392,291],[415,292],[423,307],[434,321],[442,345],[445,360],[450,373],[444,390],[438,409],[433,418],[411,411],[400,414],[393,402],[395,422],[369,429],[351,428],[355,414],[336,419],[318,421],[296,422],[280,415],[276,401],[282,382],[288,366],[300,346],[307,323]]},
+    {id:"sloneczne",center:[343,441],short:"Słon.",points:[[327,420],[347,414],[354,413],[352,429],[356,447],[355,459],[334,452],[326,442]]},
+    {id:"bukowe",center:[370,481],points:[[332,452],[352,458],[372,465],[390,477],[404,492],[401,501],[380,505],[376,512],[364,507],[357,505],[352,501],[349,489],[333,482],[320,478],[326,468]]}
+  ]};
 });

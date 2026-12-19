@@ -10,3 +10,6 @@
 - Podkład i granice geograficzne z OpenStreetMap (ODbL): https://www.openstreetmap.org/copyright. Relacja miasta 2873415; osiedla są filtrowane na podstawie oficjalnego wykazu 37 nazw. Dane granic są pobierane przez Overpass, cache serwerowy 24 h i zapasowa próba z przeglądarki. W razie braku danych pozostaje lista 14 grywalnych osiedli. Nie wyświetlamy zmyślonych granic.
 - Źródło kontrolne: uchwała Rady Miasta Szczecin XIX/495/26 z 24.02.2026, mapa na stronie 32 dokumentu: https://bip.um.szczecin.pl/files/ABB932F5A0724306A5D4F776C6F8D3DD/495.pdf#page=33 (dane SIP z kwietnia 2025).
 - Główny ekran: ilustracja, pasek nawigacji miejskiej i 3 fikcyjne wiadomości, synchronicznie zmieniane co 10 min. Zbieranie i żebranie tylko na mapie. Granie na ulicy wyłączone, gitara wycofana ze sklepu; posiadane przedmioty zachowane.
+
+## 0.8 — stała mapa obrazkowa
+Mapa OSM została zastąpiona grafiką dostarczoną przez właściciela projektu (`public/images/szczecin-districts.webp`, 606×606). 14 ręcznie dopasowanych wielokątów SVG pozwala wybierać osiedla, a wybrany obszar jest podświetlany. Powiększenie, dostęp z klawiatury i lista pozostają dostępne. Obraz jest przechowywany lokalnie na serwerze i nie ma zależności od usługi mapowej. Podkład ma charakter poglądowy, nie potwierdzono aktualności prawnej granic.

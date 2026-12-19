@@ -135,3 +135,12 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .map-labels{pointer-events:none;font-family:Arial,sans-serif;fill:#241c10;paint-order:stroke;stroke:#fff9dd;stroke-width:1.4px;stroke-linejoin:round}.label-playable{font-weight:bold}.label-inactive{opacity:.8}.map-zoom{position:absolute;top:8px;left:8px;display:flex;gap:3px}.panel .map-zoom button{padding:4px 9px;font-size:13px}.map-credit{position:absolute;bottom:0;right:0;background:#fff9dfd9;padding:2px 6px;font-size:10px}.map-source{font-size:.76em;line-height:1.4;color:#695132;margin:5px 0}.map-source a,.map-credit a{color:#36591b}
 @media(max-width:700px){.neighborhood-news{margin:0 5px 8px;padding:12px}.news-stories{grid-template-columns:1fr;gap:10px}.news-story,.news-story:first-child{padding:8px 0;border-left:0;border-bottom:1px solid #bba06a}.news-story:last-child{border-bottom:0}.news-head{align-items:flex-start;flex-wrap:wrap;gap:4px}.actual-map{height:470px}}
 .district-other{border-top:1px solid #b59c64;padding-top:6px;margin-top:8px;text-align:center}.district-other small{display:block;color:#70542d;font-size:.8em}.shop{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:700px){.shop{grid-template-columns:1fr}}
+/* Static, user-supplied map; no tiles or external requests. */
+.image-map{height:auto;aspect-ratio:1/1;max-height:none;background:#d1cbb7}.image-map svg{display:block;width:100%;height:100%;aspect-ratio:1/1;background:#d1cbb7}
+.image-map .district-shape{fill:#fff6a2;fill-opacity:.09;stroke:#e6f4a1;stroke-opacity:.9;stroke-width:1.6;vector-effect:non-scaling-stroke;cursor:pointer}
+.image-map .district-shape.locked{fill:#151515;fill-opacity:.09;stroke:#494236;stroke-opacity:.7;stroke-dasharray:3 2}
+.image-map .district-shape:hover,.image-map .district-shape:focus-visible{fill:#ffed65;fill-opacity:.35;stroke:#fff4ab;stroke-width:2.5;stroke-dasharray:none}
+.image-map .district-shape.chosen{fill:#f4bd3b!important;fill-opacity:.32;stroke:#8b4e0a!important;stroke-width:3;stroke-opacity:1;stroke-dasharray:none}
+.image-map-label{font: bold 9px Arial,sans-serif;fill:#28210c;paint-order:stroke;stroke:#fff5d5;stroke-width:1.9;pointer-events:none}
+.image-map .map-zoom{top:6px;left:6px}.image-map .map-zoom button{font-size:11px;padding:4px 7px}
+@media(max-width:700px){.image-map{height:auto;aspect-ratio:1/1}}
