@@ -188,8 +188,8 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .mainnav{grid-template-columns:246fr 221fr 243fr 225fr 230fr 204fr 208fr 226fr}
 .navlink.profile-nav{display:flex;align-items:center;justify-content:center;gap:.45cqw;color:#fffde8;font-weight:bold;font-size:1.55cqw;text-shadow:1px 2px 2px #182b0b;background:linear-gradient(#8bc822 0%,#6ca813 40%,#4a7b13 100%);border:2px solid #273517;box-shadow:inset 0 0 0 2px #a4ca50,inset 0 -3px 4px #375c11}
 .navlink.profile-nav.active{box-shadow:inset 0 0 0 3px #f4e880}
-.avatar-art{display:block;aspect-ratio:1/1;background-image:url("/images/character-avatars-v1.webp");background-repeat:no-repeat;background-size:300% 200%;background-color:#d5b078}
-.avatar-1{background-position:0 0}.avatar-2{background-position:50% 0}.avatar-3{background-position:100% 0}.avatar-4{background-position:0 100%}.avatar-5{background-position:50% 100%}.avatar-6{background-position:100% 100%}
+.avatar-art{display:block;aspect-ratio:1/1;background-image:url("/images/avatar-shared-v32.webp");background-repeat:no-repeat;background-size:contain;background-position:center;background-color:#222}
+.avatar-1{background-position:center}
 .nav-avatar{width:2.55cqw;border:1.5px solid #263717;border-radius:4px;box-shadow:0 1px 2px #17260c}
 .character-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:18px;align-items:start}
 .character-info,.avatar-picker{background:linear-gradient(135deg,#fff1ce,#edcd91);border:2px solid #927140;border-radius:6px;padding:14px;min-width:0;box-shadow:inset 0 0 0 1px #fff3cc}
@@ -1086,3 +1086,27 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 #game .pets-panel #petCatalogue button{width:auto;min-width:132px}
 #game .pets-panel .pet-footnote a{color:#ffdc91}
 @media(max-width:540px){#game .pets-panel #petCatalogue .pet-portrait.pet-photo{width:100px;height:82px;min-width:100px;min-height:82px;flex-basis:100px}#game .pets-panel #petCatalogue .pet-card{gap:9px;padding:9px}}
+
+#game .character-portrait .character-avatar{aspect-ratio:3/4;background-size:contain;background-position:center}
+
+/* 0.32 — photographic collections and profile possessions */
+#game .street-shop-list,#game .melina-homes{display:grid;grid-template-columns:1fr;gap:8px}
+#game .street-shop-card{display:flex;gap:15px;align-items:flex-start;padding:12px;background:#33372f;border:1px solid #736d59;color:#f5ecd7;min-height:130px}
+#game .street-shop-card:nth-child(even){background:#292c27}
+#game .street-shop-card.current-home{border:2px solid #a68e58;background:#37372c}
+#game .street-shop-card h3{margin:0 0 5px;color:#f5ecd7;font-size:15px}
+#game .street-shop-card p,#game .street-shop-card small{margin:4px 0;color:#e3ddcf;font-size:12px}
+#game .street-shop-card>div{flex:1;min-width:0}
+#game .street-photo{width:136px;height:112px;min-width:136px;flex:0 0 136px;object-fit:contain;object-position:center;background:#242720;border:4px solid #b2a185;border-bottom-width:9px;box-sizing:border-box}
+#game .street-stat{display:block;color:#ffdc91;font-weight:700;font-size:13px}
+#game .defense-stat{color:#a7c7ff}
+#game .street-shop-filter{display:block;margin:10px 0}
+#game .street-shop-panel a,#game .melina-panel a{color:#ffdc91}
+#game .profile-possessions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#game .profile-possessions section{padding:10px;background:#292c27;border:1px solid #77705c;min-width:0}
+#game .profile-possessions h3{font-size:14px;color:#f5ecd7;margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid #706a56}
+#game .profile-possession{display:flex;gap:10px;align-items:flex-start;margin:5px 0 8px}
+#game .profile-possession .street-photo{width:78px;height:86px;min-width:78px;flex-basis:78px}
+#game .profile-possessions button{font-size:11px;padding:5px 7px;margin:5px 0}
+#game .profile-possessions p{font-size:12px;margin:4px 0;overflow-wrap:anywhere}
+@media(max-width:620px){#game .profile-possessions{grid-template-columns:1fr}#game .street-shop-card{padding:8px;gap:9px}#game .street-shop-card .street-photo{width:94px;height:88px;min-width:94px;flex-basis:94px}}

@@ -2,7 +2,7 @@ let pvpData=null,gangData=null,achievementData=[],gearCatalog=[],inventoryData=[
 let skillCatalog=[],skillBusy=false,statePolling=false,skillPollAt=0;
 let skillView="all";let riskMarkup="";let inventoryFilter="all",shopFilter="all",lombardFilter="all",lombardOwned=false;let districtsLoading=false,potentialNextAt=0,potentialPollAt=0;
 let melinaCatalog=[],melinaHomes=[],melinaSlots=[],melinaView="bed",melinaBusy=false;
-const AVATAR_KEYS=["avatar-1","avatar-2","avatar-3","avatar-4","avatar-5","avatar-6"];let avatarBusy=false;let avatarRequest=0;let petCatalog=[];let petBusy=false;let mode="login";let player=null;let districts=[];let selectedId="stolczyn";let job=null;let clockOffset=0;let market=null;let marketLoading=false;let lastMarketAttempt=0;const DURATIONS=[1,10,30,60,180,360,540,720];let busy=false;let cityView="yard";let news=null,newsLoading=false,newsAttempt=0;let mapDrawn=false,mapZoom=1,mapCenters=new Map();
+let petCatalog=[];let petBusy=false;let mode="login";let player=null;let districts=[];let selectedId="stolczyn";let job=null;let clockOffset=0;let market=null;let marketLoading=false;let lastMarketAttempt=0;const DURATIONS=[1,10,30,60,180,360,540,720];let busy=false;let cityView="yard";let news=null,newsLoading=false,newsAttempt=0;let mapDrawn=false,mapZoom=1,mapCenters=new Map();
 const $=s=>document.querySelector(s);
 const money=cents=>new Intl.NumberFormat("pl-PL",{style:"currency",currency:"PLN"}).format(cents/100);
 const duration=()=>DURATIONS[Number($("#durationSlider").value)];
@@ -14,17 +14,17 @@ function updateCityRibbon(key){
  $("#cityPanorama").classList.toggle("city-context",!!key);
  document.querySelectorAll("#cityRibbon button").forEach(b=>{const selected=(b.dataset.cityView||b.dataset.cityDestination)===key;b.classList.toggle("selected",selected);if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
-function navigate(page,cityKey=null){const key=cityKey||(page==="city"?cityView:({pets:"petshop",melina:"homes",career:"workshops"}[page]||null));updateCityRibbon(key);if(page!=="profile")closeAvatarPicker(false);document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===(key?"city":page);b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="pets")loadPets();if(page==="melina")loadMelina();if(page==="profile"){renderProfile();loadAchievements();loadRanking().catch(()=>{});loadOverview();loadRelations()}if(page==="actions"){renderActions();loadOverview();loadRiskHistory()}if(page==="inventory"){renderInventory();loadInventoryHistory()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="gangs")loadGangs();if(page==="career")loadCareer()}
+function navigate(page,cityKey=null){const key=cityKey||(page==="city"?cityView:({pets:"petshop",melina:"homes",career:"workshops"}[page]||null));updateCityRibbon(key);document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===(key?"city":page);b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="pets")loadPets();if(page==="melina")loadMelina();if(page==="profile"){renderProfile();loadAchievements();loadRanking().catch(()=>{});loadOverview();loadRelations()}if(page==="actions"){renderActions();loadOverview();loadRiskHistory()}if(page==="inventory"){renderInventory();loadInventoryHistory()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="gangs")loadGangs();if(page==="career")loadCareer()}
 document.querySelectorAll(".navlink").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.page==="inventory")inventoryFilter="all";if(b.dataset.page==="city")openCityView("yard");else navigate(b.dataset.page)}));
 function renderPlayer(p){const oldJourney=player?.journey,changedDistrict=player?.district?.id!==p.district?.id;player=p;
  $("#starterPanel").classList.toggle("hidden",p.xp>0);
  if(p.weather){const w=p.weather,txt=w.name+" · "+(w.bonus>0?"+":"")+w.bonus+"% puszek";$("#cityWeather").textContent=txt;$("#collectWeather").textContent="Pogoda w grze: "+txt;}
  if(oldJourney&&!p.journey){selectedId=p.district.id;$("#gameMsg").textContent=p.travelNote||"Dotarłeś na miejsce."}
- if(p.journey)selectedId=p.journey.destination.id;$("#headerXP").textContent=p.xp+" XP";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"/"+p.powerMax;renderDistrict(p.district);renderCondition();renderInventory();renderPets();renderProfile();renderMelina();renderSkills();renderExtras();if(changedDistrict){market=null;$("#marketBars").replaceChildren();$("#marketTrend").textContent="";$("#marketClock").textContent="—";renderScrap();loadMarket()}}
+ if(p.journey)selectedId=p.journey.destination.id;$("#headerXP").textContent=p.xp+" XP";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"/"+p.powerMax;renderDistrict(p.district);renderCondition();renderInventory();renderWeapons();renderPets();renderProfile();renderMelina();renderSkills();renderExtras();if(changedDistrict){market=null;$("#marketBars").replaceChildren();$("#marketTrend").textContent="";$("#marketClock").textContent="—";renderScrap();loadMarket()}}
 const CITY_SCENES=new Set(["stolczyn","skolwin","golecino-goclaw","zelechowa","niebuszewo","warszewo","centrum","stare-miasto","pogodno","pomorzany","dabie","sloneczne","krzekowo","bukowe"]);
 function renderDistrict(d){if(!d)return;const scene=$("#cityScene");scene.className="city-scene scene-"+(CITY_SCENES.has(d.id)?d.id:"stolczyn");scene.setAttribute("aria-label","Ilustrowana ulica osiedla "+d.name);$("#headerDistrict").textContent=d.name;$("#panoramaDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
 $("#headerProfile").onclick=()=>navigate("profile");
-function openCityView(view,filter="all"){if(view==="supplies")shopFilter=filter;cityView=view;navigate("city",view);document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));if(view==="map"){renderMap();tick();drawImageMap()}if(view==="yard"){loadNews()}if(view==="collect")renderCollection();if(view==="beg")renderBeg();if(view==="scrap"){closeScrapSale();renderScrap();loadMarket()}if(view==="supplies")renderCondition();if(view==="districts"){renderDistrictDirectory();loadDistricts()}if(view==="music")renderActions();if(view==="lombard")renderLombard()}
+function openCityView(view,filter="all"){if(view==="supplies")shopFilter=filter;cityView=view;navigate("city",view);document.querySelectorAll(".city-view").forEach(el=>el.classList.toggle("hidden",el.id!=="city-"+view));if(view==="map"){renderMap();tick();drawImageMap()}if(view==="yard"){loadNews()}if(view==="collect")renderCollection();if(view==="beg")renderBeg();if(view==="scrap"){closeScrapSale();renderScrap();loadMarket()}if(view==="supplies")renderCondition();if(view==="districts"){renderDistrictDirectory();loadDistricts()}if(view==="music")renderActions();if(view==="lombard")renderLombard();if(view==="weapons")renderWeapons()}
 document.querySelectorAll("[data-city-view]").forEach(b=>b.onclick=()=>openCityView(b.dataset.cityView));
 const CITY_DESTINATIONS={equipment:["melina","furn"],petshop:["pets","adopt"],laundry:["melina","hygiene"],homes:["melina","home"],workshops:["career","work"]};
 function openCityDestination(key){const target=CITY_DESTINATIONS[key];if(!target)return;navigate(target[0],key);chooseSub(target[0],target[1]);}
@@ -169,7 +169,7 @@ function renderInventory(){
 async function loadInventoryHistory(){if(!player)return;const id=player.id;try{$("#inventoryHistory").textContent="Wczytywanie…";const d=await api("/api/inventory");if(player?.id!==id)return;$("#inventoryHistory").innerHTML=(d.history||[]).map(r=>'<div><span>'+esc(r.district||"Zbieranie puszek")+'<small>'+new Date(r.date).toLocaleString("pl-PL")+'</small><small>'+esc(r.items===null?"Szczegóły znalezisk nie były jeszcze zapisywane":r.items.length?r.items.map(x=>x.name+" ×"+x.quantity).join(", "):"Bez dodatkowych znalezisk")+'</small></span><b>+'+r.cans+' puszek</b></div>').join("")||"<p>Brak zakończonych tras.</p>"}catch(e){$("#inventoryHistory").textContent="Historia chwilowo niedostępna."}}
 
 setInterval(tick,1000);
-async function perform(url,body){if(busy)return;busy=true;renderMap();renderScrap();try{const d=await api(url,{method:"POST",body:JSON.stringify(body||{})});if(Object.hasOwn(d,"job"))setJob(d);if(d.player){renderPlayer(d.player);}if(d.market)setMarket(d.market);$("#gameMsg").textContent=d.message||"";}catch(e){$("#gameMsg").textContent=e.message;if(url.includes("/cans/sell"))await loadMarket();try{const d=await api("/api/me");if(d.player){setJob(d);renderPlayer(d.player)}}catch{}}finally{busy=false;renderMap();renderScrap();renderCondition();renderInventory();if(!market)loadMarket()}}
+async function perform(url,body){if(busy)return;busy=true;renderMap();renderScrap();try{const d=await api(url,{method:"POST",body:JSON.stringify(body||{})});if(Object.hasOwn(d,"job"))setJob(d);if(d.player){renderPlayer(d.player);}if(d.market)setMarket(d.market);$("#gameMsg").textContent=d.message||"";}catch(e){$("#gameMsg").textContent=e.message;if(url.includes("/cans/sell"))await loadMarket();try{const d=await api("/api/me");if(d.player){setJob(d);renderPlayer(d.player)}}catch{}}finally{busy=false;renderMap();renderScrap();renderCondition();renderInventory();renderWeapons();if(!market)loadMarket()}}
 $("#startCollect").onclick=()=>perform("/api/collection/start",{district:player.district.id,minutes:duration(),rentCart:$("#rentCart").checked});
 $("#travelTicket").onclick=()=>perform("/api/districts/travel",{district:selectedId,mode:"ticket"});
 $("#travelFree").onclick=()=>perform("/api/districts/travel",{district:selectedId,mode:"free"});
@@ -199,7 +199,7 @@ async function loadDistricts(force=false){if(districtsLoading||districts.length&
 async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();loadChat();loadMail();navigate("city");await loadDistricts(true);loadMarket();loadNews();openCityView(cityView)}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$("#authForm input[name=password]").autocomplete=mode==="login"?"current-password":"new-password";document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
-async function logout(){potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";closeAvatarPicker(false);careerData=null;pvpData=null;gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";avatarRequest++;avatarBusy=false;petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
+async function logout(){potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";careerData=null;pvpData=null;gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
 function renderDistrictPrices(){
  const el=$("#districtPrices");if(!player)return;
  if(!player.skills?.levels?.wise){el.innerHTML='<p class="skill-note">Naucz się Wszechwiedzącego w zakładce Rozwój, aby porównać kursy wszystkich osiedli.</p>';return;}
@@ -261,7 +261,7 @@ $("#scrapWindow").onclick=e=>{if(e?.pointerType==="touch"&&!$("#scrapSale").clas
 $("#scrapClose").onclick=()=>{closeScrapSale();$("#scrapWindow").focus?.()};
 scrapService.addEventListener("focusout",e=>{if(e.relatedTarget&&!scrapService.contains(e.relatedTarget)&&!scrapService.matches(":hover"))closeScrapSale()});
 document.addEventListener?.("pointerdown",e=>{if(cityView==="scrap"&&!scrapService.contains(e.target))closeScrapSale()});
-document.addEventListener?.("keydown",e=>{if(e.key==="Escape"){if(cityView==="scrap")closeScrapSale();if(!$("#avatarOverlay").classList.contains("hidden"))closeAvatarPicker()}});
+document.addEventListener?.("keydown",e=>{if(e.key==="Escape"){if(cityView==="scrap")closeScrapSale();}});
 async function loadPets(){try{const d=await api("/api/pets");petCatalog=d.pets;renderPets()}catch(e){$("#petCatalogue").textContent="Nie udało się wczytać zwierząt. Spróbuj ponownie."}}
 function collectionBonus(){return (player?.melina?.collectionBonus||0)+(player?.skills?.levels?.eagle||0)*5+(player?.skills?.levels?.dexterity||0)*2+(player?.bagBonus||0)}
 function donationBonus(){return (player?.pet?.donationBonus||0)+(player?.melina?.donationBonus||0)+(player?.skills?.levels?.resourceful||0)*3+(player?.begSpot?.bonus||0)+Math.max(0,(player?.petRank||0)-1)+(player?.begContainer?.bonus||0)}
@@ -276,21 +276,30 @@ async function updateMelina(action,id){
   catch(e){$("#gameMsg").textContent=e.message}
   finally{melinaBusy=false;renderMelina()}
 }
+const stuffPhoto=(item,kind)=>'<img class="street-photo" src="/images/street-v32/'+esc(item.photo||item.key)+'.webp" alt="'+esc(item.name)+'" decoding="async">';
+function renderWeapons(){
+ if(!player)return;const p=player,owned=new Set(p.ownedWeapons||[]);
+ $("#weaponCash").textContent=money(p.cashCents);
+ $("#weaponList").innerHTML=(p.weaponCatalog||[]).filter(x=>!$("#weaponsOwned").checked||owned.has(x.key)).map(x=>{
+ const has=owned.has(x.key),active=p.weapon?.key===x.key,poor=p.cashCents<x.priceCents;
+ return '<article class="street-shop-card">'+stuffPhoto(x,"weapon")+'<div><h3>'+esc(x.name)+'</h3><p>'+esc(x.description)+'</p><b class="street-stat attack-stat">⚔ Atak +'+x.attack+'</b><p>'+money(x.priceCents)+(has?' · Kupiony':'')+'</p><button data-weapon="'+esc(x.key)+'" data-weapon-action="'+(has?'equip':'buy')+'" '+(active||(!has&&poor)||busy?'disabled':'')+'>'+(active?'Wyposażony':has?'Wyposaż':'Kup za '+money(x.priceCents))+'</button>'+(poor&&!has?'<small> Brakuje '+money(x.priceCents-p.cashCents)+'</small>':'')+'</div></article>';
+ }).join("")||"<p>Nie masz jeszcze broni.</p>";
+ document.querySelectorAll("[data-weapon]").forEach(b=>b.onclick=()=>perform("/api/weapons/"+b.dataset.weaponAction,{id:b.dataset.weapon}));
+}
+$("#weaponsOwned").onchange=renderWeapons;
 function renderMelina(){
   if(!player)return;
   $("#melinaCash").textContent=money(player.cashCents);
   $("#melinaHome").textContent="Poziom "+player.melina.home.level+" · "+player.melina.home.name;
   renderHygieneControls();
-  const currentHome=player.melina.home.level;
+  const currentHome=player.melina.home.key,ownedHome=new Set(player.ownedHomes||[]);
   $("#melinaHomes").innerHTML=melinaHomes.map(h=>{
-    const current=h.level===currentHome,previous=h.level<currentHome,next=h.level===currentHome+1,missing=[];
-    if(player.xp<h.minXP)missing.push(h.minXP+" XP");
-    if((player.skills?.levels?.contacts||0)<h.contacts)missing.push("Znajomości "+h.contacts);
-    if(player.cashCents<h.priceCents)missing.push("Brakuje "+money(h.priceCents-player.cashCents));
-    const label=current?"Twoja melina":previous?"Poprzednia baza":!next?"Najpierw poprzedni poziom":missing.length?missing.join(" · "):"Przeprowadź się";
-    return '<article class="home-card '+(current?'current-home':'')+'"><div class="home-art home-art-'+h.level+'" role="img" aria-label="'+esc(h.name)+'"></div><div class="home-copy"><small>Poziom '+h.level+'</small><h3>'+esc(h.name)+'</h3><p>'+esc(h.description)+'</p><div class="home-benefits"><span>Baza '+h.basePower+' MP</span><span>Limit '+h.cap+' MP</span><span>Komfort +'+h.comfort+'</span></div><p class="home-req">'+(h.priceCents?money(h.priceCents)+' · '+h.minXP+' XP · Znajomości '+h.contacts:'Za darmo')+'</p><button data-home="'+h.level+'" '+(!next||missing.length||melinaBusy?'disabled':'')+'>'+label+'</button></div></article>';
+    const current=h.key===currentHome,has=ownedHome.has(h.key),poor=!has&&player.cashCents<h.priceCents,away=h.district&&h.district!==player.district.id,area=districts.find(d=>d.id===h.district)?.name||({"pogodno":"Pogodno","centrum":"Centrum","dabie":"Dąbie","warszewo":"Warszewo","bukowe":"Bukowe-Klęskowo","skolwin":"Skolwin","krzekowo":"Krzekowo-Bezrzecze","stare-miasto":"Stare Miasto","pomorzany":"Pomorzany"}[h.district])||"Dostępne wszędzie";
+    const label=current?"Zamieszkany":away?"Dojedź do dzielnicy":has?"Zamieszkaj":h.priceCents?"Kup za "+money(h.priceCents):"Zamieszkaj";
+    return '<article class="home-card street-shop-card '+(current?'current-home':'')+'">'+stuffPhoto(h,"home")+'<div class="home-copy"><h3>'+esc(h.name)+'</h3><p>'+esc(h.description)+'</p><p>Dzielnica: '+esc(area)+'</p><b class="street-stat defense-stat">🛡 Obrona +'+h.defense+'</b><div class="home-benefits"><span>Baza '+h.basePower+' MP</span><span>Limit '+h.cap+' MP</span></div><p class="home-req">'+(has?'Posiadasz':h.priceCents?money(h.priceCents):'Za darmo')+'</p><button '+(away&&!current?'data-home-route="'+esc(h.district)+'"':'data-home="'+esc(h.key)+'"')+' '+(current||(!away&&poor)||melinaBusy?'disabled':'')+'>'+label+'</button></div></article>';
   }).join("");
-  document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>updateMelina("upgrade",Number(b.dataset.home)));
+  document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>updateMelina("upgrade",b.dataset.home));
+  document.querySelectorAll("[data-home-route]").forEach(b=>b.onclick=()=>{openCityView("map");selectDistrict(b.dataset.homeRoute)});
   $("#melinaCansBonus").textContent="+"+(player.melina?.collectionBonus||0)+"%";$("#melinaPowerMax").textContent=player.powerMax;$("#melinaComfort").textContent="+"+player.comfort+" MP";
   $("#melinaDonationBonus").textContent="+"+(player.melina?.donationBonus||0)+"%";
   if(!melinaCatalog.length)return;
@@ -344,7 +353,7 @@ function renderHygieneControls(){
  $("#hygienePenalty").textContent="Wpływ na datki: −"+Math.round((100-clean)*.2)+"%.";
  $("#hygieneBlock").textContent=block;
  $("#freeWashStatus").textContent=remaining>0?"Darmowe mycie za "+countdown(remaining):"Dostępne teraz · co 30 minut";
- $("#melinaWashGain").textContent="+"+(25+p.melina.home.level*10)+"% higieny · 3 MP";
+ $("#melinaWashGain").textContent="+"+(Math.min(100,25+p.melina.home.level*10))+"% higieny · 3 MP";
  $("#freeWash").disabled=disabled||remaining>0;$("#melinaWash").disabled=disabled||p.energy<3;const washPrice=p.showerPriceCents??300;$("#paidWashGain").textContent="Pełna regeneracja higieny · "+money(washPrice);$("#paidWash").textContent="Weź prysznic · "+money(washPrice);$("#paidWash").disabled=disabled||p.cashCents<washPrice;
 }
 $("#melinaAvailable").onchange=renderMelina;
@@ -353,18 +362,12 @@ $("#freeWash").onclick=()=>updateMelina("wash","free");
 $("#paidWash").onclick=()=>updateMelina("wash","paid");
 function openHygiene(){navigate("melina","laundry");chooseSub("melina","hygiene");renderHygieneControls()}
 $("#profileHygiene").onclick=$("#begHygiene").onclick=openHygiene;
-function openAvatarPicker(){$("#avatarOverlay").classList.remove("hidden");$("#avatarStatus").textContent="";$("#avatarClose").focus?.();}
-function closeAvatarPicker(restore=true){if($("#avatarOverlay").classList.contains("hidden"))return;$("#avatarOverlay").classList.add("hidden");if(restore)$("#changeAvatar").focus?.();}
-$("#changeAvatar").onclick=openAvatarPicker;$("#avatarClose").onclick=()=>closeAvatarPicker();
-$("#avatarOverlay").onclick=e=>{if(e.target===$("#avatarOverlay"))closeAvatarPicker()};
-$("#avatarOverlay").addEventListener("keydown",e=>{if(e.key!=="Tab")return;const buttons=[...$("#avatarOverlay").querySelectorAll("button:not(:disabled)")];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}});
 function renderProfileActivity(){
   if(!player)return;$("#characterActivity").textContent=player.journey?"Podróż do "+player.journey.destination.name:job?"Zbieranie puszek":player.work?player.work.name:"Wolny czas";
 }
 function renderProfile(){
   if(!player)return;
-  const p=player,key=AVATAR_KEYS.includes(p.avatarKey)?p.avatarKey:AVATAR_KEYS[0],pet=p.pet;
-  for(const el of [$("#characterAvatar"),$("#headerAvatar")]){el.classList.remove(...AVATAR_KEYS);el.classList.add(key)}
+  const p=player,pet=p.pet;
   $("#characterName").textContent=p.username;$("#characterDistrict").textContent=p.district?.name||"Szczecin";
   $("#characterLevel").textContent=p.level;$("#characterXP").textContent=p.xp+" XP";
   const progress=((p.xp%100)+100)%100;$("#characterXPBar").value=progress;$("#characterNextXP").textContent=(100-progress)+" XP do kolejnego poziomu";
@@ -376,14 +379,17 @@ function renderProfile(){
   $("#characterAttack").textContent=p.combat.attack;$("#characterDefense").textContent=p.combat.defense;
   $("#characterDonation").textContent="+"+donationBonus()+"%";$("#characterCollectionBonus").textContent="+"+collectionBonus()+"%";$("#characterPetCount").textContent=(p.ownedPets||[]).length;
   renderProfileActivity();renderActions();
-  document.querySelectorAll("[data-avatar]").forEach(b=>{const active=b.dataset.avatar===key;b.classList.toggle("selected",active);b.setAttribute("aria-pressed",String(active));b.disabled=avatarBusy||active;b.querySelector(".avatar-state").textContent=active?"Wybrany":"Wybierz"});
+  const weapon=p.weapon,home=p.melina?.home;
+  $("#profileWeapon").innerHTML=weapon?stuffPhoto(weapon,"weapon")+'<div><b>'+esc(weapon.name)+'</b><p class="street-stat attack-stat">⚔ Atak +'+weapon.attack+'</p><button id="profileWeaponChange" class="secondary">Zmień broń</button></div>':'<p>Nie masz wyposażonej broni.</p>';
+  if($("#profileWeaponChange"))$("#profileWeaponChange").onclick=()=>{ $("#weaponsOwned").checked=true;openCityView("weapons") };
+  $("#profileHousing").innerHTML=home?stuffPhoto(home,"home")+'<div><b>'+esc(home.name)+'</b><p class="street-stat defense-stat">🛡 Obrona +'+home.defense+'</p><p>Limit '+p.powerMax+' MP</p></div>':'<p>Brak mieszkania.</p>';
+  $("#profileInstrument").textContent="Muzyka uliczna · poziom "+(p.skills?.levels?.music||0);
+  $("#profileBegSpot").textContent=(p.begSpot?.name||"Ławka pod blokiem")+" · +"+(p.begSpot?.bonus||0)+"% datków";
+  $("#profileWeaponShop").onclick=()=>{$("#weaponsOwned").checked=false;openCityView("weapons")};
+  $("#profileHomeShop").onclick=()=>openCityDestination("homes");
+  $("#profileMusicLink").onclick=()=>openCityView("music");
+  $("#profileBegLink").onclick=()=>openCityView("beg");
 }
-document.querySelectorAll("[data-avatar]").forEach(b=>b.onclick=async()=>{
-  if(avatarBusy||!player)return;const id=player.id,request=++avatarRequest;avatarBusy=true;$("#avatarStatus").textContent="Zapisywanie…";renderProfile();
-  try{const d=await api("/api/profile/avatar",{method:"POST",body:JSON.stringify({avatarKey:b.dataset.avatar})});if(request!==avatarRequest||player?.id!==id)return;player.avatarKey=d.avatarKey;$("#avatarStatus").textContent=d.message;$("#gameMsg").textContent=d.message;closeAvatarPicker()}
-  catch(e){if(request===avatarRequest)$("#avatarStatus").textContent=e.message}
-  finally{if(request===avatarRequest){avatarBusy=false;renderProfile()}}
-});
 function petPortrait(p){return '<img class="pet-portrait pet-art pet-photo" src="/images/pets-v31/'+esc(p.id)+'.webp" alt="'+esc(p.name)+'" decoding="async">'}
 function petStats(p,bonus=0){return '<div class="pet-stats"><span>Atak <b>+'+(p.attack+bonus)+'</b></span><span>Obrona <b>+'+(p.defense+bonus)+'</b></span><span>Datki <b>+'+(p.donationBonus+bonus)+'%</b></span></div>'}
 function petBond(id){return Math.min(20,Math.floor(Math.sqrt(Math.max(0,Number(player?.petWalks?.[id])||0)))+1)}
