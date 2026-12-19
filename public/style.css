@@ -309,3 +309,67 @@ footer{padding:10px;text-align:center;color:#c3b48e;font-size:11px}
 .scene-golecino-goclaw,.scene-centrum,.scene-dabie{background-position:0 66.666667%}
 .scene-zelechowa,.scene-stare-miasto,.scene-sloneczne,.scene-bukowe{background-position:0 100%}
 @media(max-width:700px){.city-scene{aspect-ratio:4/1;min-height:0}}
+
+/* Street theme — worn concrete, oxidized metal and restrained brick accents. */
+:root{--ink:#2c251e;--gold:#dcc7a5;--dark:#24201e;--green:#92603f;--street-rust:#8e442e;--street-line:#675347}
+html{background:#211e1d}
+body{min-height:100vh;background:linear-gradient(180deg,#1d1b19ed,#2d2824e8 65%,#211e1df2),url('/images/login-street-v1.webp') center center/cover fixed no-repeat;color:var(--ink)}
+#game{padding-bottom:12px}
+.brand,.masthead .brand{background-image:url('/images/menel-logo-v1.webp');background-repeat:no-repeat;background-size:contain;background-position:left center;filter:drop-shadow(0 3px 2px #100d0b85)}
+.masthead{background:linear-gradient(100deg,#26221f,#39302a 52%,#211d1a);border-bottom:1px solid #55433a}
+.compact-hud{background:linear-gradient(145deg,#2c2622,#201d1b);border:1px solid #675347;box-shadow:inset 0 1px 3px #a58c702b;color:#efe3d0}
+.hud-identity{color:#c6b7a5;border-bottom-color:#59483c}
+.hud-identity span:last-child{color:#d9af82}
+.hud-stat{border-left-color:#59483c}.hud-stat small{color:#bfb1a3}
+.hud-cash strong{color:#e9bd7a}
+.mainnav{background:#24201d;border:2px solid #5b4b42;box-shadow:0 2px 6px #0f0d0b96;border-radius:6px}
+.mainnav .navlink,.mainnav .navlink:not(:first-child){color:#f3e7d3;background:linear-gradient(180deg,#706055 0%,#584b43 20%,#443934 57%,#352e2a 100%);border:2px solid #211b19;text-shadow:1px 2px 2px #221b18;-webkit-text-stroke:0;box-shadow:inset 0 0 0 1px #8f7a68,inset 0 -3px 5px #29211e,0 1px 3px #171310;border-radius:5px}
+.mainnav .navlink.active{background:linear-gradient(180deg,#ab7353,#8d4c32 45%,#623326);border-color:#b1815b;box-shadow:inset 0 0 0 1px #c39b77,inset 0 -3px 5px #542a20,0 1px 3px #1a1310}
+.nav-icon{filter:saturate(.64) drop-shadow(0 1px 2px #1b1512b0)}
+.panel,.neighborhood-news,.district-bar{background:linear-gradient(115deg,#dfd2b9,#bdab8e);border-color:#665344;box-shadow:inset 0 0 0 1px #e2d4b8,0 3px 8px #120f0d73}
+.panel h1,.panel h2,.news-story h3{color:#30261e}.district-copy span,.news-subtitle,.news-meta{color:#625140}
+.panel button,.city-tabs button,.job-banner button,.district-travel button,.panel .map-marker{background:linear-gradient(#8b6b56,#5c4539);color:#fff3e4;border:1px solid #483326;text-shadow:0 1px 2px #291b14;box-shadow:inset 0 1px 0 #b18f72}
+.panel button:hover,.tab.active,.city-tabs button.selected,.melina-tabs button.selected{background:linear-gradient(#c18b64,#935137);color:#fff5e6;border-color:#69412e;text-shadow:0 1px 2px #543124}
+.panel button.secondary{background:linear-gradient(#dbccb3,#baa58a);color:#3f3026;text-shadow:none}
+.panel input,.district-travel select{background:#f0e5cf;color:#342a23;border-color:#83705e}
+.notice{background:#d2c2a8;border-color:#9c8066;border-left-color:#975b3e}
+.job-banner,.collection-box,.market-chart,.character-info,.avatar-picker,.shop-item,.inventory-item,.scrap-stats span,.character-stats>div,.pet-card,.melina-card,.melina-slot{background:linear-gradient(135deg,#e1d4bc,#c9b698);border-color:#9b8168}
+.active-pet,.melina-summary,.pet-card.pet-active,.melina-card.melina-equipped{background:linear-gradient(135deg,#e0d1b5,#c6aa87);border-color:#9a6b45}
+.melina-room{background:linear-gradient(135deg,#cbbba2,#b29a7d);border-color:#8b735e}
+.panel .avatar-choice:hover,.panel .avatar-choice.selected{background:linear-gradient(#d8c4a4,#c39a75);border-color:#985e3c}
+#mapCanvas .district-shape:not(.locked):not(.chosen),.district-shape.playable:not(.locked):not(.chosen){fill:#ad8968;stroke:#705139}
+#mapCanvas .district-shape:not(.locked):not(.chosen):hover{fill:#dab58b}
+.legend-swatch.available{background:#ad8968}
+.collection-box input[type=range],.collection-box progress,.character-info progress{accent-color:#966342}
+.character-info progress::-webkit-progress-value,.market-bar{background:linear-gradient(#ad8664,#744d37);border-color:#76543d}
+.market-bar:last-child{background:linear-gradient(#c69164,#955331)}
+.job-clock,.news-story.latest .news-meta,.melina-total b,.melina-stats b,.collection-bonus-hint,.unrevealed-reward b,.avatar-picker #avatarStatus,.active-pet small{color:#744a32}
+footer{color:#a99887}
+
+/* Full-screen illustrated welcome scene. */
+body.auth-screen{background:#211d1a url('/images/login-street-v1.webp') center center/cover fixed no-repeat;color:#f0e6d9}
+body.auth-screen::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,#120f0dd9 0%,#1d17136b 30%,#1713101c 52%,#18141155 72%,#15110fbc 100%),linear-gradient(0deg,#100d0b9e,transparent 35%);z-index:0}
+body.auth-screen .shell{max-width:none;position:relative;z-index:1;min-height:100vh}
+.auth{display:grid;grid-template-columns:minmax(300px,410px) minmax(0,1fr) minmax(260px,350px);align-items:center;gap:clamp(20px,4vw,70px);width:100%;max-width:none;margin:0 auto;padding:clamp(24px,5vw,86px);min-height:100svh;position:relative}
+.auth-left{grid-column:1;min-width:0}
+.auth-head{height:auto;min-height:0;justify-content:flex-start;background:none;padding:0 0 20px}
+.auth-head .brand{width:100%;height:auto;aspect-ratio:3/1;background-position:left center}
+.auth .auth-card{padding:clamp(20px,2.1vw,32px);width:100%;background:linear-gradient(145deg,#29221eea,#1f1b18f7);color:#e9ddcf;border:1px solid #8a6853;border-radius:6px;box-shadow:0 16px 45px #100b09b3,inset 0 0 0 1px #bd98732b;font-size:16px}
+.auth .auth-card h1{font-size:clamp(26px,2.5vw,37px);letter-spacing:-.7px;color:#f5e9d8;margin:0 0 8px}
+.auth-card p{color:#c3b4a3;font-size:14px;line-height:1.55}
+.auth-card .tabs{gap:4px;padding:4px;border:1px solid #594339;border-radius:5px;background:#1a1715;margin:20px 0}
+.auth-card .tab{background:transparent;color:#c6b5a3;border:1px solid transparent;box-shadow:none;padding:9px 5px;font-size:14px;text-shadow:none}
+.auth-card .tab.active{background:linear-gradient(#9b6447,#75442f);color:#fff1df;border-color:#a5795b}
+.auth-card label{font-size:13px;font-weight:bold;color:#d4c4b1;margin:14px 0}
+.auth-card input{padding:13px 12px;background:#191614;color:#f1e4d3;border:1px solid #685246;border-radius:4px;font-size:16px;margin-top:7px;box-shadow:inset 0 2px 5px #100c0a55}
+.auth-card input:focus{border-color:#c49b78;outline:2px solid #c49b7860;outline-offset:1px}
+.auth-card .primary{padding:13px;background:linear-gradient(#ad7252,#7e4834);color:#fff1d9;border:1px solid #bd8a68;border-radius:4px;box-shadow:0 3px 7px #100c0b80,inset 0 1px 0 #d9b08b80;font-size:16px;text-shadow:0 1px 2px #40271e;margin-top:8px}
+.auth .msg{color:#f0ad94;margin:10px 0 0;font-size:13px}.auth .msg:empty{display:none}
+.auth-intro{grid-column:3;align-self:center;padding:clamp(18px,2vw,30px);color:#e9dccb;background:linear-gradient(115deg,#211c18e8,#2b211bdc);border-left:3px solid #a3694c;box-shadow:0 10px 35px #0f0b0966;text-shadow:0 1px 2px #110c09}
+.auth-intro h2{color:#f4e3d0;font-size:clamp(25px,2.6vw,43px);line-height:1.05;letter-spacing:-.8px;margin:0 0 18px;font-weight:900}
+.auth-intro p{font-size:clamp(14px,1.14vw,17px);line-height:1.55;margin:0 0 16px;color:#d6c6b4}
+.auth-note{display:block;color:#bca28b;font-size:11px;padding-top:12px;border-top:1px solid #5e4637}
+.auth-footer{position:absolute;bottom:10px;left:0;right:0;color:#a89c8e;font-size:11px;text-shadow:0 1px 2px #000}
+@media(max-width:1000px){.auth{grid-template-columns:minmax(280px,380px) 1fr minmax(240px,300px);gap:20px;padding:30px}.auth-intro{padding:20px}}
+@media(max-width:760px){.auth{grid-template-columns:minmax(0,1fr);gap:24px;padding:26px 18px 56px;justify-items:center;align-content:center}.auth-left,.auth-intro{grid-column:1;width:min(100%,440px)}.auth-head .brand{width:90%;margin:auto}.auth-intro h2{font-size:27px}.auth-head{padding-bottom:12px}body.auth-screen{background-position:52% center}body.auth-screen::before{background:#14100c71}.auth-footer{bottom:8px}.masthead .brand{width:62%;aspect-ratio:3/1;height:auto}}
+@media(prefers-reduced-motion:no-preference){.auth-card button,.mainnav .navlink{transition:filter .12s,background-color .12s}}

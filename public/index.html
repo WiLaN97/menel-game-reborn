@@ -1,8 +1,29 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=18-integrated-district-art"></head>
-<body><div class="shell">
-<header class="auth-head" id="authHead"><div class="brand"><span class="sr-only">Menel Game Reborn</span></div></header>
-<main id="auth" class="auth"><section class="panel"><div class="eyebrow">POWRÓT NA ULICĘ</div><h1>Witaj w Szczecinie!</h1><p>Zacznij przygodę na Stołczynie albo wróć do gry.</p><div class="tabs"><button class="tab active" data-mode="login">Logowanie</button><button class="tab" data-mode="register">Rejestracja</button></div><form id="authForm"><label>Login<input name="username" minlength="3" maxlength="20" required autocomplete="username"></label><label>Hasło<input name="password" type="password" minlength="8" required autocomplete="current-password"></label><button class="primary" id="authSubmit">Wejdź do gry</button></form><p id="authMsg" class="msg"></p></section></main>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=19-street-theme"></head>
+<body class="auth-screen"><div class="shell">
+<main id="auth" class="auth">
+  <div class="auth-left">
+    <header class="auth-head" id="authHead"><div class="brand"><span class="sr-only">Menel Game Reborn</span></div></header>
+    <section class="panel auth-card">
+      <h1>Wróć na ulicę.</h1>
+      <p>Zaloguj się albo zacznij od zera na Stołczynie.</p>
+      <div class="tabs"><button class="tab active" data-mode="login" type="button">Logowanie</button><button class="tab" data-mode="register" type="button">Rejestracja</button></div>
+      <form id="authForm">
+        <label>Login<input name="username" minlength="3" maxlength="20" required autocomplete="username"></label>
+        <label>Hasło<input name="password" type="password" minlength="8" required autocomplete="current-password"></label>
+        <button class="primary" id="authSubmit" type="submit">Wejdź do gry</button>
+      </form>
+      <p id="authMsg" class="msg" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+  <aside class="auth-intro">
+    <h2>Ulica nie rozpieszcza.</h2>
+    <p>Witaj w Szczecinie. Zaczynasz na Stołczynie, z kieszeniami pełnymi marzeń i niewielką gotówką.</p>
+    <p>Zbieraj puszki, sprzedawaj je w skupie, przemierzaj osiedla, urządzaj melinę i buduj swoją reputację. Każdy grosz się liczy.</p>
+    <span class="auth-note">Darmowa gra przeglądarkowa RPG · wersja beta</span>
+  </aside>
+  <footer class="auth-footer">MENEL GAME REBORN · niezależna gra fanowska</footer>
+</main>
 <main id="game" class="hidden">
 <header class="masthead">
   <div class="brand"><span class="sr-only">Menel Game Reborn</span></div>
@@ -232,6 +253,6 @@
     </div>
   </div>
 </section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.14 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=18-integrated-district-art"></script></body></html>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.15 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=19-street-theme"></script></body></html>
 
