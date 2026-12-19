@@ -505,12 +505,43 @@ const HOMES=[
 const homeOf=p=>HOMES[Math.max(0,Math.min(3,(Number(p.melina_level)||1)-1))]||HOMES[0];
 const cleanliness=p=>Math.max(0,Math.min(100,p.cleanliness==null?100:Number(p.cleanliness)));
 const makeLevels=(prices,times,step)=>prices.map((price,i)=>({level:i+1,priceCents:price*100,minutes:times[i],bonus:(i+1)*step}));
+const GEAR=[
+ {key:"plank",name:"Krótka deska",slot:"attack",priceCents:1200,minXP:0,attack:3,defense:0,bonus:0,art:0,description:"Podstawowy sprzęt w grze ulicznej."},
+ {key:"broom",name:"Stary kij od miotły",slot:"attack",priceCents:6500,minXP:100,attack:7,defense:0,bonus:0,art:1,description:"Podniszczony, ale solidny."},
+ {key:"bat",name:"Obity kij sportowy",slot:"attack",priceCents:22000,minXP:400,attack:15,defense:0,bonus:0,art:2,description:"Sprzęt dla doświadczonych graczy."},
+ {key:"gloves",name:"Rękawice robocze",slot:"defense",priceCents:1500,minXP:0,attack:0,defense:3,bonus:0,art:3,description:"Trochę dodatkowej ochrony."},
+ {key:"jacket",name:"Kurtka robocza",slot:"defense",priceCents:5000,minXP:50,attack:0,defense:6,bonus:0,art:4,description:"Gruby materiał z odzysku."},
+ {key:"lid",name:"Pokrywa śmietnika",slot:"defense",priceCents:13000,minXP:200,attack:0,defense:11,bonus:0,art:5,description:"Imponująca osłona do wirtualnych pojedynków."},
+ {key:"coat",name:"Ciepły płaszcz",slot:"defense",priceCents:6000,minXP:100,attack:0,defense:8,bonus:0,art:6,description:"Ciężki płaszcz z lumpeksu."},
+ {key:"backpack",name:"Plecak z odzysku",slot:"bag",priceCents:4500,minXP:50,attack:0,defense:0,bonus:10,art:7,description:"Dodatkowe 10% zbieranych puszek."}
+];
+const gearByKey=k=>GEAR.find(x=>x.key===k);
+const equippedGear=p=>[p.equipped_attack,p.equipped_defense,p.equipped_bag].map(gearByKey).filter(Boolean);
+const bagBonus=p=>gearByKey(p.equipped_bag)?.bonus||0;
+const wallet=p=>p.cash*100+(p.cash_grosze||0);
+const stashMax=p=>[20000,100000,500000,2000000][homeOf(p).level-1];
+const combatStats=(p,gangLevel=0)=>({attack:5+skillLevels(p).attack*2+(petOf(p)?.attack||0)+equippedGear(p).reduce((a,e)=>a+e.attack,0)+gangLevel*2,defense:5+skillLevels(p).defense*2+(petOf(p)?.defense||0)+equippedGear(p).reduce((a,e)=>a+e.defense,0)+homeOf(p).level-1+gangLevel*2});
+const fightChance=(a,d)=>Math.max(15,Math.min(85,Math.round(a/(a+d)*100)));
+const fightLoot=p=>Math.max(0,Math.min(500,Math.floor(wallet(p)*.05)));
+const GANG_UPGRADES=[0,10000,30000,75000,150000];
+const ACHIEVEMENTS=[
+ {id:"first-cans",name:"Pierwszy worek",description:"Zbierz 100 puszek łącznie.",metric:"collected",target:100,rewardCents:500,xp:5},
+ {id:"can-king",name:"Król skupu",description:"Zbierz 1000 puszek łącznie.",metric:"collected",target:1000,rewardCents:2500,xp:20},
+ {id:"beggar",name:"Znajoma twarz",description:"Otrzymaj 20 datków.",metric:"donations",target:20,rewardCents:1000,xp:10},
+ {id:"learning",name:"Pojętny uczeń",description:"Zdobądź łącznie 5 poziomów umiejętności.",metric:"skills",target:5,rewardCents:1500,xp:10},
+ {id:"hideout",name:"Własny kąt",description:"Ulepsz melinę do poziomu 2.",metric:"home",target:2,rewardCents:1000,xp:10},
+ {id:"first-fight",name:"Pierwsze zwycięstwo",description:"Wygraj pojedynek.",metric:"wins",target:1,rewardCents:500,xp:5},
+ {id:"street-veteran",name:"Weteran dzielnicy",description:"Wygraj 10 pojedynków.",metric:"wins",target:10,rewardCents:2000,xp:20},
+ {id:"explorer",name:"Szczęście na ulicy",description:"Sprawdź 5 wydarzeń ulicznych.",metric:"events",target:5,rewardCents:1000,xp:10}
+];
 const SKILLS=[
  {id:"eagle",name:"Sokole Oko",description:"Wyłapujesz puszki szybciej i lepiej znasz okolice.",levels:[15,50,100,200,400,500,750,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000].map((price,i)=>({level:i+1,priceCents:price*100,minutes:[1,2,30,60,120][i]||300,bonus:(i+1)*5}))},
  {id:"wise",name:"Wszechwiedzący",description:"Sprawdzaj ceny skupu na wszystkich osiedlach bez podróży.",levels:[{level:1,priceCents:30000,minutes:360,bonus:0}]},
  {id:"contacts",name:"Uliczne znajomości",description:"Poznawaj ludzi, którzy wiedzą, gdzie znaleźć lepszy dach nad głową.",levels:makeLevels([20,50,100,180,300],[5,30,60,120,240],1)},
  {id:"focus",name:"Skupienie",description:"Wypracuj rytm nauki. Każdy stopień skraca kolejne szkolenia o 5%.",levels:makeLevels([25,60,120,250,450],[10,30,60,120,240],5)},
- {id:"resourceful",name:"Zaradność",description:"Naucz się lepiej rozmawiać z przechodniami i zdobywać datki.",levels:makeLevels([20,45,75,120,180,250,350,450,600,800],[5,15,30,60,90,120,180,240,300,300],3)}
+ {id:"resourceful",name:"Zaradność",description:"Naucz się lepiej rozmawiać z przechodniami i zdobywać datki.",levels:makeLevels([20,45,75,120,180,250,350,450,600,800],[5,15,30,60,90,120,180,240,300,300],3)},
+ {id:"attack",name:"Atak",description:"Trenuj sprawność w wirtualnych pojedynkach. +2 ataku na poziom.",levels:makeLevels([15,40,80,150,250,400,600,900,1200,1600],[2,10,30,60,90,120,180,240,300,300],2)},
+ {id:"defense",name:"Obrona",description:"Zwiększ odporność w pojedynkach. +2 obrony na poziom.",levels:makeLevels([15,40,80,150,250,400,600,900,1200,1600],[2,10,30,60,90,120,180,240,300,300],2)}
 ];
 const skillLevels=p=>Object.fromEntries(SKILLS.map(s=>[s.id,Math.max(0,Math.min(s.levels.length,Number(p["skill_"+s.id])||0))]));
 const trainingSeconds=(next,p)=>Math.max(10,Math.ceil(next.minutes*60*(100-skillLevels(p).focus*5)/100));
@@ -541,7 +572,7 @@ async function settlePlayer(c,p,now=Date.now()){
   training=null;ends=null;
  }
  if(p.energy!==power.energy||Number(p.power_day)!==power.day||!p.power_updated_at||Math.abs(new Date(p.power_updated_at).getTime()-power.anchor)>=60000||p.training_skill!==training||SKILLS.some(s=>p["skill_"+s.id]!==levels[s.id])){
-  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7,skill_contacts=$8,skill_focus=$9,skill_resourceful=$10 WHERE id=$11 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,levels.contacts,levels.focus,levels.resourceful,p.id]);
+  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7,skill_contacts=$8,skill_focus=$9,skill_resourceful=$10,skill_attack=$11,skill_defense=$12 WHERE id=$13 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,levels.contacts,levels.focus,levels.resourceful,levels.attack,levels.defense,p.id]);
   return q.rows[0];
  }
  return p;
@@ -556,7 +587,7 @@ function melinaOf(p){
   return {owned,items,home,powerMax:Math.min(home.cap,home.basePower+items.reduce((sum,x)=>sum+x.powerCapacity,0)),comfort:home.comfort+items.reduce((sum,x)=>sum+x.comfort,0),collectionBonus:items.reduce((sum,x)=>sum+x.collectionBonus,0),donationBonus:items.reduce((sum,x)=>sum+x.donationBonus,0)};
 }
 const totalDonationBonus=p=>petBonus(p)+melinaOf(p).donationBonus+skillLevels(p).resourceful*3;
-const collectionCans=(minutes,d,p)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus+skillLevels(p).eagle*5)/100,.30);
+const collectionCans=(minutes,d,p)=>boundedRoll(minutes*d.rate*(100+melinaOf(p).collectionBonus+skillLevels(p).eagle*5+bagBonus(p))/100,.30);
 const donationCents=(d,p)=>boundedRoll((250+(d.tier-1)*25)*(100+totalDonationBonus(p))/100*(80+cleanliness(p)*.2)/100,.30,1);
 const nextMelinaEquipment=(p,item)=>[...melinaOf(p).items.filter(x=>x.slot!==item.slot).map(x=>x.id),item.id];
 
@@ -579,6 +610,19 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_focus INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_resourceful INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS cleanliness INTEGER NOT NULL DEFAULT 100;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_attack INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_defense INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS equipped_attack TEXT;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS equipped_defense TEXT;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS equipped_bag TEXT;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS stash_cents INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pvp_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pvp_wins INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pvp_losses INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS last_fight_at TIMESTAMPTZ;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS last_targeted_at TIMESTAMPTZ;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS last_street_event TIMESTAMPTZ;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS claimed_achievements TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_skill TEXT;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_ends_at TIMESTAMPTZ;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT 'stolczyn';
@@ -626,19 +670,31 @@ async function init() {
       leader_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE gangs ADD COLUMN IF NOT EXISTS level INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE gangs ADD COLUMN IF NOT EXISTS treasury_cents INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE gangs ADD COLUMN IF NOT EXISTS rivalry_points INTEGER NOT NULL DEFAULT 0;
     CREATE TABLE IF NOT EXISTS gang_members (
       gang_id BIGINT NOT NULL REFERENCES gangs(id) ON DELETE CASCADE,
       player_id BIGINT NOT NULL UNIQUE REFERENCES players(id) ON DELETE CASCADE,
       role TEXT NOT NULL DEFAULT 'member', joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(gang_id, player_id)
     );
+    CREATE TABLE IF NOT EXISTS duel_history (
+      id BIGSERIAL PRIMARY KEY, attacker_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      defender_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      winner_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      loot_cents INTEGER NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS duel_attacker_idx ON duel_history(attacker_id,created_at DESC);
+    CREATE INDEX IF NOT EXISTS duel_defender_idx ON duel_history(defender_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS game_events (
       id BIGSERIAL PRIMARY KEY, player_id BIGINT REFERENCES players(id) ON DELETE SET NULL,
       event_type TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE INDEX IF NOT EXISTS game_events_player_type_idx ON game_events(player_id,event_type);
   `);
 }
-const publicPlayer = p => ({ id: p.id, username: p.username, avatarKey:avatarOf(p), cleanliness:cleanliness(p), melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
+const publicPlayer = p => ({ id: p.id, username: p.username, avatarKey:avatarOf(p), cleanliness:cleanliness(p), combat:combatStats(p), gear:equippedGear(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, powerNextAt:new Date(p.power_updated_at||Date.now()).getTime()+3600000, skills:publicSkills(p), hunger: p.hunger, home: p.home, pet:petOf(p), ownedPets:p.owned_pets||[], district: districtById(p.district) || DISTRICTS[0] });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -872,14 +928,41 @@ app.get("/api/leaderboard", async (_req,res) => {
   const r=await pool.query("SELECT username,cash,cash_grosze,xp FROM players ORDER BY xp DESC,cash DESC,cash_grosze DESC LIMIT 20");
   res.json({players:r.rows.map(p=>({username:p.username,cash:p.cash+(p.cash_grosze||0)/100,xp:p.xp,level:Math.floor(p.xp/100)+1}))});
 });
-app.get("/api/shop", (_req,res)=>res.json({items:[
-  {key:"coat",name:"Ciepły płaszcz",price:60,description:"Trochę godności na zimę."},
-  {key:"carton",name:"Karton deluxe",price:90,description:"Lepszy kąt do spania."}
-]}));
+app.get("/api/shop", (_req,res)=>res.json({items:GEAR}));
 app.get("/api/inventory",auth,async(req,res)=>{
   const r=await pool.query("SELECT item_key AS key,item_name AS name,quantity FROM inventory WHERE player_id=$1 ORDER BY id",[req.session.playerId]);
-  res.json({items:r.rows});
+  res.json({items:r.rows.map(x=>({...x,gear:gearByKey(x.key)||null}))});
 });
+app.post("/api/shop/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const item=gearByKey(req.body?.key);
+ if(!item)throw new GameError("Nieznany przedmiot.");
+ if(p.xp<item.minXP)throw new GameError("Wymagane "+item.minXP+" XP.");
+ const owned=await c.query("SELECT 1 FROM inventory WHERE player_id=$1 AND item_key=$2",[p.id,item.key]);
+ if(owned.rowCount)throw new GameError("Masz już ten przedmiot.");
+ if(wallet(p)<item.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
+ const left=wallet(p)-item.priceCents;
+ await c.query("INSERT INTO inventory(player_id,item_key,item_name,quantity) VALUES($1,$2,$3,1)",[p.id,item.key,item.name]);
+ const column="equipped_"+item.slot;
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,"+column+"=$3 WHERE id=$4 RETURNING *",[Math.floor(left/100),left%100,item.key,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Kupiono i założono: "+item.name+"."};
+}));
+app.post("/api/inventory/equip",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const item=gearByKey(req.body?.key);if(!item)throw new GameError("Nieznany przedmiot.");
+ const owned=await c.query("SELECT 1 FROM inventory WHERE player_id=$1 AND item_key=$2",[p.id,item.key]);
+ if(!owned.rowCount)throw new GameError("Nie posiadasz tego przedmiotu.");
+ const q=await c.query("UPDATE players SET equipped_"+item.slot+"=$1 WHERE id=$2 RETURNING *",[req.body?.remove===true?null:item.key,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:req.body?.remove===true?"Schowano przedmiot.":"Założono przedmiot."};
+}));
+app.post("/api/stash",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const amount=req.body?.amountCents,deposit=req.body?.action==="deposit";
+ if(!Number.isSafeInteger(amount)||amount<=0||!["deposit","withdraw"].includes(req.body?.action))throw new GameError("Podaj poprawną kwotę.");
+ const saved=p.stash_cents||0,available=wallet(p);
+ if(deposit&&(amount>available||amount+saved>stashMax(p)))throw new GameError("Za mało gotówki lub miejsca w schowku.");
+ if(!deposit&&amount>saved)throw new GameError("Nie masz tylu pieniędzy w schowku.");
+ const cash=available+(deposit?-amount:amount);
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,stash_cents=$3 WHERE id=$4 RETURNING *",[Math.floor(cash/100),cash%100,saved+(deposit?amount:-amount),p.id]);
+ return {player:publicPlayer(q.rows[0]),message:deposit?"Gotówka schowana.":"Gotówka wypłacona."};
+}));
 app.post("/api/action/:type",auth,async(req,res)=>{
   if(req.params.type==="cans")return res.status(400).json({error:"Wybierz dzielnicę i czas zbierania na mapie."});
   if(req.params.type==="music")return res.status(410).json({error:"Granie na ulicy zostało wyłączone."});
@@ -905,44 +988,115 @@ app.post("/api/action/:type",auth,async(req,res)=>{
     res.json({message:"Otrzymano "+(rewardCents/100).toFixed(2).replace(".",",")+" zł i "+rewardXP+" XP"+(totalDonationBonus(p)?" (z bonusem +"+totalDonationBonus(p)+"%)":"")+".",player:publicPlayer(updated.rows[0])});
   } catch(e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
 });
-app.post("/api/shop/buy",auth,async(req,res)=>{
-  const items={coat:{name:"Ciepły płaszcz",price:60},carton:{name:"Karton deluxe",price:90}};
-  const item=items[req.body.key]; if(!item) return res.status(400).json({error:"Nie ma takiego przedmiotu."});
-  const c=await pool.connect();
-  try {
-    await c.query("BEGIN");
-    const q=await c.query("SELECT cash FROM players WHERE id=$1 FOR UPDATE",[req.session.playerId]);
-    if(q.rows[0].cash<item.price){await c.query("ROLLBACK");return res.status(400).json({error:"Nie masz tyle gotówki."});}
-    await c.query("UPDATE players SET cash=cash-$1 WHERE id=$2",[item.price,req.session.playerId]);
-    await c.query("INSERT INTO inventory(player_id,item_key,item_name) VALUES($1,$2,$3) ON CONFLICT(player_id,item_key) DO UPDATE SET quantity=inventory.quantity+1",[req.session.playerId,req.body.key,item.name]);
-    await c.query("COMMIT"); res.json({ok:true});
-  } catch(e){await c.query("ROLLBACK");throw e;} finally{c.release();}
+async function gangOf(db,playerId,lock=false){
+ const r=await db.query("SELECT g.*,gm.role FROM gang_members gm JOIN gangs g ON g.id=gm.gang_id WHERE gm.player_id=$1"+(lock?" FOR UPDATE OF g":""),[playerId]);return r.rows[0]||null;
+}
+app.get("/api/gangs",auth,async(req,res)=>{
+ const r=await pool.query("SELECT g.id,g.name,g.level,g.rivalry_points,p.username AS leader,COUNT(gm.player_id)::int AS members FROM gangs g JOIN players p ON p.id=g.leader_id LEFT JOIN gang_members gm ON gm.gang_id=g.id GROUP BY g.id,p.username ORDER BY g.rivalry_points DESC,g.level DESC,g.name");
+ const own=await gangOf(pool,req.session.playerId);
+ const roster=own?(await pool.query("SELECT p.username,gm.role,p.xp,p.pvp_wins FROM gang_members gm JOIN players p ON p.id=gm.player_id WHERE gm.gang_id=$1 ORDER BY gm.role DESC,p.xp DESC",[own.id])).rows:[];
+ res.json({gangs:r.rows,own:own?{id:own.id,name:own.name,role:own.role,level:own.level,treasuryCents:own.treasury_cents,rivalryPoints:own.rivalry_points,nextCost:GANG_UPGRADES[own.level]||0,roster}:null});
 });
-app.get("/api/gangs",async(_req,res)=>{
-  const r=await pool.query("SELECT g.id,g.name,p.username AS leader,COUNT(gm.player_id)::int AS members FROM gangs g JOIN players p ON p.id=g.leader_id LEFT JOIN gang_members gm ON gm.gang_id=g.id GROUP BY g.id,p.username ORDER BY members DESC,g.name");
-  res.json({gangs:r.rows});
+app.post("/api/gangs",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const name=String(req.body?.name||"").trim();if(!/^[a-zA-Z0-9 _-]{3,24}$/.test(name))throw new GameError("Nazwa bandy: 3–24 znaki.");
+ if(await gangOf(c,p.id))throw new GameError("Już należysz do bandy.");
+ const g=await c.query("INSERT INTO gangs(name,leader_id) VALUES($1,$2) ON CONFLICT(name) DO NOTHING RETURNING id",[name,p.id]);if(!g.rowCount)throw new GameError("Ta nazwa jest już zajęta.",409);
+ await c.query("INSERT INTO gang_members(gang_id,player_id,role) VALUES($1,$2,'leader')",[g.rows[0].id,p.id]);
+ return {ok:true,message:"Banda założona."};
+}));
+app.post("/api/gangs/join/:id",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(await gangOf(c,p.id))throw new GameError("Już należysz do bandy.");
+ const id=String(req.params.id);if(!/^\d{1,15}$/.test(id))throw new GameError("Nieznana banda.");
+ const g=await c.query("SELECT id,level FROM gangs WHERE id=$1 FOR UPDATE",[id]);if(!g.rowCount)throw new GameError("Nie znaleziono bandy.",404);
+ const count=await c.query("SELECT COUNT(*)::int AS n FROM gang_members WHERE gang_id=$1",[id]);if(count.rows[0].n>=10+2*(g.rows[0].level-1))throw new GameError("Banda jest pełna.");
+ await c.query("INSERT INTO gang_members(gang_id,player_id) VALUES($1,$2)",[id,p.id]);return {ok:true,message:"Dołączono do bandy."};
+}));
+app.post("/api/gangs/leave",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const own=await gangOf(c,p.id,true);if(!own)throw new GameError("Nie należysz do bandy.");
+ await c.query("DELETE FROM gang_members WHERE player_id=$1",[p.id]);
+ if(own.role==="leader"){
+  const next=await c.query("SELECT player_id FROM gang_members WHERE gang_id=$1 ORDER BY joined_at,player_id LIMIT 1",[own.id]);
+  if(next.rowCount){await c.query("UPDATE gangs SET leader_id=$1 WHERE id=$2",[next.rows[0].player_id,own.id]);await c.query("UPDATE gang_members SET role='leader' WHERE player_id=$1",[next.rows[0].player_id]);}
+  else {const cash=wallet(p)+own.treasury_cents;await c.query("UPDATE players SET cash=$1,cash_grosze=$2 WHERE id=$3",[Math.floor(cash/100),cash%100,p.id]);await c.query("DELETE FROM gangs WHERE id=$1",[own.id]);}
+ }
+ return {ok:true,message:"Opuszczono bandę."};
+}));
+app.post("/api/gangs/contribute",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const amount=req.body?.amountCents;if(!Number.isSafeInteger(amount)||amount<=0||amount>1000000||amount>wallet(p))throw new GameError("Podaj poprawną kwotę.");
+ const own=await gangOf(c,p.id,true);if(!own)throw new GameError("Nie należysz do bandy.");
+ if(own.treasury_cents+amount>10000000)throw new GameError("Skarbiec bandy jest pełny.");
+ const left=wallet(p)-amount;
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2 WHERE id=$3 RETURNING *",[Math.floor(left/100),left%100,p.id]);
+ await c.query("UPDATE gangs SET treasury_cents=treasury_cents+$1 WHERE id=$2",[amount,own.id]);return {player:publicPlayer(q.rows[0]),message:"Wpłacono do wspólnego skarbca."};
+}));
+app.post("/api/gangs/upgrade",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const own=await gangOf(c,p.id,true);if(!own||own.role!=="leader")throw new GameError("Tylko lider może rozbudować bandę.");
+ const price=GANG_UPGRADES[own.level];if(!price)throw new GameError("Maksymalny poziom bandy.");
+ if(own.treasury_cents<price)throw new GameError("Za mało pieniędzy w skarbcu.");
+ await c.query("UPDATE gangs SET treasury_cents=treasury_cents-$1,level=level+1 WHERE id=$2",[price,own.id]);return {message:"Banda awansowała na poziom "+(own.level+1)+"."};
+}));
+app.post("/api/pvp/toggle",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(typeof req.body?.enabled!=="boolean")throw new GameError("Nieprawidłowy wybór.");
+ if(req.body.enabled&&p.xp<100)throw new GameError("Pojedynki od poziomu 2.");
+ const q=await c.query("UPDATE players SET pvp_enabled=$1 WHERE id=$2 RETURNING *",[req.body.enabled,p.id]);return {player:publicPlayer(q.rows[0]),message:req.body.enabled?"Pojedynki włączone.":"Pojedynki wyłączone."};
+}));
+app.get("/api/pvp",auth,async(req,res)=>{
+ const p=await me(req);if(!p)return res.status(401).json({error:"Zaloguj się."});
+ const own=await gangOf(pool,p.id),r=await pool.query("SELECT p.*,g.level AS gang_level,gm.gang_id FROM players p LEFT JOIN gang_members gm ON gm.player_id=p.id LEFT JOIN gangs g ON g.id=gm.gang_id WHERE p.id<>$1 AND p.pvp_enabled AND p.xp>=100 AND p.district=$2 AND ABS(p.xp/100-$3)<=2 AND NOT EXISTS(SELECT 1 FROM collection_jobs j WHERE j.player_id=p.id) AND (p.last_targeted_at IS NULL OR p.last_targeted_at<NOW()-INTERVAL '10 minutes') ORDER BY p.xp LIMIT 40",[p.id,p.district,Math.floor(p.xp/100)]);
+ const hist=await pool.query("SELECT d.id,d.created_at,d.loot_cents,d.winner_id,a.username AS attacker,b.username AS defender FROM duel_history d JOIN players a ON a.id=d.attacker_id JOIN players b ON b.id=d.defender_id WHERE d.attacker_id=$1 OR d.defender_id=$1 ORDER BY d.id DESC LIMIT 20",[p.id]);
+ res.json({stats:combatStats(p,own?.level||0),gangBonus:(own?.level||0)*2,targets:r.rows.filter(t=>!own||String(t.gang_id)!==String(own.id)).map(t=>({id:t.id,username:t.username,level:Math.floor(t.xp/100)+1,wins:t.pvp_wins,defense:combatStats(t,t.gang_level||0).defense})),history:hist.rows.map(h=>({...h,won:String(h.winner_id)===String(p.id)}))});
 });
-app.post("/api/gangs",auth,async(req,res)=>{
-  const name=String(req.body.name||"").trim();
-  if(!/^[a-zA-Z0-9 _-]{3,24}$/.test(name)) return res.status(400).json({error:"Nazwa bandy: 3–24 znaki."});
-  const c=await pool.connect();
-  try{await c.query("BEGIN");const existing=await c.query("SELECT 1 FROM gang_members WHERE player_id=$1",[req.session.playerId]);if(existing.rowCount){await c.query("ROLLBACK");return res.status(400).json({error:"Już należysz do bandy."});}
-    const g=await c.query("INSERT INTO gangs(name,leader_id) VALUES($1,$2) RETURNING id",[name,req.session.playerId]);
-    await c.query("INSERT INTO gang_members(gang_id,player_id,role) VALUES($1,$2,'leader')",[g.rows[0].id,req.session.playerId]);await c.query("COMMIT");res.json({ok:true});
-  }catch(e){await c.query("ROLLBACK");if(e.code==="23505")return res.status(409).json({error:"Ta nazwa jest zajęta albo już jesteś w bandzie."});throw e;}finally{c.release();}
+app.post("/api/pvp/fight",auth,async(req,res)=>{
+ const id=String(req.body?.id||""),mine=String(req.session.playerId);
+ if(!/^\d{1,15}$/.test(id)||id===mine)return res.status(400).json({error:"Nieprawidłowy przeciwnik."});
+ const c=await pool.connect();try{
+ await c.query("BEGIN");
+ const locked=await c.query("SELECT * FROM players WHERE id=ANY($1::bigint[]) ORDER BY id FOR UPDATE",[[mine,id]]);
+ if(locked.rowCount!==2)throw new GameError("Nie znaleziono gracza.",404);
+ const a=await settlePlayer(c,locked.rows.find(x=>String(x.id)===mine)),d=await settlePlayer(c,locked.rows.find(x=>String(x.id)===id));
+ if(!a.pvp_enabled||!d.pvp_enabled||a.xp<100||d.xp<100||a.district!==d.district||Math.abs(Math.floor(a.xp/100)-Math.floor(d.xp/100))>2)throw new GameError("Pojedynek niedostępny.");
+ if(a.energy<10)throw new GameError("Potrzebujesz 10 MP.");
+ if(a.last_fight_at&&Date.now()-new Date(a.last_fight_at).getTime()<180000)throw new GameError("Odczekaj 3 minuty między pojedynkami.");
+ if(d.last_targeted_at&&Date.now()-new Date(d.last_targeted_at).getTime()<600000)throw new GameError("Przeciwnik jest chwilowo chroniony.");
+ if(await getJob(c,a.id)||await getJob(c,d.id))throw new GameError("Nie można walczyć podczas zbierania.");
+ const ga=await gangOf(c,a.id),gd=await gangOf(c,d.id);if(ga&&gd&&String(ga.id)===String(gd.id))throw new GameError("Nie walczysz z własną bandą.");
+ const chance=fightChance(combatStats(a,ga?.level||0).attack,combatStats(d,gd?.level||0).defense),win=randomInt(0,100)<chance,w=win?a:d,l=win?d:a,loot=fightLoot(l);
+ for(const p of [a,d]){
+  const won=String(p.id)===String(w.id),cash=wallet(p)+(won?loot:-loot);
+  await c.query("UPDATE players SET cash=$1,cash_grosze=$2,pvp_wins=pvp_wins+$3,pvp_losses=pvp_losses+$4,xp=xp+$5,energy=energy-$6,last_fight_at=CASE WHEN $7 THEN NOW() ELSE last_fight_at END,last_targeted_at=CASE WHEN $7 THEN last_targeted_at ELSE NOW() END WHERE id=$8",[Math.floor(cash/100),cash%100,won?1:0,won?0:1,won?3:0,String(p.id)===mine?10:0,String(p.id)===mine,p.id]);
+ }
+ await c.query("INSERT INTO duel_history(attacker_id,defender_id,winner_id,loot_cents) VALUES($1,$2,$3,$4)",[a.id,d.id,w.id,loot]);
+ if(ga&&gd){await c.query("UPDATE gangs SET rivalry_points=rivalry_points+3 WHERE id=$1",[win?ga.id:gd.id]);}
+ const q=await c.query("SELECT * FROM players WHERE id=$1",[a.id]);await c.query("COMMIT");res.json({player:publicPlayer(q.rows[0]),won:win,chance,lootCents:loot,message:win?"Wygrana! Zdobyto "+(loot/100).toFixed(2)+" zł.":"Przegrana. Stracono "+(loot/100).toFixed(2)+" zł."});
+ }catch(e){await c.query("ROLLBACK");if(e instanceof GameError)return res.status(e.status).json({error:e.message});console.error(e);return res.status(500).json({error:"Błąd pojedynku."});}finally{c.release();}
 });
-app.post("/api/gangs/join/:id",auth,async(req,res)=>{
-  const c=await pool.connect();try{await c.query("BEGIN");const m=await c.query("SELECT 1 FROM gang_members WHERE player_id=$1",[req.session.playerId]);if(m.rowCount){await c.query("ROLLBACK");return res.status(400).json({error:"Już należysz do bandy."});}
-    const g=await c.query("SELECT id FROM gangs WHERE id=$1 FOR UPDATE",[req.params.id]);if(!g.rowCount){await c.query("ROLLBACK");return res.status(404).json({error:"Nie znaleziono bandy."});}
-    const count=await c.query("SELECT COUNT(*)::int AS n FROM gang_members WHERE gang_id=$1",[req.params.id]);if(count.rows[0].n>=10){await c.query("ROLLBACK");return res.status(400).json({error:"Banda jest pełna."});}
-    await c.query("INSERT INTO gang_members(gang_id,player_id) VALUES($1,$2)",[req.params.id,req.session.playerId]);await c.query("COMMIT");res.json({ok:true});
-  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
-});
-app.post("/api/gangs/leave",auth,async(req,res)=>{
-  const c=await pool.connect();try{await c.query("BEGIN");const m=await c.query("SELECT gang_id,role FROM gang_members WHERE player_id=$1 FOR UPDATE",[req.session.playerId]);if(!m.rowCount){await c.query("ROLLBACK");return res.status(400).json({error:"Nie należysz do bandy."});}
-    await c.query("DELETE FROM gang_members WHERE player_id=$1",[req.session.playerId]);if(m.rows[0].role==="leader"){await c.query("DELETE FROM gangs WHERE id=$1",[m.rows[0].gang_id]);}await c.query("COMMIT");res.json({ok:true});
-  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
-});
+async function achievementState(db,p){
+ const q=await db.query("SELECT COALESCE(SUM(amount) FILTER(WHERE event_type='collection'),0)::bigint AS collected,COUNT(*) FILTER(WHERE event_type='beg_cents')::int AS donations,COUNT(*) FILTER(WHERE event_type='street_event')::int AS events FROM game_events WHERE player_id=$1",[p.id]);
+ const r=q.rows[0]||{},metrics={collected:Number(r.collected)||0,donations:Number(r.donations)||0,events:Number(r.events)||0,wins:p.pvp_wins||0,home:homeOf(p).level,skills:Object.values(skillLevels(p)).reduce((a,b)=>a+b,0)};
+ return ACHIEVEMENTS.map(a=>({...a,progress:metrics[a.metric],claimed:(p.claimed_achievements||[]).includes(a.id)}));
+}
+app.get("/api/achievements",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({achievements:await achievementState(c,p)})));
+app.post("/api/achievements/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const a=(await achievementState(c,p)).find(x=>x.id===req.body?.id);
+ if(!a||a.claimed||a.progress<a.target)throw new GameError("Nagroda niedostępna.");
+ const cash=wallet(p)+a.rewardCents,q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,xp=xp+$3,claimed_achievements=array_append(claimed_achievements,$4) WHERE id=$5 RETURNING *",[Math.floor(cash/100),cash%100,a.xp,a.id,p.id]);return {player:publicPlayer(q.rows[0]),message:"Odebrano nagrodę: "+a.name+"."};
+}));
+const streetOutcomes=[
+ {label:"Pod ławką leżało kilka zapomnianych puszek.",cans:8,cents:0,xp:1},
+ {label:"Ktoś zostawił drobne w automacie.",cans:0,cents:150,xp:2},
+ {label:"Sąsiad podarował worek aluminiowych puszek.",cans:15,cents:0,xp:2},
+ {label:"Na podwórku nic dziś nie wpadło w ręce.",cans:0,cents:0,xp:1},
+ {label:"Za pomoc w sprzątaniu dostałeś drobne.",cans:0,cents:250,xp:3}
+];
+app.post("/api/events/search",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(p.last_street_event&&Date.now()-new Date(p.last_street_event).getTime()<3600000)throw new GameError("Nowe wydarzenie za godzinę od poprzedniego.");
+ if(p.energy<4)throw new GameError("Potrzebujesz 4 MP.");
+ if(await getJob(c,p.id))throw new GameError("Najpierw zakończ zbieranie.");
+ const e=streetOutcomes[randomInt(0,streetOutcomes.length)],cash=wallet(p)+e.cents;
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,cans=cans+$3,xp=xp+$4,energy=energy-4,last_street_event=NOW() WHERE id=$5 RETURNING *",[Math.floor(cash/100),cash%100,e.cans,e.xp,p.id]);
+ await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'street_event',1)",[p.id]);
+ return {player:publicPlayer(q.rows[0]),message:e.label+" +"+e.cans+" puszek, +"+(e.cents/100).toFixed(2)+" zł, +"+e.xp+" XP."};
+}));
 app.use(express.static("public"));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Błąd serwera. Spróbuj ponownie."});});
 const port=process.env.PORT||3000;

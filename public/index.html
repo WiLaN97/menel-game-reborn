@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=21-hideout-progress"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=22-street-systems"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -42,6 +42,7 @@
 <button class="navlink" data-page="shop"><span class="nav-icon nav-icon-shop" aria-hidden="true"></span><span class="nav-label">Sklep</span></button>
 <button class="navlink" data-page="melina"><span class="nav-icon nav-icon-melina" aria-hidden="true"></span><span class="nav-label">Melina</span></button>
 <button class="navlink" data-page="pets"><span class="nav-icon nav-icon-pets" aria-hidden="true"></span><span class="nav-label">Zwierzęta</span></button>
+<button class="navlink" data-page="pvp"><span class="nav-icon nav-icon-pvp" aria-hidden="true"></span><span class="nav-label">Walki</span></button>
 <button class="navlink" data-page="gangs"><span class="nav-icon nav-icon-gangs" aria-hidden="true"></span><span class="nav-label">Bandy</span></button>
 <button class="navlink" data-page="ranking"><span class="nav-icon nav-icon-ranking" aria-hidden="true"></span><span class="nav-label">Rankingi</span></button>
 <button class="navlink" data-page="chat"><span class="nav-icon nav-icon-chat" aria-hidden="true"></span><span class="nav-label">Czat</span></button>
@@ -61,6 +62,7 @@
   <div id="jobBanner" class="job-banner hidden"><strong id="jobBannerText"></strong><button data-city-view="map">Zobacz zbieranie</button></div>
   <div id="city-yard" class="city-view">
   <div class="city-scene scene-stolczyn" id="cityScene" role="img" aria-label="Ilustrowane podwórko Stołczyna"></div>
+  <section class="panel street-event"><div><h2>Coś się dzieje na osiedlu</h2><p id="streetEventHint">Rozejrzyj się za drobną okazją. Wynik jest losowy.</p><p id="streetEventResult" aria-live="polite"></p></div><button id="streetEventButton" type="button">Rozejrzyj się · 4 MP</button></section>
   <section class="neighborhood-news" aria-labelledby="newsHeading">
     <div class="news-head"><div><h2 id="newsHeading">Wieści z podwórka</h2><span class="news-subtitle">Szczeciński biuletyn satyryczny · fikcja</span></div></div>
     <div id="newsStories" class="news-stories"><p>Redakcja zbiera wieści z miasta…</p></div>
@@ -200,13 +202,14 @@
   </section></div>
 </section>
 <div id="gameMsg" class="msg game-msg" role="status" aria-live="polite"></div>
-<section class="page" id="page-shop"><section class="panel"><div class="page-heading"><div><div class="eyebrow">HANDEL ULICZNY</div><h1>Sklepik pod klatką</h1></div></div><p>Wydaj ciężko zarobione pieniądze na przydatne fanty.</p><button id="shopScrap">Przejdź do skupu puszek</button><div id="shop" class="shop"></div><h2 class="spaced">Twoje graty</h2><div id="inventory" class="inventory">Pusto w kieszeniach.</div></section></section>
+<section class="page" id="page-shop"><section class="panel"><div class="page-heading"><div><div class="eyebrow">HANDEL ULICZNY</div><h1>Sklepik pod klatką</h1></div></div><p>Wydaj ciężko zarobione pieniądze na przydatne fanty.</p><button id="shopScrap">Przejdź do skupu puszek</button><div id="shop" class="shop"></div><h2 class="spaced">Twój ekwipunek</h2><div id="gearEquipped" class="gear-equipped"></div><div id="inventory" class="inventory">Pusto w kieszeniach.</div></section></section>
 <section class="page" id="page-melina"><section class="panel melina-panel">
   <div class="page-heading"><div><h1>Twoja melina</h1><p>Urządź własny kąt. Kupuj sprzęt i zmieniaj wyposażenie według uznania.</p></div><b class="pet-wallet">Gotówka: <span id="melinaCash">—</span></b></div>
   <div class="melina-summary">
     <div><h2>Aktualne wyposażenie</h2><p id="melinaHome"></p></div>
     <div class="melina-total"><span>Puszki <b id="melinaCansBonus">+0%</b></span><span>Datki <b id="melinaDonationBonus">+0%</b></span><span>Limit MP <b id="melinaPowerMax">100</b></span><span>Komfort o 7:00 <b id="melinaComfort">+4 MP</b></span></div>
   </div>
+  <section class="stash-panel"><div><h2>Schowek na gotówkę</h2><p>Pieniądze odłożone tutaj nie podlegają stratom w pojedynkach.</p><b id="stashBalance">—</b> <small id="stashLimit"></small></div><div><label for="stashAmount">Kwota (zł)</label><div class="stash-controls"><input id="stashAmount" type="number" step="0.01" min="0.01" placeholder="0.00"><button id="stashDeposit">Schowaj</button><button id="stashWithdraw" class="secondary">Wyjmij</button></div></div></section>
   <div id="melinaHomes" class="melina-homes" aria-label="Poziomy meliny"></div>
   <div class="hygiene-panel"><span class="hygiene-art" aria-hidden="true"></span><div><h2>Czystość: <span id="melinaClean">100%</span></h2><p>Zbieranie puszek brudzi ubrania. Przy niższej czystości dostajesz do 20% mniej datków.</p><progress id="melinaCleanBar" value="100" max="100"></progress></div><button id="melinaWash" type="button">Odśwież się · 3 MP</button></div>
   <div id="melinaRoom" class="melina-room" aria-label="Wyposażenie meliny"></div>
@@ -223,7 +226,11 @@
   <div id="petCatalogue" class="pet-catalogue" aria-live="polite">Wczytywanie zwierząt…</div>
   <p class="pet-footnote">Jeden kompan jest aktywny naraz. Atak i obrona będą wykorzystywane po dodaniu systemu walk.</p>
 </section></section>
-<section class="page" id="page-gangs"><section class="panel"><div class="eyebrow">EKIPA TO PODSTAWA</div><h1>Bandy</h1><p>Załóż własną ekipę albo dołącz do istniejącej. Maksymalnie 10 osób w bandzie.</p><form id="gangForm" class="inline"><input name="name" placeholder="Nazwa nowej bandy" maxlength="24"><button class="primary">Załóż bandę</button></form><div id="gangs"></div><button id="leaveGang" class="ghost hidden">Opuść bandę</button></section></section>
+<section class="page" id="page-pvp"><section class="panel pvp-panel"><div class="page-heading"><div><h1>Uliczne pojedynki</h1><p>Dobrowolne walki wirtualne na Twoim osiedlu. Od poziomu 2, z graczami w granicach dwóch poziomów.</p></div><button id="pvpToggle">Włącz pojedynki</button></div>
+<div class="fight-overview"><div><b id="pvpAttack">—</b><span>Atak</span></div><div><b id="pvpDefense">—</b><span>Obrona</span></div><div><b id="pvpWins">—</b><span>Wygrane</span></div><div><b id="pvpLosses">—</b><span>Przegrane</span></div></div>
+<p class="notice">Pojedynek kosztuje 10 MP. Przegrany oddaje zwycięzcy maksymalnie 5% gotówki z kieszeni (do 5 zł). Kolejny atak po 3 minutach; przeciwnik ma 10 minut ochrony po ataku. Gotówka w schowku jest bezpieczna.</p>
+<div class="page-heading"><h2>Dostępni rywale</h2><button id="pvpRefresh" class="secondary">Odśwież</button></div><p id="pvpStatus"></p><div id="pvpTargets"></div><h2 class="spaced">Historia pojedynków</h2><div id="pvpHistory"></div></section></section>
+<section class="page" id="page-gangs"><section class="panel"><div class="eyebrow">EKIPA TO PODSTAWA</div><h1>Bandy</h1><p>Rozbuduj ekipę, zbieraj składki i rywalizuj z innymi bandami w pojedynkach.</p><div id="myGang"></div><h2>Ranking band</h2><form id="gangForm" class="inline"><input name="name" placeholder="Nazwa nowej bandy" maxlength="24"><button class="primary">Załóż bandę</button></form><div id="gangs"></div><button id="leaveGang" class="ghost hidden">Opuść bandę</button></section></section>
 <section class="page" id="page-ranking"><section class="panel"><div class="eyebrow">KTO RZĄDZI NA DZIELNI?</div><h1>Ranking ulicy</h1><p>Najbardziej zaradni gracze wspólnego świata.</p><ol id="leaderboard" class="ranking"></ol></section></section>
 <section class="page" id="page-chat"><section class="panel"><div class="eyebrow">POGADUCHY POD BLOKIEM</div><h1>Czat uliczny</h1><p>Tu będzie można rozmawiać z innymi graczami na serwerze.</p><div class="notice">Czat nie jest jeszcze aktywny. Pracujemy nad tą funkcją.</div></section></section>
 <section class="page" id="page-profile"><section class="panel character-panel">
@@ -243,10 +250,10 @@
       <h2>Twój kompan</h2>
       <div id="characterPet" class="character-pet"></div>
       <div class="character-stats combat-stats">
-        <div><span>Bonus ataku</span><b id="characterAttack">+0</b></div><div><span>Bonus obrony</span><b id="characterDefense">+0</b></div>
+        <div><span>Atak (bez bandy)</span><b id="characterAttack">+0</b></div><div><span>Obrona (bez bandy)</span><b id="characterDefense">+0</b></div>
         <div><span>Bonus do datków łącznie</span><b id="characterDonation">+0%</b></div><div><span>Bonus do puszek łącznie</span><b id="characterCollectionBonus">+0%</b></div><div><span>Posiadane zwierzęta</span><b id="characterPetCount">0</b></div>
       </div>
-      <small class="character-note">Bonusy bojowe pochodzą od aktywnego zwierzaka. System walk nie jest jeszcze dostępny.</small>
+      <small class="character-note">Atak i obrona wynikają z treningu, wyposażenia, zwierzaka i meliny. Banda dodaje osobny bonus w pojedynkach.</small>
     </div>
     <div class="avatar-picker">
       <h2>Zmień awatar</h2><p>Wybierz portret. Zmiana jest darmowa i zapisuje się na Twoim koncie.</p>
@@ -255,13 +262,13 @@
       </div><p id="avatarStatus" role="status" aria-live="polite"></p>
     </div>
   </div>
-</section></section>
+<h2 class="spaced">Osiągnięcia</h2><div id="achievementList" class="achievement-grid"><p>Wczytywanie…</p></div></section></section>
 <section class="page" id="page-development"><section class="panel development-panel">
   <div class="page-heading"><div><h1>Rozwój menela</h1><p>Ucz się nowych sztuczek i zwiększaj swoje możliwości. Jedna nauka naraz, także po wylogowaniu.</p></div><b class="pet-wallet">Gotówka: <span id="skillCash">—</span></b></div>
   <div class="power-overview"><div><h2>MenelPower</h2><strong id="powerOverview">—</strong><progress id="powerBar" value="0" max="100" aria-label="MenelPower"></progress></div><div><b>+3 MP / godz.</b><p>Automatyczna regeneracja do limitu meliny.</p></div><div><b id="powerDaily">+4 MP</b><p>Codziennie od 7:00 (czas polski), zależnie od komfortu.</p></div></div>
   <div id="skillTraining" class="skill-training hidden" role="status"></div>
   <div id="skillCards" class="skill-grid"><p>Wczytywanie umiejętności…</p></div>
 </section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.17 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=21-hideout-progress"></script></body></html>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.18 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=22-street-systems"></script></body></html>
 

@@ -1,16 +1,32 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict');
 const routes={}, queries=[];
-let row={id:1,username:'test',cash:42,cans:3,xp:4,energy:100,hunger:100,home:'Stołczyn',district:'stolczyn',cash_grosze:0,pet_key:null,owned_pets:[]},job=null;
+let row={id:1,username:'test',cash:42,cans:3,xp:4,energy:100,hunger:100,home:'Stołczyn',district:'stolczyn',cash_grosze:0,pet_key:null,owned_pets:[]},job=null,opponent=null,inventory=new Map(),gang=null,achMetrics={collected:0,donations:0,events:0};
 const result=(...rows)=>({rows,rowCount:rows.length});
 const app={set(){},use(){},listen(){},get(p,...f){routes['GET '+p]=f},post(p,...f){routes['POST '+p]=f}};
 const express=()=>app;express.json=express.static=()=>()=>{};
 class Pool{
  async connect(){return {query:this.query.bind(this),release(){}}}
  async query(sql,args=[]){queries.push(sql);
- if(sql.startsWith('SELECT * FROM players WHERE id='))return result(row);
- if(sql.startsWith('SELECT * FROM collection_jobs'))return job?result(job):result();
+ if(sql.startsWith('SELECT * FROM players WHERE id=ANY'))return result(row,opponent);
+ if(sql.startsWith('SELECT * FROM players WHERE id='))return result(String(args[0])===String(opponent?.id)?opponent:row);
+ if(sql.startsWith('SELECT * FROM collection_jobs'))return job&&String(job.player_id)===String(args[0])?result(job):result();
  if(sql.startsWith('INSERT INTO collection_jobs')){job={player_id:args[0],district:args[1],started_at:args[2],ends_at:args[3],minutes:args[4],reward_cans:args[5],reward_xp:args[6]};return result(job)}
- if(sql.startsWith('UPDATE players SET energy=$1,power_updated_at=')){row={...row,energy:args[0],power_updated_at:args[1],power_day:args[2],skill_eagle:args[3],skill_wise:args[4],training_skill:args[5],training_ends_at:args[6],skill_contacts:args[7],skill_focus:args[8],skill_resourceful:args[9]};return result(row)}
+ if(sql.startsWith('UPDATE players SET energy=$1,power_updated_at=')){let dest=String(args[12])===String(opponent?.id)?opponent:row;dest={...dest,energy:args[0],power_updated_at:args[1],power_day:args[2],skill_eagle:args[3],skill_wise:args[4],training_skill:args[5],training_ends_at:args[6],skill_contacts:args[7],skill_focus:args[8],skill_resourceful:args[9],skill_attack:args[10],skill_defense:args[11]};if(String(args[12])===String(opponent?.id))opponent=dest;else row=dest;return result(dest)}
+ if(sql.startsWith('SELECT 1 FROM inventory'))return inventory.has(args[1])?result({}):result();
+ if(sql.startsWith('INSERT INTO inventory')){inventory.set(args[1],args[2]);return result()}
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,equipped_')){const col=sql.match(/equipped_\w+/)[0];row={...row,cash:args[0],cash_grosze:args[1],[col]:args[2]};return result(row)}
+ if(sql.startsWith('UPDATE players SET equipped_')){const col=sql.match(/equipped_\w+/)[0];row={...row,[col]:args[0]};return result(row)}
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,stash_cents=')){row={...row,cash:args[0],cash_grosze:args[1],stash_cents:args[2]};return result(row)}
+ if(sql.startsWith('UPDATE players SET pvp_enabled=')){row={...row,pvp_enabled:args[0]};return result(row)}
+ if(sql.startsWith('SELECT g.*,gm.role'))return gang&&String(args[0])===String(row.id)?result(gang):result();
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,pvp_wins=')){let dest=String(args[7])===String(opponent?.id)?opponent:row;dest={...dest,cash:args[0],cash_grosze:args[1],pvp_wins:(dest.pvp_wins||0)+args[2],pvp_losses:(dest.pvp_losses||0)+args[3],xp:dest.xp+args[4],energy:dest.energy-args[5],last_fight_at:args[6]?new Date():dest.last_fight_at,last_targeted_at:args[6]?dest.last_targeted_at:new Date()};if(String(args[7])===String(opponent?.id))opponent=dest;else row=dest;return result(dest)}
+ if(sql.startsWith('SELECT COALESCE(SUM(amount)'))return result(achMetrics);
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,xp=xp+$3,claimed_achievements')){row={...row,cash:args[0],cash_grosze:args[1],xp:row.xp+args[2],claimed_achievements:[...(row.claimed_achievements||[]),args[3]]};return result(row)}
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,cans=cans+$3,xp=xp+$4,energy=energy-4')){row={...row,cash:args[0],cash_grosze:args[1],cans:row.cans+args[2],xp:row.xp+args[3],energy:row.energy-4,last_street_event:new Date()};return result(row)}
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2 WHERE id=$3 RETURNING')){row={...row,cash:args[0],cash_grosze:args[1]};return result(row)}
+ if(sql.startsWith('UPDATE gangs SET treasury_cents=treasury_cents+$1')){gang.treasury_cents+=args[0];return result()}
+ if(sql.startsWith('UPDATE gangs SET treasury_cents=treasury_cents-$1')){gang.treasury_cents-=args[0];gang.level++;return result()}
+
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,training_skill=')){row={...row,cash:args[0],cash_grosze:args[1],training_skill:args[2],training_ends_at:args[3]};return result(row)}
  if(sql.startsWith('UPDATE players SET district=$1,energy=')){row={...row,district:args[0],energy:row.energy-args[1],cleanliness:Math.max(0,(row.cleanliness??100)-args[3])};return result(row)}
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,melina_level=')){row={...row,cash:args[0],cash_grosze:args[1],melina_level:args[2]};return result(row)}
@@ -164,6 +180,30 @@ async function call(method,path,body={},session={playerId:1}){let status=200,dat
  assert.equal((await call('POST','/api/melina/wash',{})).status,400);
  const dirty=await call('POST','/api/collection/start',{district:'stolczyn',minutes:60});assert.equal(dirty.status,200);assert.equal(dirty.data.player.cleanliness,98);assert.equal((await call('POST','/api/melina/wash',{})).status,400);await call('POST','/api/collection/cancel');
  console.log('PASS: four sequential homes, XP/cash/contact gates, retained equipment, new skill training, focus time, donation bonus and hygiene');
+ // New combat, gear, stash, gang treasury, achievements and street events.
+ row={...row,xp:500,cash:500,cash_grosze:0,energy:100,stash_cents:0,skill_attack:0,skill_defense:0,pvp_enabled:false,pvp_wins:0,pvp_losses:0,last_fight_at:null,last_targeted_at:null,last_street_event:null,district:"stolczyn",training_skill:null,training_ends_at:null,claimed_achievements:[]};
+ let gear=await call('POST','/api/shop/buy',{key:"plank"});assert.equal(gear.status,200);assert.equal(gear.data.player.cashCents,48800);assert.equal(gear.data.player.gear[0].key,"plank");
+ assert.equal((await call('POST','/api/shop/buy',{key:"plank"})).status,400);
+ assert.equal((await call('POST','/api/inventory/equip',{key:"bat"})).status,400);
+ gear=await call('POST','/api/inventory/equip',{key:"plank",remove:true});assert(!gear.data.player.gear.length);
+ await call('POST','/api/inventory/equip',{key:"plank"});
+ let st=await call('POST','/api/stash',{action:"deposit",amountCents:10000});assert.equal(st.data.player.stashCents,10000);assert.equal(st.data.player.cashCents,38800);
+ assert.equal((await call('POST','/api/stash',{action:"withdraw",amountCents:10001})).status,400);
+ st=await call('POST','/api/stash',{action:"withdraw",amountCents:5000});assert.equal(st.data.player.cashCents,43800);assert.equal(st.data.player.stashCents,5000);
+ assert.equal((await call('POST','/api/pvp/toggle',{enabled:true})).status,200);
+ opponent={...row,id:2,username:"rywal",cash:100,cash_grosze:0,stash_cents:12345,energy:100,pvp_enabled:true,pvp_wins:0,pvp_losses:0,last_fight_at:null,last_targeted_at:null,equipped_attack:null,equipped_defense:null,pet_key:null};
+ assert.equal((await call('POST','/api/pvp/fight',{id:1})).status,400);
+ let fight=await call('POST','/api/pvp/fight',{id:2});assert.equal(fight.status,200);assert.equal(fight.data.player.energy,90);assert.equal(fight.data.player.pvp.wins+fight.data.player.pvp.losses,1);assert.equal(opponent.stash_cents,12345);assert.equal(row.stash_cents,5000);assert(fight.data.lootCents<=500);
+ assert.equal((await call('POST','/api/pvp/fight',{id:2})).status,400);
+ const pre=vm.runInContext('combatStats({skill_attack:3,skill_defense:2,equipped_attack:"plank"})',context);assert.equal(pre.attack,14);assert.equal(pre.defense,9);
+ let ev=await call('POST','/api/events/search');assert.equal(ev.status,200);assert.equal(ev.data.player.energy,86);assert.equal((await call('POST','/api/events/search')).status,400);
+ achMetrics.collected=100;let badge=await call('POST','/api/achievements/claim',{id:"first-cans"});assert.equal(badge.status,200);assert.equal((await call('POST','/api/achievements/claim',{id:"first-cans"})).status,400);
+ assert.equal((await call('POST','/api/achievements/claim',{id:"can-king"})).status,400);
+ gang={id:1,name:"Banda test",role:"leader",level:1,treasury_cents:0,rivalry_points:0};
+ assert.equal((await call('POST','/api/gangs/upgrade')).status,400);
+ let donation=await call('POST','/api/gangs/contribute',{amountCents:10000});assert.equal(donation.status,200);assert.equal(gang.treasury_cents,10000);
+ assert.equal((await call('POST','/api/gangs/upgrade')).status,200);assert.equal(gang.level,2);assert.equal(gang.treasury_cents,0);
+ console.log('PASS: gear ownership/equip, stash transfers, two-player battle + cooldown + protected stash, random street event cooldown, reward claim once, gang treasury and level');
  console.log('PASS: offline MP, Warsaw 07:00 incl DST, daily once, max 500, comfort, training cost/timing/one at a time, skill effects, hidden remote rates and timed route MP cost');
  console.log('PASS: 10,000 random samples, bounded triangular distribution, short routes variable, district and furnishing bonuses, hidden rewards until collection');
  console.log('PASS: 12 furnishings, four slots, free switch/remove, ownership persistence, actual can and donation bonuses, reward snapshot, fund and XP validation');
