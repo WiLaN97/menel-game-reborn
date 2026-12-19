@@ -6,7 +6,7 @@ const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
 const { createHmac, randomInt } = require("node:crypto");
 const { rateLimit } = require("express-rate-limit");
-const {SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies}=require("./supplies.cjs");
+const {STARTER_PACK,SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies}=require("./supplies.cjs");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
@@ -1106,7 +1106,7 @@ app.post("/api/register", async (req,res) => {
   if (password.length<8 || password.length>100) return res.status(400).json({error:"Hasło musi mieć 8–100 znaków."});
   try {
     const hash=await bcrypt.hash(password,12);
-    const r=await pool.query("INSERT INTO players(username,password_hash) VALUES($1,$2) RETURNING id",[username,hash]);
+    const r=await pool.query("INSERT INTO players(username,password_hash,cash,supplies) VALUES($1,$2,$3,$4) RETURNING id",[username,hash,STARTER_PACK.cash,JSON.stringify(STARTER_PACK.supplies)]);
     req.session.playerId=r.rows[0].id;
     res.json({ok:true});
   } catch(e) { if(e.code==="23505") return res.status(409).json({error:"Ten login jest już zajęty."}); throw e; }

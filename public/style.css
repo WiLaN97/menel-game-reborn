@@ -751,3 +751,26 @@ body.chat-closed #game .game-msg{left:50%;max-width:90vw}
 #game .supply-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px}
 #game .supply-actions button{font-size:12px;min-width:0;padding:7px 4px}
 @media(max-width:600px){#game .supply-grid{grid-template-columns:1fr}#game .condition-hud,#game .condition-profile{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Szczecin Edition: atmospheric waterfront, original wordmark, compact street UI. */
+html{background:#282726}
+body:not(.auth-screen){background:#292621 url('/images/szczecin-dzwigozaury-fog.webp') center center/cover fixed no-repeat}
+body.auth-screen{background:#292621 url('/images/szczecin-dzwigozaury-fog.webp') center center/cover fixed no-repeat}
+body.auth-screen::before{background:linear-gradient(90deg,rgba(18,16,14,.62),transparent 40%,transparent 60%,rgba(18,16,14,.55)),linear-gradient(0deg,#18161363,transparent 28%)}
+.brand.edition-brand,#game .brand.edition-brand,.auth-head .brand.edition-brand{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;position:relative;background:linear-gradient(120deg,#ded4b6,#a99b83);border:1px solid #554b3b;border-radius:4px;padding:8px 11px;filter:none;box-shadow:2px 3px 4px #181613aa,inset 0 0 0 2px #f1e2bb80;transform:none;min-width:0;overflow:hidden}
+.edition-wordmark{display:block;color:#2c2520;font-family:Impact,'Arial Black',Arial,sans-serif;font-weight:900;font-size:clamp(22px,3cqw,42px);line-height:.98;letter-spacing:-.025em;text-shadow:1px 1px #ede0c3,-1px -1px #65533e;white-space:nowrap;max-width:100%}
+.edition-subtitle{display:block;font:800 clamp(10px,1.3cqw,18px)/1.15 Arial,sans-serif;letter-spacing:.13em;color:#763f2d;white-space:nowrap}
+.auth-head .brand.edition-brand{width:100%;height:auto;aspect-ratio:auto;padding:17px 18px;min-height:90px}
+.auth-head .edition-wordmark{font-size:clamp(32px,3.8vw,52px)}
+.auth-head .edition-subtitle{font-size:clamp(14px,1.3vw,20px)}
+#game .masthead{background:linear-gradient(100deg,#262321ea,#41382de8);padding:7px;border-radius:0 0 5px 5px;border:1px solid #77674e}
+#game .mainnav{background:#3c352cbf;border-color:#938269;box-shadow:0 3px 5px #171411a3}
+#game .mainnav .navlink{background:linear-gradient(#c9ba9d,#99876d);color:#322820;border-color:#625442;text-shadow:0 1px #e8dcb9;box-shadow:inset 0 1px 0 #f4e3bf,0 1px 3px #201914}
+#game .mainnav .navlink.active{background:linear-gradient(#9d5f40,#70402d);color:#fff3dc;border-color:#c3a680;text-shadow:0 1px #302019}
+#game .nav-icon{border-color:#836f56}
+#game .starter-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;border-left:5px solid #9a5c3a}
+#game .starter-panel h2{margin:0 0 5px;font-size:18px}
+#game .starter-panel p{margin:0;font-size:14px}
+#game .starter-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+@media(min-width:1050px){body:not(.auth-screen):not(.chat-closed) .shell{width:min(calc(100% - var(--chat-w) - 48px),1200px);margin-left:max(24px,calc((100vw - var(--chat-w) - 1200px)/2));margin-right:auto}body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 64px),1280px);margin-inline:auto}}
+@media(max-width:760px){#game .brand.edition-brand{width:min(100%,290px);min-height:64px;height:auto;padding:10px 12px}.edition-wordmark{font-size:30px}.edition-subtitle{font-size:12px}#game .starter-panel{flex-direction:column;align-items:flex-start}#game .starter-actions{justify-content:flex-start}.auth-head .brand.edition-brand{min-height:78px}}

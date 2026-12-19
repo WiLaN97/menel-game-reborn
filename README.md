@@ -1,4 +1,4 @@
-# Menel Game Reborn 0.3.0
+# Menel Game Szczecin Edition
 
 Niezależna, retro przeglądarkowa gra społecznościowa. Wersja testowa.
 
@@ -8,6 +8,9 @@ Niezależna, retro przeglądarkowa gra społecznościowa. Wersja testowa.
 - `npm install`
 - ustaw `DATABASE_URL` oraz `SESSION_SECRET` (min. 32 znaki)
 - `npm start`
+
+## Pakiet startowy (0.24)
+Nowe postacie: 10 zł, 100 MP, 0 puszek, poziom 1 (0 XP), zapasy: 2 bułki, 1 piwo i 2 papierosy. Istniejące postacie pozostają bez zmian. Balans wstępny.
 
 ## Funkcje
 - rejestracja/logowanie z bcrypt i trwałymi sesjami w PostgreSQL

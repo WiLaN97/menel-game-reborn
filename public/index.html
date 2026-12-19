@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Reborn</title><link rel="stylesheet" href="/style.css?v=28-zaopatrzenie"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=29-szczecin"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
-    <header class="auth-head" id="authHead"><div class="brand"><span class="sr-only">Menel Game Reborn</span></div></header>
+    <header class="auth-head" id="authHead"><div class="brand edition-brand" aria-label="Menel Game Szczecin Edition"><span class="edition-wordmark">MENEL GAME</span><span class="edition-subtitle">SZCZECIN EDITION</span></div></header>
     <section class="panel auth-card">
       <h1>Wróć na ulicę.</h1>
       <p>Zaloguj się albo zacznij od zera na Stołczynie.</p>
@@ -18,15 +18,15 @@
   </div>
   <aside class="auth-intro">
     <h2>Ulica nie rozpieszcza.</h2>
-    <p>Witaj w Szczecinie. Zaczynasz na Stołczynie, z kieszeniami pełnymi marzeń i niewielką gotówką.</p>
+    <p>Zaczynasz na Stołczynie z 10 zł, podstawowymi zapasami i 100 MP. Reszta zależy od Ciebie.</p>
     <p>Zbieraj puszki, sprzedawaj je w skupie, przemierzaj osiedla, urządzaj melinę i buduj swoją reputację. Każdy grosz się liczy.</p>
     <span class="auth-note">Darmowa gra przeglądarkowa RPG · wersja beta</span>
   </aside>
-  <footer class="auth-footer">MENEL GAME REBORN · niezależna gra fanowska</footer>
+  <footer class="auth-footer">MENEL GAME SZCZECIN EDITION · niezależna gra fanowska</footer>
 </main>
 <main id="game" class="hidden">
 <header class="masthead">
-  <div class="brand"><span class="sr-only">Menel Game Reborn</span></div>
+  <div class="brand edition-brand" aria-label="Menel Game Szczecin Edition"><span class="edition-wordmark">MENEL GAME</span><span class="edition-subtitle">SZCZECIN EDITION</span></div>
   <div class="compact-hud" aria-label="Informacje o graczu">
     <div class="hud-identity"><strong id="username">Gracz</strong><span>Szczecin · <b id="headerDistrict">Stołczyn</b></span><span id="headerXP">0 XP</span></div>
     <div class="hud-stats" aria-label="Statystyki postaci">
@@ -62,6 +62,7 @@
   </div>
   <div id="jobBanner" class="job-banner hidden"><strong id="jobBannerText"></strong><button data-city-view="collect">Zobacz zbieranie</button></div>
   <div id="city-yard" class="city-view">
+  <section class="panel starter-panel hidden" id="starterPanel"><div><h2>Twój pierwszy dzień na ulicy</h2><p>Masz trochę gotówki i zapasów. Zacznij od zbierania puszek albo poproś o datki.</p></div><div class="starter-actions"><button data-city-view="collect">Zbieraj puszki</button><button data-city-view="beg">Poproś o datki</button><button data-city-view="supplies" class="secondary">Sprawdź zapasy</button></div></section>
   <div class="city-scene scene-stolczyn" id="cityScene" role="img" aria-label="Ilustrowane podwórko Stołczyna"></div>
   <section class="panel street-event"><div><h2>Coś się dzieje na osiedlu</h2><p id="streetEventHint">Rozejrzyj się za drobną okazją. Wynik jest losowy.</p><p id="streetEventResult" aria-live="polite"></p></div><button id="streetEventButton" type="button">Rozejrzyj się · 4 MP</button></section>
   <section class="neighborhood-news" aria-labelledby="newsHeading">
@@ -291,7 +292,7 @@
 </div><div data-subpane="career:daily" class="subpane hidden"><h2>Cele dzienne</h2><p>Nowa pula o północy czasu polskiego.</p><div id="tasks-day" class="career-grid"></div>
 </div><div data-subpane="career:week" class="subpane hidden"><h2>Cele tygodniowe</h2><p>Nowa pula w poniedziałek. Postęp jest wspólny z celami dziennymi.</p><div id="tasks-week" class="career-grid"></div>
 </div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Reborn 0.23 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.24 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
 <aside id="streetChat" class="street-chat" aria-label="Czat uliczny">
 <header class="chat-head"><span class="chat-dot"></span><strong>Czat uliczny</strong><button id="chatToggle" aria-label="Zwiń lub rozwiń czat" aria-expanded="true">−</button></header>
 <div id="chatBody" class="chat-body">
@@ -303,5 +304,5 @@
 <div id="mailConversation" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailThreadBack" type="button" aria-label="Wróć do poczty">‹</button><strong id="mailThreadName"></strong></div><div id="mailThreadMessages" class="chat-messages" role="log" aria-live="polite"></div><form id="mailReplyForm" class="chat-compose"><textarea id="mailReplyInput" aria-label="Prywatna wiadomość" maxlength="1000" rows="2" placeholder="Napisz prywatnie…" required></textarea><button type="submit">Wyślij</button><button id="mailReplyInvite" type="button" class="hidden">Zaproś do bandy</button></form></div>
 <div id="mailCompose" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailComposeBack" type="button" aria-label="Wróć do poczty">‹</button><strong>Nowa wiadomość</strong></div><form id="mailComposeForm" class="chat-compose mail-new-form"><label for="mailRecipient">Do gracza</label><input id="mailRecipient" maxlength="20" placeholder="Login gracza" required><label for="mailInput">Wiadomość</label><textarea id="mailInput" maxlength="1000" rows="5" placeholder="Treść wiadomości…" required></textarea><button type="submit">Wyślij prywatnie</button><button id="mailInviteButton" type="button" class="hidden">Zaproś do bandy</button></form></div><small id="mailStatus" aria-live="polite"></small></div></div>
 </aside>
-<footer>MENEL GAME REBORN · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=28-zaopatrzenie"></script></body></html>
+<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=29-szczecin"></script></body></html>
 

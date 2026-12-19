@@ -32,4 +32,5 @@ function loot(p,minutes,roll=()=>randomInt(10000)/10000){
  return out;
 }
 const mergeSupplies=(owned={},added={})=>Object.fromEntries(SUPPLIES.map(x=>[x.id,Math.min(1000000,Math.max(0,(Number(owned?.[x.id])||0)+(Number(added?.[x.id])||0)))]).filter(x=>x[1]>0));
-module.exports={SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies};
+const STARTER_PACK=Object.freeze({cash:10,supplies:Object.freeze({roll:2,beer:1,cigarette:2})});
+module.exports={STARTER_PACK,SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies};
