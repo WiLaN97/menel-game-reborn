@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=34-retro"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menel Game Szczecin Edition</title><link rel="stylesheet" href="/style.css?v=35-retro"></head>
 <body class="auth-screen"><div class="shell">
 <main id="auth" class="auth">
   <div class="auth-left">
@@ -30,14 +30,11 @@
 <nav class="mainnav" aria-label="Nawigacja gry">
 <button class="navlink" data-page="profile"><span class="nav-label">Przegląd</span></button>
 <button class="navlink" data-page="development"><span class="nav-label">Kształcenie</span></button>
-<button class="navlink" data-page="pets"><span class="nav-label">Zwierzęta</span></button>
 <button class="navlink" data-page="actions"><span class="nav-label">Akcje</span></button>
 <button class="navlink" data-page="inventory"><span class="nav-label">Inwentarz</span></button>
 <button class="navlink active" data-page="city" aria-current="page"><span class="nav-label">Miasto</span></button>
-<button class="navlink" data-page="melina"><span class="nav-label">Melina</span></button>
 <button class="navlink" data-page="pvp"><span class="nav-label">Walki</span></button>
 <button class="navlink" data-page="gangs"><span class="nav-label">Bandy</span></button>
-<button class="navlink" data-page="career"><span class="nav-label">Fuchy</span></button>
 <button class="navlink" data-page="settings"><span class="nav-label">Ustawienia</span></button>
 </nav>
   <div class="compact-hud" aria-label="Informacje o graczu">
@@ -50,16 +47,16 @@
     <div class="condition-hud" id="conditionHud" aria-label="Kondycja postaci"></div>
   </div>
 </header>
-<div class="panorama-strip" id="cityPanorama"><div class="panorama-city-title" id="panoramaCityTitle"><strong>Szczecin</strong><span>Moje miasto · <b id="panoramaDistrict">Stołczyn</b></span></div>
+<div class="panorama-strip" id="cityPanorama"><div class="panorama-city-title" id="panoramaCityTitle"><strong>Szczecin</strong><span>Moja dzielnica · <b id="panoramaDistrict">Stołczyn</b></span></div>
   <button type="button" class="street-profile" id="headerProfile" aria-label="Otwórz profil postaci">
     <span class="avatar-art avatar-1 header-avatar" id="headerAvatar" aria-hidden="true"></span>
     <div class="hud-identity"><strong id="username">Gracz</strong><span>Szczecin · <b id="headerDistrict">Stołczyn</b></span><span id="headerXP">0 XP</span></div>
     <span class="profile-arrow" aria-hidden="true">›</span>
   </button>
 </div>
-<nav id="cityRibbon" class="city-tabs city-ribbon" aria-label="Moje miasto – miejsca">
+<nav id="cityRibbon" class="city-tabs city-ribbon" aria-label="Miasto – dzielnice i miejsca">
   <div class="city-ribbon-row">
-    <button data-city-view="yard" class="selected" aria-current="page">Moje miasto</button>
+    <button data-city-view="yard" class="selected" aria-current="page">Moja dzielnica</button>
     <button data-city-view="map">Mapa miasta</button>
     <button data-city-view="districts">Lista dzielnic</button>
     <button data-city-destination="equipment">Wyposażenie</button>
@@ -339,7 +336,7 @@
 </div><div data-subpane="career:daily" class="subpane hidden"><h2>Cele dzienne</h2><p>Nowa pula o północy czasu polskiego.</p><div id="tasks-day" class="career-grid"></div>
 </div><div data-subpane="career:week" class="subpane hidden"><h2>Cele tygodniowe</h2><p>Nowa pula w poniedziałek. Postęp jest wspólny z celami dziennymi.</p><div id="tasks-week" class="career-grid"></div>
 </div></section></section>
-<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.27 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
+<section class="page" id="page-settings"><section class="panel"><div class="eyebrow">TWOJE KONTO</div><h1>Ustawienia</h1><p>Zalogowano jako <b id="settingsUser"></b>.</p><div class="settings-row"><span>Wersja gry</span><b>Menel Game Szczecin Edition 0.27.1 BETA</b></div><div class="settings-row"><span>Świat</span><b>Wspólny · Szczecin</b></div><button id="settingsLogout" class="ghost">Wyloguj z gry</button></section></section>
 </div><!-- game-workbench -->
 <aside id="streetChat" class="street-chat" aria-label="Czat uliczny">
 <header class="chat-head"><span class="chat-dot"></span><strong>Czat uliczny</strong><button id="chatToggle" aria-label="Zwiń lub rozwiń czat" aria-expanded="true">−</button></header>
@@ -352,5 +349,5 @@
 <div id="mailConversation" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailThreadBack" type="button" aria-label="Wróć do poczty">‹</button><strong id="mailThreadName"></strong></div><div id="mailThreadMessages" class="chat-messages" role="log" aria-live="polite"></div><form id="mailReplyForm" class="chat-compose"><textarea id="mailReplyInput" aria-label="Prywatna wiadomość" maxlength="1000" rows="2" placeholder="Napisz prywatnie…" required></textarea><button type="submit">Wyślij</button><button id="mailReplyInvite" type="button" class="hidden">Zaproś do bandy</button></form></div>
 <div id="mailCompose" class="chat-pane hidden"><div class="mail-thread-head"><button id="mailComposeBack" type="button" aria-label="Wróć do poczty">‹</button><strong>Nowa wiadomość</strong></div><form id="mailComposeForm" class="chat-compose mail-new-form"><label for="mailRecipient">Do gracza</label><input id="mailRecipient" maxlength="20" placeholder="Login gracza" required><label for="mailInput">Wiadomość</label><textarea id="mailInput" maxlength="1000" rows="5" placeholder="Treść wiadomości…" required></textarea><button type="submit">Wyślij prywatnie</button><button id="mailInviteButton" type="button" class="hidden">Zaproś do bandy</button></form></div><small id="mailStatus" aria-live="polite"></small></div></div>
 </aside>
-<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=34-retro"></script></body></html>
+<footer>MENEL GAME SZCZECIN EDITION · niezależny projekt fanowski · wersja testowa</footer></main></div><script src="/map-data.js?v=10"></script><script src="/app.js?v=35-retro"></script></body></html>
 

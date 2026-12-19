@@ -40,3 +40,7 @@ Ustaw zmienne `DATABASE_URL` i `SESSION_SECRET`. Dla prywatnego adresu PostgreSQ
 ## Aktualizacja 0.27
 - Dwurzędowe podmenu miasta na dole panoramy Szczecina; 13 aktywnych zakładek.
 - Osobna lista dzielnic z trasą, kosztem i czasem przejazdu, oraz panel muzyki ulicznej. Sklepy i usługi otwierają istniejące funkcje i zachowują nawigację miasta.
+
+## Aktualizacja 0.27.1
+- Poprawiono nazwę aktywnego osiedla na „Moja dzielnica”.
+- Usunięto z głównego paska powtarzające się wejścia do zwierząt, meliny i fuch. Są dostępne z menu miasta (sklep zoologiczny, mieszkania, wyposażenie, pralnia, fuchy); wszystkie dotychczasowe podzakładki pozostają działające.
