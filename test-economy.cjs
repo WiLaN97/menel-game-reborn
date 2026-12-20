@@ -7,6 +7,8 @@ class Pool{async query(){return {rows:[],rowCount:0}}}
 const mocks={"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 let player,job,chatEvents=[],saleEvents=[];
 const db={async query(sql,args){
+ if(sql.startsWith("UPDATE players SET username=$1")){if(args[0]==="Taken"){const e=new Error("duplicate");e.code="23505";throw e}player.username=args[0];return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,melina_owned=array_append")){Object.assign(player,{cash:args[0],cash_grosze:args[1],melina_owned:[...(player.melina_owned||[]),args[2]],melina_equipped:args[3]});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,defense_key=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],defense_key:args[2],defense_ends_at:args[3]});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET defense_key=NULL,defense_ends_at=NULL")){Object.assign(player,{defense_key:null,defense_ends_at:null});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET beg_spot=$1")){player.beg_spot=args[0];return {rows:[player]}}
@@ -187,8 +189,8 @@ test("laundry: starting prices 6 and 25 PLN, scale with level, sponge adds 40, c
  player={id:1,username:"Tester",district:"stolczyn",cash:100,cash_grosze:0,xp:0,energy:0,cleanliness:15,cans:0};
  const s=await routes["/api/melina/wash"]({body:{mode:"sponge",priceCents:1}},{});assert.equal(s.player.cleanliness,55);assert.equal(s.player.cashCents,9400);assert.equal(s.player.energy,0);
  const m=await routes["/api/melina/wash"]({body:{mode:"paid"}},{});assert.equal(m.player.cleanliness,100);assert.equal(m.player.cashCents,6900);
- assert.equal(vm.runInContext("laundryPrices({xp:1000}).sponge",context),900);
- assert.equal(vm.runInContext("laundryPrices({xp:1000}).paid",context),3250);
+ assert.equal(vm.runInContext("laundryPrices({xp:xpForLevel(11)}).sponge",context),900);
+ assert.equal(vm.runInContext("laundryPrices({xp:xpForLevel(11)}).paid",context),3250);
 });
 test("MenelPower regenerates exactly 200 per four hours in five-minute server ticks",()=>{
  const data=vm.runInContext(`(()=>{
@@ -250,4 +252,22 @@ test("all seven new districts accept travel, collection and local sale at 0 XP",
   const quote=vm.runInContext('marketQuote(Date.now(),'+JSON.stringify(id)+')',context);
   const sale=await routes["/api/cans/sell"]({body:{district:id,tick:quote.tick,quantity:1}},{});assert.equal(sale.market.district,id);assert.equal(sale.player.cans,11);
  }
+});
+
+test("equip any priced home item at zero XP and preserve cash checks",async()=>{
+ const items=vm.runInContext("MELINA_ITEMS",context);assert(items.every(i=>!("minXP" in i)));
+ for(const item of items){
+  player={id:1,username:"Tester",district:"stolczyn",cash:10000000,cash_grosze:0,xp:0,energy:100,cans:0,melina_owned:[],melina_equipped:[]};
+  const r=await routes["/api/melina/buy"]({body:{id:item.id}},{});assert.equal(r.player.xp,0);assert(player.melina_owned.includes(item.id));assert.equal(r.player.cashCents,1000000000-item.priceCents);
+  await assert.rejects(routes["/api/melina/buy"]({body:{id:item.id}},{}),/Masz już/);
+ }
+ player={id:1,username:"Tester",district:"stolczyn",cash:0,cash_grosze:0,xp:0,energy:100,cans:0};await assert.rejects(routes["/api/melina/buy"]({body:{id:items[0].id}},{}),/gotówki/);
+});
+test("rename preserves fixed login and account ID, validates duplicate and invalid names",async()=>{
+ player={id:1,username:"Tester",login_name:"Tester",district:"stolczyn",cash:100,cash_grosze:0,xp:1234,energy:100,cans:12};
+ const r=await routes["/api/settings/rename"]({body:{username:"Nowy_Menel"}},{});assert.equal(r.player.username,"Nowy_Menel");assert.equal(r.player.loginName,"Tester");assert.equal(r.player.id,1);assert.equal(r.player.xp,1234);assert.equal(r.player.cashCents,10000);
+ await assert.rejects(routes["/api/settings/rename"]({body:{username:"<bad>"}},{}),/3–20/);
+ await assert.rejects(routes["/api/settings/rename"]({body:{username:"Taken"}},{}),/zajęta/);
+ assert.equal(player.username,"Nowy_Menel");
+ assert(source.includes("SELECT * FROM players WHERE login_name=$1"));assert(source.includes("INSERT INTO players(username,login_name,password_hash,cash,supplies)"));
 });

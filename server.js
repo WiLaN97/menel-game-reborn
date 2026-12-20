@@ -6,7 +6,7 @@ const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
 const { createHmac, randomInt } = require("node:crypto");
 const { rateLimit } = require("express-rate-limit");
-const {STARTER_PACK,SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies}=require("./supplies.cjs");
+const {xpForLevel,levelForXP,progressForXP,STARTER_PACK,SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies}=require("./supplies.cjs");
 
 const {COLLECTIBLES,getCollectible,rollCollectible}=require("./collectibles.cjs");
 const {PVP,resolveDuel,duelRewards}=require("./pvp.cjs");
@@ -155,7 +155,7 @@ const DISTRICTS = [
   {
     "id": "krzekowo",
     "name": "Krzekowo-Bezrzecze",
-    "description": "Zachodnie osiedle miasta.",
+    "description": "Zachodnia dzielnica miasta.",
     "minLevel": 23,
     "rate": 5,
     "tier": 5,
@@ -175,8 +175,8 @@ const DISTRICTS = [
   {"id": "gumience", "name": "Gumieńce", "description": "Zabudowa osiedlowa, przystanki i ruchliwe ulice zachodniego Szczecina.", "minLevel": 1, "rate": 4, "tier": 4, "x": 16, "y": 58},
   {"id": "arkonskie", "name": "Arkońskie", "description": "Osiedlowe ulice i zielone zakątki na skraju Lasu Arkońskiego.", "minLevel": 1, "rate": 4, "tier": 4, "x": 24, "y": 40},
   {"id": "plonia", "name": "Płonia", "description": "Spokojniejsze okolice na południowo-wschodnim krańcu miasta.", "minLevel": 1, "rate": 2, "tier": 2, "x": 79, "y": 84},
-  {"id": "zdroje", "name": "Zdroje", "description": "Prawobrzeżne osiedle na skraju Puszczy Bukowej.", "minLevel": 1, "rate": 4, "tier": 4, "x": 49, "y": 74},
-  {"id": "podjuchy", "name": "Podjuchy", "description": "Południowe osiedle między Odrą a leśnymi wzgórzami.", "minLevel": 1, "rate": 3, "tier": 3, "x": 43, "y": 80},
+  {"id": "zdroje", "name": "Zdroje", "description": "Prawobrzeżna dzielnica na skraju Puszczy Bukowej.", "minLevel": 1, "rate": 4, "tier": 4, "x": 49, "y": 74},
+  {"id": "podjuchy", "name": "Podjuchy", "description": "Południowa dzielnica między Odrą a leśnymi wzgórzami.", "minLevel": 1, "rate": 3, "tier": 3, "x": 43, "y": 80},
   {"id": "osow", "name": "Osów", "description": "Ciche ulice w północno-zachodniej części miasta.", "minLevel": 1, "rate": 3, "tier": 3, "x": 22, "y": 30},
   {"id": "zalom", "name": "Załom", "description": "Wschodni zakątek Szczecina w pobliżu lasów i kolei.", "minLevel": 1, "rate": 2, "tier": 2, "x": 78, "y": 51}
 ];
@@ -251,7 +251,6 @@ const MELINA_ITEMS = [
     "name": "Karton z gazetami",
     "slot": "bed",
     "priceCents": 250,
-    "minXP": 0,
     "collectionBonus": 1,
     "donationBonus": 0,
     "description": "Odrobina izolacji od zimnej podłogi."
@@ -261,7 +260,6 @@ const MELINA_ITEMS = [
     "name": "Stary materac",
     "slot": "bed",
     "priceCents": 1400,
-    "minXP": 50,
     "collectionBonus": 3,
     "donationBonus": 1,
     "description": "Sprężyny pamiętają lepsze czasy."
@@ -271,7 +269,6 @@ const MELINA_ITEMS = [
     "name": "Łóżko z odzysku",
     "slot": "bed",
     "priceCents": 7000,
-    "minXP": 250,
     "collectionBonus": 6,
     "donationBonus": 2,
     "description": "Krzywe, ale można się porządnie wyspać."
@@ -281,7 +278,6 @@ const MELINA_ITEMS = [
     "name": "Wytarta wycieraczka",
     "slot": "rug",
     "priceCents": 200,
-    "minXP": 0,
     "collectionBonus": 0,
     "donationBonus": 1,
     "description": "Pierwszy krok ku domowym luksusom."
@@ -291,7 +287,6 @@ const MELINA_ITEMS = [
     "name": "Dziurawy dywan",
     "slot": "rug",
     "priceCents": 1800,
-    "minXP": 75,
     "collectionBonus": 0,
     "donationBonus": 4,
     "description": "Wzór elegancki, tylko miejscami go brakuje."
@@ -301,7 +296,6 @@ const MELINA_ITEMS = [
     "name": "Dywan po sąsiadach",
     "slot": "rug",
     "priceCents": 6500,
-    "minXP": 300,
     "collectionBonus": 1,
     "donationBonus": 7,
     "description": "Jeszcze trochę pachnie poprzednią epoką."
@@ -311,7 +305,6 @@ const MELINA_ITEMS = [
     "name": "Skrzynka po owocach",
     "slot": "furniture",
     "priceCents": 350,
-    "minXP": 0,
     "collectionBonus": 0,
     "donationBonus": 1,
     "description": "Stolik, szafka i krzesło w jednym."
@@ -321,7 +314,6 @@ const MELINA_ITEMS = [
     "name": "Kulawy taboret",
     "slot": "furniture",
     "priceCents": 2000,
-    "minXP": 100,
     "collectionBonus": 1,
     "donationBonus": 3,
     "description": "Siedzenie wymaga odrobiny równowagi."
@@ -331,7 +323,6 @@ const MELINA_ITEMS = [
     "name": "Stół z odzysku",
     "slot": "furniture",
     "priceCents": 8500,
-    "minXP": 400,
     "collectionBonus": 2,
     "donationBonus": 6,
     "description": "Szuflada działa po odpowiednim kopnięciu."
@@ -341,7 +332,6 @@ const MELINA_ITEMS = [
     "name": "Worek po ziemniakach",
     "slot": "gear",
     "priceCents": 450,
-    "minXP": 0,
     "collectionBonus": 3,
     "donationBonus": 0,
     "description": "Pomieści więcej puszek niż kieszenie."
@@ -351,7 +341,6 @@ const MELINA_ITEMS = [
     "name": "Stary wózek na kółkach",
     "slot": "gear",
     "priceCents": 3000,
-    "minXP": 150,
     "collectionBonus": 8,
     "donationBonus": 0,
     "description": "Wreszcie nie trzeba wszystkiego nosić."
@@ -361,13 +350,20 @@ const MELINA_ITEMS = [
     "name": "Wózek sklepowy z odzysku",
     "slot": "gear",
     "priceCents": 14000,
-    "minXP": 600,
     "collectionBonus": 14,
     "donationBonus": 0,
     "description": "Podwórkowy król zbierania puszek."
   }
 ];
-MELINA_ITEMS.push(...[{"id": "blanket-bed", "name": "Prycza z wełnianym kocem", "slot": "bed", "priceCents": 120000, "minXP": 3500, "collectionBonus": 9, "donationBonus": 3, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "quilt-bed", "name": "Łóżko z grubą pierzyną", "slot": "bed", "priceCents": 1100000, "minXP": 26000, "collectionBonus": 14, "donationBonus": 5, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "rag-rug", "name": "Dywan ze ścinków", "slot": "rug", "priceCents": 95000, "minXP": 3200, "collectionBonus": 4, "donationBonus": 3, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "old-persian", "name": "Perski dywan z wystawki", "slot": "rug", "priceCents": 850000, "minXP": 22000, "collectionBonus": 8, "donationBonus": 7, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "old-dresser", "name": "Komoda po sąsiadach", "slot": "furniture", "priceCents": 190000, "minXP": 5000, "collectionBonus": 5, "donationBonus": 7, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "repaired-cabinet", "name": "Szafa po renowacji", "slot": "furniture", "priceCents": 1450000, "minXP": 31000, "collectionBonus": 8, "donationBonus": 12, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "metal-trolley", "name": "Wózek na dwóch kołach", "slot": "gear", "priceCents": 280000, "minXP": 6000, "collectionBonus": 23, "donationBonus": 0, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "big-cart", "name": "Wóz złomiarza", "slot": "gear", "priceCents": 1800000, "minXP": 36000, "collectionBonus": 35, "donationBonus": 0, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}]);
+MELINA_ITEMS.push(...[{"id": "blanket-bed", "name": "Prycza z wełnianym kocem", "slot": "bed", "priceCents": 120000,
+ "collectionBonus": 9, "donationBonus": 3, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "quilt-bed", "name": "Łóżko z grubą pierzyną", "slot": "bed", "priceCents": 1100000,
+ "collectionBonus": 14, "donationBonus": 5, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "rag-rug", "name": "Dywan ze ścinków", "slot": "rug", "priceCents": 95000,
+ "collectionBonus": 4, "donationBonus": 3, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "old-persian", "name": "Perski dywan z wystawki", "slot": "rug", "priceCents": 850000,
+ "collectionBonus": 8, "donationBonus": 7, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "old-dresser", "name": "Komoda po sąsiadach", "slot": "furniture", "priceCents": 190000,
+ "collectionBonus": 5, "donationBonus": 7, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "repaired-cabinet", "name": "Szafa po renowacji", "slot": "furniture", "priceCents": 1450000,
+ "collectionBonus": 8, "donationBonus": 12, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "metal-trolley", "name": "Wózek na dwóch kołach", "slot": "gear", "priceCents": 280000,
+ "collectionBonus": 23, "donationBonus": 0, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}, {"id": "big-cart", "name": "Wóz złomiarza", "slot": "gear", "priceCents": 1800000,
+ "collectionBonus": 35, "donationBonus": 0, "description": "Rzadkie wyposażenie z odzysku. Zwiększa potencjał Twojej meliny."}]);
 // Each slot increases maximum MenelPower; best equipment totals 500.
 const COMFORT_VALUES={cardboard:[40,1],mattress:[80,3],cot:[120,6],mat:[20,1],"torn-rug":[40,2],carpet:[80,4],crate:[20,1],stool:[60,2],table:[100,4],sack:[20,0],trolley:[50,1],cart:[100,2]};
 Object.assign(COMFORT_VALUES,{"blanket-bed": [150, 9], "quilt-bed": [170, 15], "rag-rug": [90, 6], "old-persian": [110, 11], "old-dresser": [115, 7], "repaired-cabinet": [140, 12], "metal-trolley": [110, 4], "big-cart": [140, 7]});
@@ -457,7 +453,7 @@ for(const [metric,targets,unit] of [
 ])for(const [i,target] of targets.entries())ACHIEVEMENTS.push({id:metric+"-"+target,name:({collected:"Złomiarz",donations:"Znajoma twarz",events:"Osiedlowy tropiciel",skills:"Samouk",wins:"Uliczna legenda",home:"Własny dach",jobs:"Złota rączka",petTrips:"Wierny kompan"}[metric])+" "+(i+1),description:"Cel: "+target.toLocaleString("pl-PL")+" "+unit+".",metric,target,rewardCents:Math.round(1000*(i+1)**2*(metric==="collected"?3:1)),xp:10*(i+1)});
 const SKILLS=[
  {id:"eagle",name:"Sokole Oko",description:"Wyłapujesz puszki szybciej i lepiej znasz okolice.",levels:[15,50,100,200,400,500,750,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000].map((price,i)=>({level:i+1,priceCents:price*100,minutes:[1,2,30,60,120][i]||300,bonus:(i+1)*5}))},
- {id:"wise",name:"Wszechwiedzący",description:"Sprawdzaj ceny skupu na wszystkich osiedlach bez podróży.",levels:[{level:1,priceCents:30000,minutes:360,bonus:0}]},
+ {id:"wise",name:"Wszechwiedzący",description:"Sprawdzaj ceny skupu we wszystkich dzielnicach bez podróży.",levels:[{level:1,priceCents:30000,minutes:360,bonus:0}]},
  {id:"contacts",name:"Kontakty towarzyskie",description:"Poznawaj ludzi, którzy wiedzą, gdzie znaleźć lepszy dach nad głową.",levels:makeLevels([20,50,100,180,300],[5,30,60,120,240],1)},
  {id:"focus",name:"Koncentracja",description:"Wypracuj rytm nauki. Każdy stopień skraca kolejne szkolenia o 5%.",levels:makeLevels([25,60,120,250,450],[10,30,60,120,240],5)},
  {id:"resourceful",name:"Mowa",description:"Naucz się lepiej rozmawiać z przechodniami i zdobywać datki.",levels:makeLevels([20,45,75,120,180,250,350,450,600,800],[5,15,30,60,90,120,180,240,300,300],3)},
@@ -628,6 +624,10 @@ async function init() {
       home TEXT NOT NULL DEFAULT 'Stołczyn', district TEXT NOT NULL DEFAULT 'stolczyn', last_action_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS login_name VARCHAR(20);
+    UPDATE players SET login_name=username WHERE login_name IS NULL;
+    ALTER TABLE players ALTER COLUMN login_name SET NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS players_login_name_unique ON players(login_name);
     CREATE TABLE IF NOT EXISTS online_presence (
       session_key TEXT PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
       last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -836,8 +836,8 @@ async function init() {
     );
   `);
 }
-const laundryPrices=p=>({sponge:600+30*Math.floor((p.xp||0)/100),paid:2500+75*Math.floor((p.xp||0)/100)});
-const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
+const laundryPrices=p=>({sponge:600+30*(levelForXP(p.xp)-1),paid:2500+75*(levelForXP(p.xp)-1)});
+const publicPlayer = p => ({ id: p.id, username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -980,7 +980,6 @@ app.post("/api/melina/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const item=melinaItem(req.body?.id);
   if(!item)throw new GameError("Nieznany przedmiot.");
   if((p.melina_owned||[]).includes(item.id))throw new GameError("Masz już ten przedmiot.");
-  if(p.xp<item.minXP)throw new GameError("Wymagane "+item.minXP+" XP.");
   const balance=p.cash*100+(p.cash_grosze||0);
   if(balance<item.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
   const left=balance-item.priceCents;
@@ -1070,7 +1069,7 @@ const NEWS=[
  ["Jezioro Dąbie","Zawody w patrzeniu na wodę","Sędziowie ogłosili remis. Żaden zawodnik nie odważył się pierwszy mrugnąć."],
  ["Śródmieście","Puszkowy horoskop","Kto dziś spotka pustą puszkę, ten powinien ją zebrać. Nad resztą horoskopu redakcja nadal pracuje."],
  ["Stołczyn","Skarb z podwórka","Pod ławką znaleziono trzy kapsle i śrubkę. Śrubka została honorowym członkiem ekipy."],
- ["Skolwin","Wiatr przenosi gazetę","Gazeta odwiedziła pół osiedla, zanim wpadła pod płot. Uznano ją za najbardziej mobilnego reportera."],
+ ["Skolwin","Wiatr przenosi gazetę","Gazeta odwiedziła pół dzielnicy, zanim wpadła pod płot. Uznano ją za najbardziej mobilnego reportera."],
  ["Dąbie","Mewa nad skupem","Mewa upuściła kapsel przed skupem i czekała na wypłatę. Kasjer odmówił, powołując się na brak dowodu osobistego."],
  ["Niebuszewo","Kolejka do ławki","Z powodu dobrej pogody utworzono nieformalną listę rezerwacji. Pierwsze miejsce zajęła reklamówka."],
  ["Centrum","Zaginiony grosz","Moneta potoczyła się pod krawężnik. Miejscowi poszukiwacze złota już szykują wyprawę."],
@@ -1106,7 +1105,7 @@ app.post("/api/districts/travel",auth,async(req,res)=>withPlayer(req,res,async(c
  requireStationary(p);
  if(p.work_key||await getJob(c,p.id))throw new GameError("Najpierw zakończ aktualne zajęcie.");
  if(!["ticket","free"].includes(mode))throw new GameError("Wybierz bilet albo jazdę na gapę.");
- const route=routeBetween(p.district,d.id);if(!route)throw new GameError("Jesteś już na tym osiedlu.");
+ const route=routeBetween(p.district,d.id);if(!route)throw new GameError("Jesteś już w tej dzielnicy.");
  const fare=mode==="ticket"?route.fareCents:0;
  if(wallet(p)<fare)throw new GameError("Brakuje gotówki na bilet.");
  const left=wallet(p)-fare,started=new Date(),ends=new Date(started.getTime()+route.minutes*60000);
@@ -1131,7 +1130,7 @@ app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c
   const found=loot(p,minutes),wear=decay(p,minutes);
   const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp,reward_supplies,reward_collectible) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",[p.id,d.id,started,ends,minutes,collectionCans(minutes,d,p,weatherAt(started.getTime()).bonus,rented?12:0,districtPotentialAt(started.getTime()).values[d.id]),collectionXP(minutes,d),JSON.stringify(found),rollCollectible(efficiency(p))?.id||null]);
   const q=await c.query("UPDATE players SET district=$1,energy=energy-$2,cleanliness=GREATEST(0,cleanliness-$4),hunger=GREATEST(0,hunger-$5),intoxication=GREATEST(0,intoxication-$6),nicotine=GREATEST(0,nicotine-$7) WHERE id=$3 RETURNING *",[d.id,cost,p.id,wear.cleanliness,wear.hunger,wear.intoxication,wear.nicotine]);
-  return {job:publicJob(result.rows[0]),player:publicPlayer(q.rows[0]),message:"Rozpoczęto zbieranie na osiedlu "+d.name+"."};
+  return {job:publicJob(result.rows[0]),player:publicPlayer(q.rows[0]),message:"Rozpoczęto zbieranie w dzielnicy "+d.name+"."};
 }));
 app.post("/api/collection/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const job=await getJob(c,p.id);
@@ -1173,23 +1172,32 @@ app.post("/api/register", async (req,res) => {
   if (password.length<8 || password.length>100) return res.status(400).json({error:"Hasło musi mieć 8–100 znaków."});
   try {
     const hash=await bcrypt.hash(password,12);
-    const r=await pool.query("INSERT INTO players(username,password_hash,cash,supplies) VALUES($1,$2,$3,$4) RETURNING id",[username,hash,STARTER_PACK.cash,JSON.stringify(STARTER_PACK.supplies)]);
+    const r=await pool.query("INSERT INTO players(username,login_name,password_hash,cash,supplies) VALUES($1,$1,$2,$3,$4) RETURNING id",[username,hash,STARTER_PACK.cash,JSON.stringify(STARTER_PACK.supplies)]);
     req.session.playerId=r.rows[0].id;
     res.json({ok:true});
   } catch(e) { if(e.code==="23505") return res.status(409).json({error:"Ten login jest już zajęty."}); throw e; }
 });
 app.post("/api/login", async (req,res) => {
-  const r=await pool.query("SELECT * FROM players WHERE username=$1",[String(req.body.username||"").trim()]);
+  const r=await pool.query("SELECT * FROM players WHERE login_name=$1",[String(req.body.username||"").trim()]);
   if(!r.rows[0] || !(await bcrypt.compare(String(req.body.password||""),r.rows[0].password_hash))) return res.status(401).json({error:"Nieprawidłowy login lub hasło."});
   req.session.playerId=r.rows[0].id; res.json({ok:true});
 });
+app.post("/api/settings/rename",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const username=typeof req.body?.username==="string"?req.body.username.trim():"";
+ if(!/^[a-zA-Z0-9_]{3,20}$/.test(username))throw new GameError("Nazwa: 3–20 znaków, litery, cyfry i _.");
+ if(username===p.username)return {player:publicPlayer(p),message:"Nazwa nie uległa zmianie."};
+ try{
+  const q=await c.query("UPDATE players SET username=$1 WHERE id=$2 RETURNING *",[username,p.id]);
+  return {player:publicPlayer(q.rows[0]),message:"Nazwa menela została zmieniona."};
+ }catch(e){if(e.code==="23505")throw new GameError("Ta nazwa jest już zajęta.",409);throw e;}
+}));
 app.post("/api/logout", async(req,res)=>{
   if(req.session.playerId)await pool.query("DELETE FROM online_presence WHERE session_key=$1",[presenceKey(req)]);
   req.session.destroy(err=>err?res.status(500).json({error:"Nie udało się wylogować."}):res.json({ok:true}));
 });
 app.get("/api/leaderboard", async (_req,res) => {
   const r=await pool.query("SELECT username,cash,cash_grosze,xp FROM players ORDER BY xp DESC,cash DESC,cash_grosze DESC LIMIT 20");
-  res.json({players:r.rows.map(p=>({username:p.username,cash:p.cash+(p.cash_grosze||0)/100,xp:p.xp,level:Math.floor(p.xp/100)+1}))});
+  res.json({players:r.rows.map(p=>({username:p.username,cash:p.cash+(p.cash_grosze||0)/100,xp:p.xp,level:levelForXP(p.xp)}))});
 });
 app.get("/api/lombard",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({items:COLLECTIBLES,owned:p.collectibles||{}})));
 app.post("/api/lombard/sell",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
@@ -1290,7 +1298,7 @@ app.post("/api/actions/risk",auth,async(req,res)=>withPlayer(req,res,async(c,p)=
  requireStationary(p);if(p.work_key||await getJob(c,p.id))throw new GameError("Zakończ bieżące zajęcie.");
  const a=RISK_ACTIONS.find(x=>x.id===req.body?.id);
  if(!a)throw new GameError("Wybierz akcję z listy.");
- if(Math.floor(p.xp/100)+1<a.minLevel)throw new GameError("Wymagany poziom "+a.minLevel+".");
+ if(levelForXP(p.xp)<a.minLevel)throw new GameError("Wymagany poziom "+a.minLevel+".");
  if(p.energy<a.mp)throw new GameError("Potrzebujesz "+a.mp+" MP.");
  const success=randomInt(100)<riskChance(a,p),reward=success?randomInt(Math.ceil(a.maxCents*.5),a.maxCents+1):-randomInt(Math.ceil(a.maxLoss*.5),a.maxLoss+1);
  const end=new Date(Date.now()+a.minutes*60000);
@@ -1364,14 +1372,14 @@ app.post("/api/pvp/toggle",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
 }));
 app.get("/api/pvp",auth,async(req,res)=>{
  const p=await me(req);if(!p)return res.status(401).json({error:"Zaloguj się."});
- const own=await gangOf(pool,p.id),r=await pool.query("SELECT p.*,g.level AS gang_level,gm.gang_id,(SELECT COUNT(*)::int FROM duel_history dh WHERE dh.attacker_id=$1 AND dh.defender_id=p.id AND dh.created_at>NOW()-INTERVAL '24 hours') AS attacks_today FROM players p LEFT JOIN gang_members gm ON gm.player_id=p.id LEFT JOIN gangs g ON g.id=gm.gang_id WHERE p.id<>$1 AND p.pvp_enabled AND p.xp>=100 AND p.district=$2 AND ABS(p.xp/100-$3)<=2 AND p.work_key IS NULL AND p.travel_destination IS NULL AND NOT EXISTS(SELECT 1 FROM collection_jobs j WHERE j.player_id=p.id) AND (p.last_targeted_at IS NULL OR p.last_targeted_at<NOW()-INTERVAL '10 minutes') ORDER BY p.xp LIMIT 40",[p.id,p.district,Math.floor(p.xp/100)]);
+ const own=await gangOf(pool,p.id),r=await pool.query("SELECT p.*,g.level AS gang_level,gm.gang_id,(SELECT COUNT(*)::int FROM duel_history dh WHERE dh.attacker_id=$1 AND dh.defender_id=p.id AND dh.created_at>NOW()-INTERVAL '24 hours') AS attacks_today FROM players p LEFT JOIN gang_members gm ON gm.player_id=p.id LEFT JOIN gangs g ON g.id=gm.gang_id WHERE p.id<>$1 AND p.pvp_enabled AND p.xp>=100 AND p.district=$2 AND p.xp>=$3 AND p.xp<$4 AND p.work_key IS NULL AND p.travel_destination IS NULL AND NOT EXISTS(SELECT 1 FROM collection_jobs j WHERE j.player_id=p.id) AND (p.last_targeted_at IS NULL OR p.last_targeted_at<NOW()-INTERVAL '10 minutes') ORDER BY p.xp LIMIT 40",[p.id,p.district,xpForLevel(Math.max(2,levelForXP(p.xp)-2)),xpForLevel(levelForXP(p.xp)+3)]);
  const hist=await pool.query("SELECT d.id,d.created_at,d.loot_cents,d.winner_id,d.report,a.username AS attacker,b.username AS defender,d.attacker_id,d.defender_id FROM duel_history d JOIN players a ON a.id=d.attacker_id JOIN players b ON b.id=d.defender_id WHERE d.attacker_id=$1 OR d.defender_id=$1 ORDER BY d.id DESC LIMIT 50",[p.id]);
  const ranking=await pool.query("SELECT id,username,xp,pvp_wins,pvp_losses,pvp_draws,pvp_rating,pvp_best_streak FROM players WHERE pvp_enabled OR pvp_wins+pvp_losses+pvp_draws>0 ORDER BY pvp_rating DESC,pvp_wins DESC,id ASC LIMIT 50");
  const position=await pool.query("SELECT COUNT(*)::int+1 AS place FROM players WHERE (pvp_enabled OR pvp_wins+pvp_losses+pvp_draws>0) AND (pvp_rating>$1 OR (pvp_rating=$1 AND (pvp_wins>$2 OR (pvp_wins=$2 AND id<$3))))",[p.pvp_rating||0,p.pvp_wins||0,p.id]);
  res.json({stats:combatStats(p,own?.level||0),gangBonus:(own?.level||0)*2,summary:pvpSummary(p),position:position.rows[0].place,
- targets:r.rows.filter(t=>!own||String(t.gang_id)!==String(own.id)).map(t=>({id:t.id,username:t.username,level:Math.floor(t.xp/100)+1,wins:t.pvp_wins,...combatStats(t,t.gang_level||0),rating:t.pvp_rating,attacksToday:t.attacks_today})),
+ targets:r.rows.filter(t=>!own||String(t.gang_id)!==String(own.id)).map(t=>({id:t.id,username:t.username,level:levelForXP(t.xp),wins:t.pvp_wins,...combatStats(t,t.gang_level||0),rating:t.pvp_rating,attacksToday:t.attacks_today})),
  history:hist.rows.map(h=>({...h,loot_cents:Number(h.loot_cents),outcome:h.winner_id==null?"draw":String(h.winner_id)===String(p.id)?"win":"loss"})),
- ranking:ranking.rows.map((r,i)=>({id:r.id,username:r.username,level:Math.floor(r.xp/100)+1,wins:r.pvp_wins,losses:r.pvp_losses,draws:r.pvp_draws,rating:r.pvp_rating,bestStreak:r.pvp_best_streak,position:i+1}))});
+ ranking:ranking.rows.map((r,i)=>({id:r.id,username:r.username,level:levelForXP(r.xp),wins:r.pvp_wins,losses:r.pvp_losses,draws:r.pvp_draws,rating:r.pvp_rating,bestStreak:r.pvp_best_streak,position:i+1}))});
 });
 app.post("/api/pvp/fight",auth,async(req,res)=>{
  const id=String(req.body?.id||""),mine=String(req.session.playerId);
@@ -1381,7 +1389,7 @@ app.post("/api/pvp/fight",auth,async(req,res)=>{
  const locked=await c.query("SELECT * FROM players WHERE id=ANY($1::bigint[]) ORDER BY id FOR UPDATE",[[mine,id]]);
  if(locked.rowCount!==2)throw new GameError("Nie znaleziono gracza.",404);
  const a=await settlePlayer(c,locked.rows.find(x=>String(x.id)===mine)),d=await settlePlayer(c,locked.rows.find(x=>String(x.id)===id));
- if(!a.pvp_enabled||!d.pvp_enabled||a.xp<100||d.xp<100||a.district!==d.district||Math.abs(Math.floor(a.xp/100)-Math.floor(d.xp/100))>2)throw new GameError("Pojedynek niedostępny.");
+ if(!a.pvp_enabled||!d.pvp_enabled||a.xp<100||d.xp<100||a.district!==d.district||Math.abs(levelForXP(a.xp)-levelForXP(d.xp))>2)throw new GameError("Pojedynek niedostępny.");
  if(a.energy<PVP.cost)throw new GameError("Potrzebujesz 10 MP.");
  if(a.last_fight_at&&Date.now()-new Date(a.last_fight_at).getTime()<PVP.attackCooldownMs)throw new GameError("Odczekaj 3 minuty między pojedynkami.");
  if(d.last_targeted_at&&Date.now()-new Date(d.last_targeted_at).getTime()<PVP.protectionMs)throw new GameError("Przeciwnik jest chwilowo chroniony.");
@@ -1393,7 +1401,7 @@ app.post("/api/pvp/fight",auth,async(req,res)=>{
  const shield=defenseOf(d),outcome=resolveDuel(combatStats(a,ga?.level||0,false),combatStats(d,gd?.level||0,true));
  const winner=outcome.winner==="attacker"?a:outcome.winner==="defender"?d:null,loser=outcome.winner==="attacker"?d:outcome.winner==="defender"?a:null;
  const rewards=duelRewards(outcome,a.pvp_rating,d.pvp_rating,loser?wallet(loser):0),loot=rewards.lootCents;
- const report={...outcome,attacker:{id:String(a.id),name:a.username,level:Math.floor(a.xp/100)+1},defender:{id:String(d.id),name:d.username,level:Math.floor(d.xp/100)+1},rewards,defenseUsed:shield?.name||null,mpCost:PVP.cost};
+ const report={...outcome,attacker:{id:String(a.id),name:a.username,level:levelForXP(a.xp)},defender:{id:String(d.id),name:d.username,level:levelForXP(d.xp)},rewards,defenseUsed:shield?.name||null,mpCost:PVP.cost};
  for(const [side,p] of [["attacker",a],["defender",d]]){
   const won=outcome.winner===side,lost=!!outcome.winner&&!won,draw=!outcome.winner,initiated=side==="attacker",reward=rewards[side],
    cash=wallet(p)+(won?loot:lost?-loot:0),streak=won?(p.pvp_streak||0)+1:0;

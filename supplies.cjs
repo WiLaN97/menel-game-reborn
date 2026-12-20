@@ -10,7 +10,8 @@ const SUPPLIES=[
  {id:"pack",name:"Paczka papierosów",stat:"nicotine",gain:45,priceCents:650,icon:"📦"}
 ];
 const clamp=v=>Math.max(0,Math.min(100,Number.isFinite(Number(v))&&v!=null?Number(v):100));
-const levelOf=p=>Math.max(1,Math.floor((Number(p.xp)||0)/100)+1);
+const {xpForLevel,levelForXP,progressForXP}=require("./public/levels.js");
+const levelOf=p=>levelForXP(p.xp);
 const condition=p=>({hunger:clamp(p.hunger),intoxication:clamp(p.intoxication),nicotine:clamp(p.nicotine),cleanliness:clamp(p.cleanliness)});
 const efficiency=p=>Object.values(condition(p)).reduce((a,b)=>a+b,0)/400;
 const showerPrice=p=>300+75*(levelOf(p)-1);
@@ -33,4 +34,4 @@ function loot(p,minutes,roll=()=>randomInt(10000)/10000){
 }
 const mergeSupplies=(owned={},added={})=>Object.fromEntries(SUPPLIES.map(x=>[x.id,Math.min(1000000,Math.max(0,(Number(owned?.[x.id])||0)+(Number(added?.[x.id])||0)))]).filter(x=>x[1]>0));
 const STARTER_PACK=Object.freeze({cash:10,supplies:Object.freeze({roll:2,beer:1,cigarette:2})});
-module.exports={STARTER_PACK,SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies};
+module.exports={xpForLevel,levelForXP,progressForXP,STARTER_PACK,SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies};
