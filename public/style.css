@@ -1385,3 +1385,64 @@ body.chat-closed #game .online-toolbar{right:7px}
 #game .work-card .work-pay b{color:#a7cd94}
 #game .work-card .work-photo{object-fit:contain;object-position:center;background-color:#202020}
 #game #workActive{background:#303030;border-color:#857b65;border-radius:0;color:#ddd;padding:8px;gap:6px}
+
+/* 0.44.1 — contrast pass for legacy parchment components in the charcoal theme. */
+#game .remote-price-grid>div{background:#303030;color:#f0f0f0;border:1px solid #747474;border-radius:0;font-size:12px;padding:8px;align-items:center}
+#game .remote-price-grid>div:nth-child(even){background:#404040}
+#game .remote-price-grid>div.current-price{background:#494239;border:1px solid #c8ae7c;box-shadow:inset 3px 0 #c8ae7c}
+#game .remote-price-grid>div b{color:#bde2a5;white-space:nowrap;font-variant-numeric:tabular-nums}
+#game .remote-price-grid>div span{min-width:0;overflow-wrap:anywhere}
+#game :is(.skill-note,.eyebrow,.scrap-heading p,.cart-rental small,.hygiene-overview small,.character-note,.character-stats span,.melina-note,.pet-footnote,.pet-legend,.fight-row small,.district-other small,.news-refresh,.skill-current small,.skill-next small,.skill-max,.skill-card summary,.map-legend,.map-source,.range-ends,.job-help){color:#d1d1d1}
+#game :is(.scrap-owned,.scrap-box,.scrap-sale-popup,.shop-item,.route-grade span,.melina-total>span,.melina-empty,.career-grid article.current-spot,.skill-levels>div,.gear-equipped>div,.fight-overview>div,.gang-dashboard,.gang-metrics>b){background:#303030;color:#ededed;border-color:#747474;border-radius:0;box-shadow:none}
+#game .skill-levels>div.learned,#game .career-grid article.current-spot{background:#3d4937;border-color:#899c79}
+#game .scrap-board{background:#25211ef2;border:1px solid #8e7c63;border-radius:0;color:#f1e8d6}
+#game .scrap-board .market-chart{background:#242424;color:#f1e8d6;border-color:#78716a}
+#game .market-chart small,#game .scrap-board .market-chart small{color:#ddd}
+#game .market-bar,#game .scrap-board .market-bar{background:linear-gradient(#715137,#543b2a);border-color:#a78663;color:#fff}
+#game .market-bar:last-child,#game .scrap-board .market-bar:last-child{background:linear-gradient(#805016,#633a0e);border-color:#c49b62;color:#fff}
+#game .scrap-board #marketTrend{color:#ecd7aa}
+#game .scrap-stock strong,#game .scrap-total strong,#game .scrap-price strong,#game .market-up,#game .news-refresh b{color:#bde2a5}
+#game .market-down{color:#ffb5a5}
+#game .scrap-board #marketTrend.market-up{color:#bde2a5}
+#game .scrap-board #marketTrend.market-down{color:#ffb5a5}
+#game .panel a:not(.map-credit a),#game .map-source a,#game .chat-nick{color:#f0d7a4;text-decoration:underline}
+#game .map-credit{color:#302820;background:#f1e6ce}
+#game .map-credit a{color:#342b16}
+#game .map-panel #districtList .district-row{background:#303030;color:#f0f0f0;border-color:#747474}
+#game .map-panel #districtList .district-row.chosen{background:#d4be94;color:#24201a;border-color:#e3cda4}
+#game .map-panel #districtList .district-row:disabled{background:#414141;color:#d4d4d4;opacity:1}
+#game .map-panel #districtList .district-row.chosen :is(span,small,b){color:#24201a}
+#game .map-panel #districtList .district-row:not(.chosen) :is(span,small,b){color:#dfdfdf}
+#game .panel .map-marker{background:#365626;color:#fff;border-color:#a6c58e;text-shadow:none}
+#game .panel .map-marker.locked{background:#454545;color:#fff}
+#game .panel .map-marker.chosen{background:#e2c47d;color:#292319}
+#game .panel .map-marker.chosen :is(span,small,b){color:#292319}
+#game .page :is(.skill-current strong,.melina-stats b,.home-benefits span,.pet-price span,.pet-heart){color:#e6d6ad}
+#game .page :is(.inventory-item,.inventory-summary>div,.inventory-history,.city-district-entry,.risk-active,.other-wash,.power-overview>div,.skill-training,.lombard-controls){background:#303030;color:#ebebeb;border-color:#6b6b6b;border-radius:0}
+#game .page .city-district-entry.here{background:#3e4938;border-color:#889b77}
+#game .page .collectible-card small{color:#d0cbc1}
+#game .page .skill-training small{color:#e1e1e1}
+#game .skill-progress>b{color:#fff;text-shadow:0 1px 2px #111,0 0 2px #111}
+#game .skill-progress>span{background:linear-gradient(#47799b,#31536c)}
+#game .skill-progress.full>span{background:linear-gradient(#567c4b,#375c3e)}
+#game .panel button:not(.map-marker):not(.avatar-choice):not(.scrap-window):not(.profile-text-link):not(.profile-daily-task),#game .yard-actions button,#game .job-banner button,#game .chat-head button,#game .chat-body button,#game .online-toolbar .toolbar-logout{background:linear-gradient(#555,#353535);color:#f7f7f7;text-shadow:none}
+#game .panel button:not(.map-marker):not(.avatar-choice):not(.scrap-window):not(.profile-text-link):not(.profile-daily-task):is(.selected,.primary){background:#bca786;color:#211d17;border-color:#d6c3a3}
+#game .panel button:not(.map-marker):not(.avatar-choice):not(.scrap-window):not(.profile-text-link):not(.profile-daily-task):disabled{background:#383838;color:#b5b5b5;opacity:1;box-shadow:none}
+#game .mainnav .navlink{background:linear-gradient(#555,#353535);color:#f7f7f7;text-shadow:none}
+#game .mainnav .navlink.active,#game .mainnav .navlink:hover:not(.active){background:#bca786;color:#211d17}
+#game .city-ribbon button.selected{background:#574b37;color:#fff1ce;text-shadow:none}
+#game .panel :is(input:not([type=range]):not([type=checkbox]),textarea,select){background:#252525;color:#f0f0f0;border-color:#858585}
+#game .panel :is(input,textarea)::placeholder{color:#bdbdbd}
+#game .panel select option{background:#252525;color:#f0f0f0}
+#game .mail-list,#game .mail-list .mail-row,#game .mail-toolbar,#game .mail-thread-head,#game .chat-compose,#game .chat-tabs{background:#303030;color:#e9e9e9;border-color:#686868}
+#game .mail-list .mail-row:hover,#game .mail-list .mail-row.unread,#game .chat-messages article.own-chat{background:#414141;color:#f0f0f0}
+#game .mail-list small,#game .mail-new-form label,#game .chat-messages article time,#game .chat-empty{color:#cecece}
+#game .chat-compose textarea,#game .chat-compose input{background:#252525;color:#f0f0f0;border-color:#858585}
+#game .mail-filters button,#game .chat-tabs button{background:#424242;color:#eee;border-color:#747474}
+#game .mail-filters button.selected,#game .chat-tabs button.selected{background:#bca786;color:#211d17}
+#game .chat-nick,#game .chat-messages article b{color:#f0d7a4}
+#game .game-msg{background:#393329;color:#f2dfb6;border-color:#bd9d67}
+#game :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid #e3c58b;outline-offset:2px}
+.auth-card .tab,.auth-card .primary{background:linear-gradient(#555,#353535);color:#f7f7f7}
+.auth-card .tab.active{background:#bca786;color:#211d17}
+@media(max-width:540px){#game .remote-price-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#game .remote-price-grid>div{padding:6px;flex-wrap:wrap}}
