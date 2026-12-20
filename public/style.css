@@ -1556,3 +1556,11 @@ body.chat-closed #game .online-toolbar{right:7px}
 #game .ranking-table .ranking-player-link:hover{color:#fff1ca}
 #game .rank-pagination{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px}
 #game .ranking-table .rank-sort:focus-visible,#game .ranking-player-link:focus-visible{outline:2px solid #e6d3ac;outline-offset:-2px}
+
+/* 0.55.2 — independent tabs for player and gang tables. */
+#game .ranking-tabs{margin:8px 0 0;padding:0;border-bottom:1px solid #827356}
+#game .ranking-tabs .city-ribbon-row{gap:3px}
+#game .panel .ranking-tabs button{min-width:88px;padding:5px 12px;background:linear-gradient(#d5c9ab,#b5a17e);color:#332c20;border:1px solid #938260;border-radius:3px 3px 0 0;text-shadow:0 1px #e3d6b7}
+#game .panel .ranking-tabs button.selected{background:#574b37;color:#fff1ce;border-color:#c1a26d;text-shadow:none}
+#game .ranking-section[role="tabpanel"]{margin-top:5px}
+#game .ranking-section[role="tabpanel"].hidden{display:none!important}

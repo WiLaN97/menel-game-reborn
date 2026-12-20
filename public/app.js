@@ -235,7 +235,7 @@ async function loadDistricts(force=false){if(districtsLoading||districts.length&
 async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();if(sharedId48())openPublic48(sharedId48(),true);return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();presencePaused=false;loadPvp();loadPresence();loadChat();loadMail();navigate("city");await loadDistricts(true);loadMarket();loadNews();openCityView(cityView);if(sharedId48())openPublic48(sharedId48())}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$("#authForm input[name=password]").autocomplete=mode==="login"?"current-password":"new-password";document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
-async function logout(){for(const [kind,state] of Object.entries(rankingState)){state.page=0;state.sort=kind==="players"?"xp":"points";state.dir="desc";state.request++}equipment55=null;market55=null;events55=null;crafting48=null;gang48=null;pet48=null;profileEditId=null;publicProfileId=null;potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";inventorySection="items";gangView="own";careerData=null;pvpData=null;selectedPvpReport=null;pvpView="fight";gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];presencePaused=true;await presenceRequest;try{await api("/api/logout",{method:"POST"})}catch(e){presencePaused=false;loadPresence();$("#gameMsg").textContent=e.message;return}$("#onlineCount").textContent="—";player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
+async function logout(){setRankingTab("players",false);for(const [kind,state] of Object.entries(rankingState)){state.page=0;state.sort=kind==="players"?"xp":"points";state.dir="desc";state.request++}equipment55=null;market55=null;events55=null;crafting48=null;gang48=null;pet48=null;profileEditId=null;publicProfileId=null;potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";inventorySection="items";gangView="own";careerData=null;pvpData=null;selectedPvpReport=null;pvpView="fight";gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];presencePaused=true;await presenceRequest;try{await api("/api/logout",{method:"POST"})}catch(e){presencePaused=false;loadPresence();$("#gameMsg").textContent=e.message;return}$("#onlineCount").textContent="—";player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
 function renderDistrictPrices(){
  const el=$("#districtPrices");if(!player)return;
  if(!player.skills?.levels?.wise){el.innerHTML='<p class="skill-note">Naucz się Wszechwiedzącego w zakładce Rozwój, aby porównać kursy wszystkich dzielnic.</p>';return;}
@@ -551,7 +551,7 @@ function renderPets(){
  })
 }
 $("#petsAvailable").onchange=renderPets;
-async function loadRanking(){return Promise.all([loadRankingTable("players"),loadRankingTable("gangs")])}
+async function loadRanking(){return loadRankingTable(rankingTab)}
 const gearArt=g=>'<span class="gear-art gear-art-'+g.art+'" role="img" aria-label="'+esc(g.name)+'"></span>';
 const gearStats=g=>[g.attack?"Atak +"+g.attack:"",g.defense?"Obrona +"+g.defense:"",g.bonus?"Puszki +"+g.bonus+"%":""].filter(Boolean).join(" · ");
 async function featureAction(url,body,after){
@@ -932,6 +932,7 @@ setInterval(async()=>{if(!player||!gang48?.own||!$("#page-gangs").classList.cont
 let equipment55=null,market55=null,events55=null,events55Busy=false;
 function rankRows55(rows,weekly=false){return rows.map((r,i)=>'<div class="fight-row"><b>'+(i+1)+'. '+e48(r.username)+'</b><span>'+e48(String(weekly?r.points:r.value))+(weekly?' pkt · '+r.wins+' wygranych':'')+'</span></div>').join("")||"<p>Brak wyników.</p>"}
 // Sorting happens server-side, including players outside the currently visible page.
+let rankingTab="players";
 const rankingState={players:{sort:"xp",dir:"desc",page:0,request:0},gangs:{sort:"points",dir:"desc",page:0,request:0}};
 const rankingColumns={players:["username","level","xp","cans","finds","events","pets","weekly"],gangs:["name","leader","level","members","points"]};
 function rankNumber(value){return Number(value||0).toLocaleString("pl-PL")}
@@ -961,6 +962,19 @@ async function loadRankingTable(kind){
  status.textContent=d.rows.length?"Strona "+(d.page+1)+" · "+(base+1)+"–"+(base+d.rows.length):"Brak wyników";
  prev.disabled=d.page===0;next.disabled=!d.hasNext;
  }catch(e){if(state.request!==request||player?.id!==account)return;root.innerHTML='<tr><td colspan="'+columns+'">'+esc(e.message)+'</td></tr>';status.textContent="Nie udało się wczytać rankingu.";prev.disabled=state.page===0;next.disabled=true}
+}
+function setRankingTab(kind,load=true){
+ if(!Object.hasOwn(rankingState,kind))return;rankingTab=kind;
+ for(const [key,suffix] of [["players","Players"],["gangs","Gangs"]]){
+ const active=key===kind,tab=$("#rankTab"+suffix);tab.classList.toggle("selected",active);tab.setAttribute("aria-selected",String(active));tab.tabIndex=active?0:-1;
+ $("#rankPane"+suffix).classList.toggle("hidden",!active);
+ }
+ if(load)return loadRankingTable(kind);
+}
+$("#rankTabPlayers").onclick=()=>setRankingTab("players");
+$("#rankTabGangs").onclick=()=>setRankingTab("gangs");
+for(const [key,suffix] of [["players","Players"],["gangs","Gangs"]]){
+ $("#rankTab"+suffix).onkeydown=e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const target=e.key==="Home"?"players":e.key==="End"?"gangs":key==="players"?"gangs":"players";setRankingTab(target);$("#rankTab"+(target==="players"?"Players":"Gangs")).focus()}
 }
 document.querySelectorAll("[data-rank-sort]").forEach(b=>b.onclick=()=>selectRankSort(b.dataset.rankKind,b.dataset.rankSort));
 for(const kind of ["players","gangs"]){$("#rank-"+kind+"-prev").onclick=()=>{if(rankingState[kind].page>0){rankingState[kind].page--;loadRankingTable(kind)}};$("#rank-"+kind+"-next").onclick=()=>{rankingState[kind].page++;loadRankingTable(kind)}}
