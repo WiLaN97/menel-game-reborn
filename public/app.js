@@ -2,7 +2,7 @@ const PHOTO_IDS=new Set(/*PHOTO_IDS_34*/["beer","beg-1","beg-2","beg-3","beg-4",
 const photo34=(id,name,cls,fallback)=>PHOTO_IDS.has(id)?'<img class="'+cls+' real-photo34" src="/images/photos-v34/'+esc(id)+'.webp" alt="'+esc(name)+'" loading="lazy" decoding="async">':fallback;
 let pvpData=null,gangData=null,achievementData=[],gearCatalog=[],inventoryData=[],featureBusy=false;
 let skillCatalog=[],skillBusy=false,statePolling=false,skillPollAt=0;
-let skillView="all";let riskMarkup="";let inventoryFilter="all",shopFilter="all",lombardFilter="all",lombardOwned=false;let districtsLoading=false,potentialNextAt=0,potentialPollAt=0;
+let inventorySection="items",gangView="own";let skillView="all";let riskMarkup="";let inventoryFilter="all",shopFilter="all",lombardFilter="all",lombardOwned=false;let districtsLoading=false,potentialNextAt=0,potentialPollAt=0;
 let melinaCatalog=[],melinaHomes=[],melinaSlots=[],melinaView="bed",melinaBusy=false;
 let petCatalog=[];let petBusy=false;let mode="login";let player=null;let districts=[];let selectedId="stolczyn";let job=null;let clockOffset=0;let market=null;let marketLoading=false;let lastMarketAttempt=0;const DURATIONS=[1,10,30,60,180,360,540,720];let busy=false;let cityView="yard";let news=null,newsLoading=false,newsAttempt=0;let mapDrawn=false,mapZoom=1,mapCenters=new Map();
 const $=s=>document.querySelector(s);
@@ -16,8 +16,10 @@ function updateCityRibbon(key){
  $("#cityPanorama").classList.toggle("city-context",!!key);
  document.querySelectorAll("#cityRibbon button").forEach(b=>{const selected=(b.dataset.cityView||b.dataset.cityDestination)===key;b.classList.toggle("selected",selected);if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
-function navigate(page,cityKey=null){const key=cityKey||(page==="city"?cityView:({pets:"petshop",melina:"homes",career:"workshops"}[page]||null));updateCityRibbon(key);document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===(key?"city":page);b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="pets"){loadPets();loadPet48()}if(page==="settings")renderSettings48();if(page==="melina")loadMelina();if(page==="profile"){chooseSub("profile","stats");renderProfile();loadAchievements();loadRanking().catch(()=>{});loadRelations()}if(page==="actions"){showActionView("main");renderActions();loadOverview();loadRiskHistory()}if(page==="inventory"){renderInventory();loadInventoryHistory();loadCraft48()}if(page==="pvp")loadPvp();if(page==="development")loadSkills();if(page==="gangs"){loadGangs();loadGang48()}if(page==="career")loadCareer();if(page==="levels"){levelPage=Math.floor((player.level-1)/25);renderLevels()}}
-document.querySelectorAll(".navlink").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.page==="inventory")inventoryFilter="all";if(b.dataset.page==="city")openCityView("yard");else navigate(b.dataset.page)}));
+const sectionNavKeys=["profile","development","actions","inventory","pvp","gangs","settings","melina","pets","career","weapons","supplies"];
+function updateSectionRibbon(page,key){const active=page==="city"?key:page;$("#sectionRibbon").classList.toggle("hidden",!sectionNavKeys.includes(active));for(const name of sectionNavKeys)$("#sectionNav-"+name).classList.toggle("hidden",name!==active)}
+function navigate(page,cityKey=null){const key=cityKey||(page==="city"?cityView:({pets:"petshop",melina:"homes",career:"workshops"}[page]||null));updateCityRibbon(key);updateSectionRibbon(page,key);document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".navlink").forEach(b=>{const active=b.dataset.page===(key?"city":page);b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("#gameMsg").textContent="";if(page==="pets"){loadPets();loadPet48()}if(page==="settings")renderSettings48();if(page==="melina")loadMelina();if(page==="profile"){chooseSub("profile","stats");renderProfile();loadAchievements();loadRanking().catch(()=>{});loadRelations()}if(page==="actions"){showActionView("main");renderActions();loadOverview();loadRiskHistory()}if(page==="inventory"){selectInventorySection(inventorySection);renderInventory();loadInventoryHistory();loadCraft48()}if(page==="pvp"){selectPvpView(pvpView);loadPvp()}if(page==="development")loadSkills();if(page==="gangs"){chooseSub("gangs",gangView);loadGangs();loadGang48()}if(page==="career")loadCareer();if(page==="levels"){levelPage=Math.floor((player.level-1)/25);renderLevels()}}
+document.querySelectorAll(".navlink").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.page==="inventory"){inventoryFilter="all";inventorySection="items";}if(b.dataset.page==="city")openCityView("yard");else navigate(b.dataset.page)}));
 function renderPlayer(p){const oldJourney=player?.journey,changedDistrict=player?.district?.id!==p.district?.id;player=p;
  $("#starterPanel").classList.toggle("hidden",p.xp>0);
  if(p.weather){const w=p.weather,txt=w.name+" · "+(w.bonus>0?"+":"")+w.bonus+"% puszek";$("#cityWeather").textContent=txt;$("#collectWeather").textContent="Pogoda w grze: "+txt;}
@@ -161,7 +163,8 @@ $("#profilePetBuy").onclick=()=>{navigate("pets");chooseSub("pets","adopt")};
 $("#profilePetName").onclick=()=>{const name=prompt("Imię zwierzaka (1–24 znaki)",player?.petNickname||player?.pet?.name||"");if(name!==null&&name.trim())featureAction("/api/pets/name",{name})};
 $("#profilePetContest").onclick=()=>featureAction("/api/pets/contest",{},d=>{$("#petContestStatus").textContent=d.message});
 $("#actionTrain").onclick=()=>navigate("development");
-function showActionView(view){for(const [id,key] of [["actionMain","main"],["actionCrime","crime"],["actionHistory","history"]])$("#"+id).classList.toggle("hidden",view!==key)}
+document.querySelectorAll("[data-action-nav]").forEach(b=>b.onclick=()=>{showActionView(b.dataset.actionNav);if(b.dataset.actionNav==="history")loadRiskHistory()});
+function showActionView(view){for(const k of ["main","crime","history"]){const b=$("#actionNav-"+k);b.classList.toggle("selected",k===view);b.setAttribute("aria-pressed",String(k===view))}for(const [id,key] of [["actionMain","main"],["actionCrime","crime"],["actionHistory","history"]])$("#"+id).classList.toggle("hidden",view!==key)}
 $("#riskChoose").onclick=()=>showActionView("crime");
 $("#riskSeeHistory").onclick=()=>{showActionView("history");loadRiskHistory()};
 $("#riskBack").onclick=$("#riskHistoryBack").onclick=()=>showActionView("main");
@@ -188,7 +191,7 @@ function renderInventory(){
  $("#inventoryCash").textContent=money(p.cashCents);$("#inventoryCans").textContent=p.cans;const finds=(p.collectibleCatalog||[]).filter(x=>p.collectibles?.[x.id]>0);$("#inventoryCount").textContent=owned.reduce((n,x)=>n+p.supplies[x.id],0)+finds.reduce((n,x)=>n+p.collectibles[x.id],0);
  $("#inventoryCategoryHeading").textContent=inventoryFilter==="all"?"Twój plecak":inventoryFilter==="collectibles"?"Znaleziska":CONDITION_CATEGORIES[inventoryFilter];
  $("#inventoryCategoryStatus").textContent=inventoryFilter==="all"?"":inventoryFilter==="collectibles"?finds.reduce((n,x)=>n+p.collectibles[x.id],0)+" szt. znalezisk":CONDITION_LABELS[inventoryFilter]+": "+(p[inventoryFilter]??100)+"% · "+items.reduce((n,x)=>n+p.supplies[x.id],0)+" szt. w tej kategorii";
- selectSupplyFilter("[data-inventory-filter]","inventoryFilter",inventoryFilter);
+ selectSupplyFilter("[data-inventory-filter]","inventoryFilter",inventorySection==="items"?inventoryFilter:"");
  $("#inventoryLastFind").textContent=p.lastFind?"Ostatnie znalezisko: "+p.lastFind:"Nie zapisano jeszcze ostatniego znaleziska.";
  $("#inventoryBlock").textContent=p.journey||p.work||job?"Możesz używać zapasów bez przerywania zajęcia.":"";
  const supplyHtml=items.map(x=>'<article class="inventory-item">'+photo34(x.id,x.name,'supply-icon','<span class="supply-icon" aria-hidden="true">'+esc(x.icon)+'</span>')+'<div><h3>'+esc(x.name)+'</h3><p>'+esc(CONDITION_LABELS[x.stat])+' +'+x.gain+' pkt proc.</p><b>Ilość: '+p.supplies[x.id]+'</b></div><button data-supply-use="'+esc(x.id)+'" '+(busy||p[x.stat]>=100?'disabled':'')+'>Użyj</button></article>').join("");
@@ -232,7 +235,7 @@ async function loadDistricts(force=false){if(districtsLoading||districts.length&
 async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();if(sharedId48())openPublic48(sharedId48(),true);return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();presencePaused=false;loadPvp();loadPresence();loadChat();loadMail();navigate("city");await loadDistricts(true);loadMarket();loadNews();openCityView(cityView);if(sharedId48())openPublic48(sharedId48())}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$("#authForm input[name=password]").autocomplete=mode==="login"?"current-password":"new-password";document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
-async function logout(){crafting48=null;gang48=null;pet48=null;profileEditId=null;publicProfileId=null;potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";careerData=null;pvpData=null;selectedPvpReport=null;pvpView="fight";gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];presencePaused=true;await presenceRequest;try{await api("/api/logout",{method:"POST"})}catch(e){presencePaused=false;loadPresence();$("#gameMsg").textContent=e.message;return}$("#onlineCount").textContent="—";player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
+async function logout(){crafting48=null;gang48=null;pet48=null;profileEditId=null;publicProfileId=null;potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";inventorySection="items";gangView="own";careerData=null;pvpData=null;selectedPvpReport=null;pvpView="fight";gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];presencePaused=true;await presenceRequest;try{await api("/api/logout",{method:"POST"})}catch(e){presencePaused=false;loadPresence();$("#gameMsg").textContent=e.message;return}$("#onlineCount").textContent="—";player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
 function renderDistrictPrices(){
  const el=$("#districtPrices");if(!player)return;
  if(!player.skills?.levels?.wise){el.innerHTML='<p class="skill-note">Naucz się Wszechwiedzącego w zakładce Rozwój, aby porównać kursy wszystkich dzielnic.</p>';return;}
@@ -394,9 +397,20 @@ function selectSupplyFilter(selector,key,value){document.querySelectorAll(select
 function openCondition(key){
  if(key==="cleanliness"){openHygiene();return;}
  if(!Object.hasOwn(CONDITION_CATEGORIES,key))return;
- inventoryFilter=key;navigate("inventory");
+ inventoryFilter=key;inventorySection="items";navigate("inventory");
 }
-document.querySelectorAll("[data-inventory-filter]").forEach(b=>b.onclick=()=>{inventoryFilter=b.dataset.inventoryFilter;renderInventory()});
+function selectInventorySection(view){
+ inventorySection=view;
+ $("#inventoryItemsPane").classList.toggle("hidden",view!=="items");
+ $("#craftingPanel").classList.toggle("hidden",!["relics","craft"].includes(view));
+ $("#inventoryHistoryPane").classList.toggle("hidden",view!=="history");
+ $("#inventoryShop").classList.toggle("hidden",view!=="items");
+ $("#craftingBody").dataset.view=view;
+ for(const [id,key] of [["inventoryRelicsTab","relics"],["inventoryCraftTab","craft"],["inventoryHistoryTab","history"]]){const b=$("#"+id);b.classList.toggle("selected",view===key);b.setAttribute("aria-pressed",String(view===key))}
+ renderInventory();
+}
+document.querySelectorAll("[data-inventory-filter]").forEach(b=>b.onclick=()=>{inventoryFilter=b.dataset.inventoryFilter;selectInventorySection("items")});
+document.querySelectorAll("[data-inventory-section]").forEach(b=>b.onclick=()=>{selectInventorySection(b.dataset.inventorySection);if(inventorySection==="history")loadInventoryHistory();else loadCraft48()});
 document.querySelectorAll("[data-shop-filter]").forEach(b=>b.onclick=()=>{shopFilter=b.dataset.shopFilter;renderCondition()});
 $("#inventoryShop").onclick=()=>inventoryFilter==="collectibles"?openCityView("lombard"):openCityView("supplies",inventoryFilter);
 
@@ -593,17 +607,18 @@ $("#pvpRankingTab").onclick=()=>{selectPvpView("ranking");loadPvp()};
 setInterval(()=>{if(player)loadPvp()},30000);
 async function loadAchievements(){try{achievementData=(await api("/api/achievements")).achievements;renderAchievements()}catch(e){$("#achievementList").textContent=e.message}}
 function renderAchievements(){if(!achievementData.length)return;$("#achievementList").innerHTML=achievementData.map(a=>'<article><h3>'+esc(a.name)+'</h3><p>'+esc(a.description)+'</p><progress value="'+Math.min(a.progress,a.target)+'" max="'+a.target+'"></progress><p>'+Math.min(a.progress,a.target)+' / '+a.target+' · '+money(a.rewardCents)+' · '+a.xp+' XP</p><button data-achievement="'+a.id+'" '+(a.claimed||a.progress<a.target||featureBusy?'disabled':'')+'>'+(a.claimed?"Odebrano":"Odbierz nagrodę")+'</button></article>').join("");document.querySelectorAll("[data-achievement]").forEach(b=>b.onclick=()=>featureAction("/api/achievements/claim",{id:b.dataset.achievement},loadAchievements))}
+async function refreshGangs(){await Promise.all([loadGangs(),loadGang48()])}
 async function loadGangs(){try{gangData=await api("/api/gangs");renderGangs()}catch(e){$("#gangs").textContent=e.message}}
 function renderGangs(){if(!gangData)return;const g=gangData.own;$("#gangForm").classList.toggle("hidden",!!g);$("#leaveGang").classList.toggle("hidden",!g);
  $("#myGang").innerHTML=g?'<div class="gang-dashboard"><h2>'+esc(g.name)+' · poziom '+g.level+'</h2><div class="gang-metrics"><b>Skarbiec: '+money(g.treasuryCents)+'</b><b>Rywalizacja: '+g.rivalryPoints+' pkt</b><b>Atak i obrona: +'+g.level*2+'</b></div><div class="stash-controls"><input id="gangAmount" type="number" min=".01" step=".01" placeholder="Kwota (zł)"><button id="gangDonate">Wpłać składkę</button>'+(g.role==="leader"&&g.nextCost?'<button id="gangUpgrade" '+(g.treasuryCents<g.nextCost||featureBusy?'disabled':'')+'>Rozbuduj · '+money(g.nextCost)+'</button>':'')+'</div>'+(g.role==="leader"?'<button id="gangInvite">Zaproś gracza</button>':'')+'<h3>Skład bandy</h3>'+g.roster.map(m=>'<div class="fight-row"><b>'+esc(m.username)+'</b><span>'+(m.role==="leader"?"Lider":"Członek")+' · '+m.xp+' XP · '+m.pvp_wins+' zwycięstw</span></div>').join("")+'</div>':"<p>Nie należysz do żadnej bandy.</p>";
  if($("#gangInvite"))$("#gangInvite").onclick=()=>composeMail();
- if($("#gangDonate"))$("#gangDonate").onclick=()=>featureAction("/api/gangs/contribute",{amountCents:cashInput("#gangAmount")},loadGangs);
- if($("#gangUpgrade"))$("#gangUpgrade").onclick=()=>featureAction("/api/gangs/upgrade",{},loadGangs);
+ if($("#gangDonate"))$("#gangDonate").onclick=()=>featureAction("/api/gangs/contribute",{amountCents:cashInput("#gangAmount")},refreshGangs);
+ if($("#gangUpgrade"))$("#gangUpgrade").onclick=()=>featureAction("/api/gangs/upgrade",{},refreshGangs);
  $("#gangs").innerHTML=gangData.gangs.map((x,i)=>'<div class="fight-row"><div><b>'+(i+1)+'. '+esc(x.name)+'</b><small>Lider: '+esc(x.leader)+' · Poz. '+x.level+' · '+x.members+'/'+(10+2*(x.level-1))+' osób · '+x.rivalry_points+' pkt</small></div><button data-join="'+esc(String(x.id))+'" '+(g||featureBusy?'disabled':'')+'>Dołącz</button></div>').join("")||"<p>Nie ma jeszcze band.</p>";
- document.querySelectorAll("[data-join]").forEach(b=>b.onclick=()=>featureAction("/api/gangs/join/"+b.dataset.join,{},loadGangs));
+ document.querySelectorAll("[data-join]").forEach(b=>b.onclick=()=>featureAction("/api/gangs/join/"+b.dataset.join,{},async()=>{await refreshGangs();chooseSub("gangs","own")}));
 }
-$("#gangForm").onsubmit=e=>{e.preventDefault();featureAction("/api/gangs",{name:new FormData(e.target).get("name")},async()=>{e.target.reset();await loadGangs()})};
-$("#leaveGang").onclick=()=>{if(confirm("Opuścić bandę?"))featureAction("/api/gangs/leave",{},async()=>{await loadGangs();const d=await api("/api/me");if(d.player)renderPlayer(d.player)})};
+$("#gangForm").onsubmit=e=>{e.preventDefault();featureAction("/api/gangs",{name:new FormData(e.target).get("name")},async()=>{e.target.reset();await refreshGangs()})};
+$("#leaveGang").onclick=()=>{if(confirm("Opuścić bandę?"))featureAction("/api/gangs/leave",{},async()=>{await refreshGangs();const d=await api("/api/me");if(d.player)renderPlayer(d.player)})};
 $("#streetEventButton").onclick=()=>featureAction("/api/events/search",{},d=>{$("#streetEventResult").textContent=d.message});
 function extraTick(){if(!player)return;careerTick();const now=Date.now()+clockOffset,remain=player.streetEventAt-now;
  $("#streetEventButton").disabled=featureBusy||!!player.journey||player.energy<4||remain>0;
@@ -711,9 +726,11 @@ function chooseSub(group,key){
  document.querySelectorAll("[data-subgroup]").forEach(b=>{if(b.dataset.subgroup===group){const on=b.dataset.subtab===key;b.classList.toggle("selected",on);b.setAttribute("aria-pressed",String(on))}});
  document.querySelectorAll("[data-subpane]").forEach(p=>{if(p.dataset.subpane.startsWith(group+":"))p.classList.toggle("hidden",p.dataset.subpane!==group+":"+key)});
  if(group==="skill"){skillView=key;renderSkills()}
+ if(group==="gangs"){gangView=key;$("#gangOwnPane").classList.toggle("hidden",key!=="own");$("#gangRankPane").classList.toggle("hidden",key!=="ranking");$("#gangExpandPanel").classList.toggle("hidden",key==="ranking");$("#gang48Body").dataset.view=key;}
+ if(group==="pets"&&key==="contests")loadPet48();
  if(group==="profile"&&key==="ranking")loadRanking().catch(()=>{});
  if(group==="profile"&&key==="ach")loadAchievements();if(group==="profile"&&["balance","donations","stats"].includes(key))loadOverview();if(group==="profile"&&key==="stats")loadCareer();if(group==="profile"&&key==="social")loadRelations();
- const cityServiceTab={melina:{home:"homes",furn:"equipment",stash:"homes",hygiene:"laundry"},pets:{active:"petshop",adopt:"petshop",walk:"petshop",training:"petshop"},career:{work:"workshops",spots:"beg",daily:"workshops",week:"workshops"}}[group]?.[key];
+ const cityServiceTab={melina:{home:"homes",furn:"equipment",stash:"homes",hygiene:"laundry"},pets:{active:"petshop",adopt:"petshop",walk:"petshop",training:"petshop",contests:"petshop"},career:{work:"workshops",spots:"beg",daily:"workshops",week:"workshops"}}[group]?.[key];
  if(cityServiceTab&&!$("#cityRibbon").classList.contains("hidden"))updateCityRibbon(cityServiceTab);
  if(group==="career")loadCareer();
 }
@@ -800,7 +817,7 @@ async function sendInvite(username){
 }
 async function respondInvite(id,accept){
  if(mailSending)return;mailSending=true;mailStatus("");
- try{const d=await post("/api/gangs/invite/respond",{id,accept});mailStatus(d.message);await loadMail();if(accept){loadGangs();const me=await api("/api/me");if(me.player)renderPlayer(me.player)}}catch(e){mailStatus(e.message)}finally{mailSending=false}
+ try{const d=await post("/api/gangs/invite/respond",{id,accept});mailStatus(d.message);await loadMail();if(accept){refreshGangs();const me=await api("/api/me");if(me.player)renderPlayer(me.player)}}catch(e){mailStatus(e.message)}finally{mailSending=false}
 }
 $("#chatTabPublic").onclick=()=>selectChat("public");$("#chatTabMail").onclick=()=>selectChat("mail");$("#mailNew").onclick=()=>composeMail();
 $("#mailThreadsTab").onclick=()=>selectMailFilter("threads");$("#mailInvitesTab").onclick=()=>selectMailFilter("invites");
@@ -830,13 +847,13 @@ function loadCraft48(){return loadPanel48("craft","/api/crafting",d=>{crafting48
 function renderCraft48(){
  if(!crafting48||!player)return;const p=player,x=p.expansion48||{},items=p.collectibles||{},owned=x.craftedOwned||{},equipped=x.craftedEquipped||[],root=$("#craftingBody");
  const relics=crafting48.relics.filter(r=>items[r.id]>0);
- root.innerHTML='<p>Jedno znalezisko i po jednym wykonanym przedmiocie z każdej kategorii mogą dawać premie. Założonego rupiecia nie można zużyć ani sprzedać.</p><p><b>Aktywne premie:</b> '+e48(b48(Object.fromEntries(Object.entries(x.bonus||{}).filter(([,n])=>n)))||"Brak")+'</p><h3>Rupiecie</h3>'+
- (relics.map(r=>row48(r.name,e48(b48(r.bonus))+" · posiadasz "+items[r.id],btn48(x.equippedRelic===r.id?"Zdejmij":"Załóż","/api/crafting/relic",{id:x.equippedRelic===r.id?null:r.id}),r.id)).join("")||"<p>Nie masz znalezisk.</p>")+"<h3>Projekty</h3>"+
+ root.innerHTML='<p>Jedno znalezisko i po jednym wykonanym przedmiocie z każdej kategorii mogą dawać premie. Założonego rupiecia nie można zużyć ani sprzedać.</p><p><b>Aktywne premie:</b> '+e48(b48(Object.fromEntries(Object.entries(x.bonus||{}).filter(([,n])=>n)))||"Brak")+'</p><div data-craft-pane="relics"><h3>Rupiecie</h3>'+
+ (relics.map(r=>row48(r.name,e48(b48(r.bonus))+" · posiadasz "+items[r.id],btn48(x.equippedRelic===r.id?"Zdejmij":"Załóż","/api/crafting/relic",{id:x.equippedRelic===r.id?null:r.id}),r.id)).join("")||"<p>Nie masz znalezisk.</p>")+'</div><div data-craft-pane="craft"><h3>Projekty</h3>'+
  crafting48.recipes.map(r=>{const ingredients=Object.entries(r.ingredients).map(([id,n])=>e48(crafting48.relics.find(i=>i.id===id)?.name||id)+" "+Math.max(0,(items[id]||0)-(x.equippedRelic===id?1:0))+"/"+n).join(" · "),valid=Object.entries(r.ingredients).every(([id,n])=>(items[id]||0)-(x.equippedRelic===id?1:0)>=n);
- return row48(r.name,e48(({combat:"Walka",utility:"Zbieranie i datki",study:"Nauka"})[r.slot])+" · "+e48(b48(r.bonus))+"<br>"+ingredients+"<br>Koszt: "+money(r.cost),owned[r.id]?btn48(equipped.includes(r.id)?"Zdejmij":"Załóż","/api/crafting/equip",{id:r.id}):btn48("Wykonaj","/api/crafting/create",{id:r.id},!valid||p.cashCents<r.cost),r.photo)}).join("");
- bind48(root,()=>{renderCraft48()})
+ return row48(r.name,e48(({combat:"Walka",utility:"Zbieranie i datki",study:"Nauka"})[r.slot])+" · "+e48(b48(r.bonus))+"<br>"+ingredients+"<br>Koszt: "+money(r.cost),owned[r.id]?btn48(equipped.includes(r.id)?"Zdejmij":"Załóż","/api/crafting/equip",{id:r.id}):btn48("Wykonaj","/api/crafting/create",{id:r.id},!valid||p.cashCents<r.cost),r.photo)}).join("")+"</div>";
+ root.dataset.view=inventorySection;bind48(root,()=>{renderCraft48()})
 }
-$("#craftingPanel").ontoggle=()=>{if($("#craftingPanel").open)loadCraft48()};
+
 function donationLink48(){return (window.location?.origin||"https://menel-game-reborn.onrender.com")+"/?menel="+encodeURIComponent(player.id)}
 $("#donationCopy").onclick=async()=>{if(!player)return;const link=donationLink48();try{await navigator.clipboard.writeText(link);$("#gameMsg").textContent="Link do datków skopiowany."}catch{ $("#donationState").textContent=link }};
 $("#donationClaim").onclick=()=>featureAction("/api/donations/claim",{},loadDonations48);
@@ -873,19 +890,19 @@ const emblem48={shield:"◆",star:"★",crown:"♛",anchor:"⚓",bolt:"ϟ",wheel
 function renderGang48(){
  if(!gang48||!player)return;const d=gang48,g=d.own,root=$("#gang48Body"),leader=g?.role==="leader",now=Date.now()+clockOffset;
  const tile=d.territories.map(t=>'<div class="territory-tile '+(g&&String(t.owner)===String(g.id)?"owned":"")+'"><b>'+e48(t.name)+'</b><small>'+e48(t.owner_name||"Wolny rewir")+'</small><small>'+((g&&String(t.owner)===String(g.id))?"Twój rewir":(t.points||0)+"/100 wpływu")+'</small><progress max="100" value="'+(g&&String(t.owner)===String(g.id)?100:t.points||0)+'"></progress>'+(Date.parse(t.protected_until)>now?'<small>Ochrona do '+e48(new Date(t.protected_until).toLocaleString("pl-PL"))+'</small>':"")+'</div>').join("");
- let html="<h3>Rewiry Szczecina</h3><div class='territory-grid'>"+tile+"</div>";
+ let html="<div data-gang-pane='territory'><h3>Rewiry Szczecina</h3><div class='territory-grid'>"+tile+"</div></div>";
  if(g){
  const own=d.territories.filter(t=>String(t.owner)===String(g.id)).length,patrolWait=Date.parse(d.patrolAt)+6*3600000>now;
- html='<h3>'+e48(emblem48[g.emblem]||"◆")+" "+e48(g.name)+'</h3><p>'+e48(g.motto||"")+'</p><p>Odznaczenia: '+(g.score>=30?" Zgrana ekipa ·":"")+(g.score>=100?" Weterani ·":"")+(own?" Władcy dzielnic ("+own+")":"")+(g.score<30&&!own?" Brak odznaczeń":"")+'</p>'+
- '<h3>Treningi bandy</h3>'+g.trainings.map(t=>row48(t.name,"Poziom "+(g.specialties?.[t.id]||0)+"/"+t.max+" · premia +"+(g.specialties?.[t.id]||0)*t.unit+(t.id==="study"?"%":""),leader&&t.next?btn48("Ulepsz · "+money(t.next.price),"/api/gang/specialty",{id:t.id},g.treasury<t.next.price):"")).join("")+
+ html='<div data-gang-pane="own"><h3>'+e48(emblem48[g.emblem]||"◆")+" "+e48(g.name)+'</h3><p>'+e48(g.motto||"")+'</p><p>Odznaczenia: '+(g.score>=30?" Zgrana ekipa ·":"")+(g.score>=100?" Weterani ·":"")+(own?" Władcy dzielnic ("+own+")":"")+(g.score<30&&!own?" Brak odznaczeń":"")+'</p></div>'+
+ '<div data-gang-pane="training"><h3>Treningi bandy</h3>'+g.trainings.map(t=>row48(t.name,"Poziom "+(g.specialties?.[t.id]||0)+"/"+t.max+" · premia +"+(g.specialties?.[t.id]||0)*t.unit+(t.id==="study"?"%":""),leader&&t.next?btn48("Ulepsz · "+money(t.next.price),"/api/gang/specialty",{id:t.id},g.treasury<t.next.price):"")).join("")+
  (leader?'<h3>Ustawienia bandy</h3><div class="inline"><input id="gangMotto48" maxlength="120" placeholder="Motto" value="'+e48(g.motto||"")+'"><select id="gangEmblem48">'+Object.entries(emblem48).map(([id,v])=>'<option value="'+id+'" '+(g.emblem===id?"selected":"")+'>'+v+' '+id+'</option>').join("")+'</select><button id="gangStyle48">Zapisz</button></div><div class="inline"><input id="gangWithdraw48" type="number" min=".01" max="'+g.level*100+'" step=".01" placeholder="Kwota w zł"><button id="gangWithdrawButton48">Wypłać ze skarbca</button></div><p>Wypłata lidera raz na 24 godziny, do '+money(g.level*10000)+'.</p>':"")+
- '<h3>Czat bandy</h3><div class="gang48-chat">'+(d.chat.map(m=>'<p><b>'+e48(m.username)+':</b> '+e48(m.body)+'</p>').join("")||"<p>Brak wiadomości.</p>")+'</div><div class="inline"><input id="gangChat48" maxlength="300" placeholder="Wiadomość do bandy"><button id="gangSend48">Wyślij</button></div>'+
- '<h3>Sojusze i wojny</h3><p>Wojna po akceptacji obu band trwa 72 godziny. Wygrane pojedynki między nimi dają punkty wojenne.</p>'+
+ '</div><div data-gang-pane="chat"><h3>Czat bandy</h3><div class="gang48-chat">'+(d.chat.map(m=>'<p><b>'+e48(m.username)+':</b> '+e48(m.body)+'</p>').join("")||"<p>Brak wiadomości.</p>")+'</div><div class="inline"><input id="gangChat48" maxlength="300" placeholder="Wiadomość do bandy"><button id="gangSend48">Wyślij</button></div>'+
+ '</div><div data-gang-pane="pacts"><h3>Sojusze i wojny</h3><p>Wojna po akceptacji obu band trwa 72 godziny. Wygrane pojedynki między nimi dają punkty wojenne.</p>'+
  (leader?'<div class="inline"><select id="gangPactTarget48">'+d.gangs.filter(z=>String(z.id)!==String(g.id)).map(z=>'<option value="'+e48(z.id)+'">'+e48(z.name)+'</option>').join("")+'</select><button id="gangWar48">Zaproponuj wojnę</button><button id="gangAlliance48">Zaproponuj sojusz</button></div>':"")+
  (d.pacts.map(t=>row48(t.proposer_name+" – "+t.recipient_name,(t.kind==="war"?"Wojna":"Sojusz")+" · "+e48(({pending:"Oczekuje",active:"Aktywna",declined:"Odrzucona",ended:"Zakończona"})[t.status])+(t.kind==="war"?" · "+t.proposer_score+":"+t.recipient_score+(t.status==="ended"?" · "+(t.proposer_score===t.recipient_score?"Remis":"Wygrywa "+e48(t.proposer_score>t.recipient_score?t.proposer_name:t.recipient_name)):""):""),leader&&t.status==="pending"&&String(t.recipient)===String(g.id)?btn48("Akceptuj","/api/gang/pact/respond",{id:t.id,action:"accept"})+btn48("Odrzuć","/api/gang/pact/respond",{id:t.id,action:"decline"}):leader&&t.status==="active"&&t.kind==="alliance"?btn48("Zakończ","/api/gang/pact/respond",{id:t.id,action:"end"}):"")).join("")||"<p>Brak relacji.</p>")+
- '<h3>Patrol</h3><p>Aktualna dzielnica: '+e48(player.district.name)+'. Patrol daje 10 punktów wpływu, zwycięstwo w pojedynku z inną bandą daje 15. Przejęcie przy 100 pkt; ochrona rewiru przez 24 h. Członkowie bandy zbierają na własnym rewirze o 10% więcej puszek.</p>'+btn48(patrolWait?"Patrol niedostępny":"Patroluj · 15 MP","/api/gang/patrol",{},patrolWait||player.energy<15)+html;
+ '</div><div data-gang-pane="territory"><h3>Patrol</h3><p>Aktualna dzielnica: '+e48(player.district.name)+'. Patrol daje 10 punktów wpływu, zwycięstwo w pojedynku z inną bandą daje 15. Przejęcie przy 100 pkt; ochrona rewiru przez 24 h. Członkowie bandy zbierają na własnym rewirze o 10% więcej puszek.</p>'+btn48(patrolWait?"Patrol niedostępny":"Patroluj · 15 MP","/api/gang/patrol",{},patrolWait||player.energy<15)+'</div>'+html;
  }else html="<p>Dołącz do bandy, aby uczestniczyć w rywalizacji.</p>"+html;
- root.innerHTML=html;bind48(root,loadGang48);
+ root.innerHTML=html;root.dataset.view=gangView;bind48(root,loadGang48);
  if($("#gangStyle48"))$("#gangStyle48").onclick=()=>featureAction("/api/gang/style",{motto:$("#gangMotto48").value,emblem:$("#gangEmblem48").value},loadGang48);
  if($("#gangWithdrawButton48"))$("#gangWithdrawButton48").onclick=()=>featureAction("/api/gang/withdraw",{amountCents:cashInput("#gangWithdraw48")},loadGang48);
  if($("#gangSend48"))$("#gangSend48").onclick=()=>featureAction("/api/gang/chat",{body:$("#gangChat48").value},loadGang48);

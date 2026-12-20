@@ -1512,3 +1512,19 @@ body.chat-closed #game .online-toolbar{right:7px}
 #game .public-menel .profile-social-data{min-width:0;flex:1}
 #game .expansion-card .inline{margin:7px 0}
 #game .expansion-card button{white-space:normal}
+
+/* 0.48.1 — consistent category navigation, with the original city ribbon retained. */
+#game #sectionRibbon .city-ribbon-row.hidden{display:none!important}
+#game #sectionRibbon .city-ribbon-row{flex-wrap:wrap;width:100%;margin:0}
+#game #sectionRibbon{margin-top:0}
+#game #cityRibbon:not(.hidden)+#sectionRibbon:not(.hidden){margin-top:5px;padding-top:4px;border-top:1px solid #676157}
+#game #sectionRibbon button:focus-visible{outline:2px solid #e6d3ac;outline-offset:1px}
+#game #craftingBody [data-craft-pane],#game #gang48Body [data-gang-pane]{display:none}
+#game #craftingBody[data-view="relics"] [data-craft-pane="relics"],
+#game #craftingBody[data-view="craft"] [data-craft-pane="craft"],
+#game #gang48Body[data-view="own"] [data-gang-pane="own"],
+#game #gang48Body[data-view="training"] [data-gang-pane="training"],
+#game #gang48Body[data-view="chat"] [data-gang-pane="chat"],
+#game #gang48Body[data-view="pacts"] [data-gang-pane="pacts"],
+#game #gang48Body[data-view="territory"] [data-gang-pane="territory"]{display:block}
+#game #inventoryHistoryPane,#game #craftingPanel{margin-top:8px}
