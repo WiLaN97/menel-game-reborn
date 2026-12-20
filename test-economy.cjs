@@ -23,6 +23,10 @@ const db={async query(sql,args){
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,supplies=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],supplies:JSON.parse(args[2])});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET intoxication=$1,supplies=$2")){Object.assign(player,{intoxication:args[0],supplies:JSON.parse(args[1])});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET work_key=$1,work_ends_at=$2,work_reward=$3,energy=energy-$4")){Object.assign(player,{work_key:args[0],work_ends_at:args[1],work_reward:args[2],energy:player.energy-args[3]});return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,travel_destination=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],travel_destination:args[2],travel_mode:args[3],travel_started_at:args[4],travel_ends_at:args[5],travel_caught:args[6]});return {rows:[player]}}
+ if(sql.startsWith("INSERT INTO collection_jobs")){job={player_id:args[0],district:args[1],started_at:args[2],ends_at:args[3],minutes:args[4],reward_cans:args[5],reward_xp:args[6],reward_supplies:JSON.parse(args[7]),reward_collectible:args[8]};return {rows:[job]}}
+ if(sql.startsWith("UPDATE players SET district=$1,energy=energy-$2")){Object.assign(player,{district:args[0],energy:player.energy-args[1]});return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET cans=cans-$1,cash=cash+$2")){Object.assign(player,{cans:player.cans-args[0],cash:player.cash+args[1],cash_grosze:args[2]});return {rows:[player]}}
  if(sql.startsWith("SELECT * FROM collection_jobs"))return {rows:job?[job]:[]};
  if(sql.startsWith("DELETE FROM collection_jobs")){job=null;return {rows:[]}}
  if(sql.startsWith("UPDATE players SET cans=cans+$1")){Object.assign(player,{cans:player.cans+args[0],xp:player.xp+args[1],supplies:JSON.parse(args[3]),last_find:args[4],collectibles:JSON.parse(args[5])});return {rows:[player]}}
@@ -37,7 +41,7 @@ source=source.slice(0,start)+'const withPlayer=invoke;\n'+source.slice(end);vm.r
 test("potential is shared, differs across districts, and changes for each district at every half-hour boundary",()=>{
  const sets=vm.runInContext(`(()=>{const t=1800000*100;return [districtPotentialAt(t),districtPotentialAt(t+1799999),districtPotentialAt(t+1800000),districtPotentialAt(t+3600000),districtPotentialAt(t)]})()`,context);
  assert.equal(JSON.stringify(sets[0]),JSON.stringify(sets[1]));assert.equal(JSON.stringify(sets[0]),JSON.stringify(sets[4]));
- assert.equal(Object.keys(sets[0].values).length,14);assert.equal(new Set(Object.values(sets[0].values)).size,14);
+ assert.equal(Object.keys(sets[0].values).length,21);assert.equal(new Set(Object.values(sets[0].values)).size,21);
  for(const id of Object.keys(sets[0].values)){assert.notEqual(sets[0].values[id],sets[2].values[id]);assert.notEqual(sets[2].values[id],sets[3].values[id]);assert(sets[0].values[id]>=55&&sets[0].values[id]<=190);}
 });
 test("potential multiplier affects actual can payout",()=>{
@@ -224,4 +228,26 @@ test("all work offers are available at zero XP, but still require MP and no simu
  player={id:1,username:"Tester",district:"stolczyn",cash:10,cash_grosze:0,xp:0,energy:47,cans:0};
  await assert.rejects(routes["/api/work/start"]({body:{id:"warehouse"}},{}),/48 MP/);
  assert.equal(player.energy,47);assert(!player.work_key);
+});
+
+test("21 playable districts with complete symmetric travel routes and market quotes",()=>{
+ const d=vm.runInContext("DISTRICTS",context);
+ assert.equal(d.length,21);assert.equal(new Set(d.map(x=>x.id)).size,21);
+ for(const a of d){assert.equal(a.minLevel,1);assert.equal(Object.keys(a.routes).length,20);for(const b of d){if(a===b)continue;assert(a.routes[b.id].minutes>=2);assert(a.routes[b.id].fareCents>0);assert.deepEqual(a.routes[b.id],b.routes[a.id]);}}
+ const q=vm.runInContext('marketQuote(Date.now(),"zalom",true)',context);assert.equal(q.districtPrices.length,21);assert(q.districtPrices.every(x=>x.priceCents>=3&&x.priceCents<=20));
+ const html=fs.readFileSync("public/index.html","utf8"),css=fs.readFileSync("public/style.css","utf8"),credits=fs.readFileSync("public/district-photo-credits.html","utf8");
+ const map=require("./public/map-data").areas;assert.equal(map.length,21);
+ for(const a of d){assert.equal(map.filter(x=>x.id===a.id).length,1);assert(html.includes('class="district-shape playable')&&html.includes('data-id="'+a.id+'"'));assert.equal([...html.matchAll(new RegExp('data-id="'+a.id+'"','g'))].length,2)}
+ for(const id of ["gumience","arkonskie","plonia","zdroje","podjuchy","osow","zalom"]){const path="/images/districts-v45/"+id+".webp",b=fs.readFileSync("public"+path);assert.equal(b.toString("ascii",8,12),"WEBP");assert(css.includes(path));assert(credits.includes(path));}
+});
+test("all seven new districts accept travel, collection and local sale at 0 XP",async()=>{
+ for(const id of ["gumience","arkonskie","plonia","zdroje","podjuchy","osow","zalom"]){
+  player={id:1,username:"Tester",district:"stolczyn",cash:100,cash_grosze:0,xp:0,energy:100,cans:12,cleanliness:100,hunger:100,intoxication:100,nicotine:100};job=null;
+  const travel=await routes["/api/districts/travel"]({body:{district:id,mode:"ticket"}},{});assert.equal(travel.player.journey.destination.id,id);
+  await assert.rejects(routes["/api/collection/start"]({body:{district:id,minutes:10}},{}),/Poczekaj/);
+  Object.assign(player,{district:id,travel_destination:null,travel_mode:null,travel_ends_at:null});
+  const collect=await routes["/api/collection/start"]({body:{district:id,minutes:10}},{});assert.equal(collect.job.district.id,id);assert(job.reward_cans>0);job=null;
+  const quote=vm.runInContext('marketQuote(Date.now(),'+JSON.stringify(id)+')',context);
+  const sale=await routes["/api/cans/sell"]({body:{district:id,tick:quote.tick,quantity:1}},{});assert.equal(sale.market.district,id);assert.equal(sale.player.cans,11);
+ }
 });

@@ -171,7 +171,14 @@ const DISTRICTS = [
     "tier": 5,
     "x": 84,
     "y": 91
-  }
+  },
+  {"id": "gumience", "name": "Gumieńce", "description": "Zabudowa osiedlowa, przystanki i ruchliwe ulice zachodniego Szczecina.", "minLevel": 1, "rate": 4, "tier": 4, "x": 16, "y": 58},
+  {"id": "arkonskie", "name": "Arkońskie", "description": "Osiedlowe ulice i zielone zakątki na skraju Lasu Arkońskiego.", "minLevel": 1, "rate": 4, "tier": 4, "x": 24, "y": 40},
+  {"id": "plonia", "name": "Płonia", "description": "Spokojniejsze okolice na południowo-wschodnim krańcu miasta.", "minLevel": 1, "rate": 2, "tier": 2, "x": 79, "y": 84},
+  {"id": "zdroje", "name": "Zdroje", "description": "Prawobrzeżne osiedle na skraju Puszczy Bukowej.", "minLevel": 1, "rate": 4, "tier": 4, "x": 49, "y": 74},
+  {"id": "podjuchy", "name": "Podjuchy", "description": "Południowe osiedle między Odrą a leśnymi wzgórzami.", "minLevel": 1, "rate": 3, "tier": 3, "x": 43, "y": 80},
+  {"id": "osow", "name": "Osów", "description": "Ciche ulice w północno-zachodniej części miasta.", "minLevel": 1, "rate": 3, "tier": 3, "x": 22, "y": 30},
+  {"id": "zalom", "name": "Załom", "description": "Wschodni zakątek Szczecina w pobliżu lasów i kolei.", "minLevel": 1, "rate": 2, "tier": 2, "x": 78, "y": 51}
 ];
 // Travel distances use the same approximate map centres as the game map.
 const mapAreas=require("./public/map-data").areas;
@@ -196,7 +203,7 @@ function districtPotentialAt(now=Date.now()){
  // Shared, deterministic random ordering per slot. The alternating 5-point
  // offset ensures each district changes at every half-hour boundary.
  const order=DISTRICTS.map(d=>({id:d.id,key:createHmac("sha256",process.env.SESSION_SECRET).update("collection-potential-v1:"+tick+":"+d.id).digest("hex")})).sort((a,b)=>a.key.localeCompare(b.key)||a.id.localeCompare(b.id));
- const values=Object.fromEntries(order.map((d,i)=>[d.id,55+i*10+(tick%2?5:0)]));
+ const values=Object.fromEntries(order.map((d,i)=>[d.id,55+Math.floor(i*130/Math.max(1,order.length-1))+(tick%2?5:0)]));
  return cachedPotential={tick,nextAt:(tick+1)*POTENTIAL_INTERVAL,values};
 }
 function publicDistrict(d,now=Date.now()){const snapshot=districtPotentialAt(now);return {...d,potential:snapshot.values[d.id]??100,potentialNextAt:snapshot.nextAt};}

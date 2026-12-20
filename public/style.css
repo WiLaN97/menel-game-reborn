@@ -1446,3 +1446,13 @@ body.chat-closed #game .online-toolbar{right:7px}
 .auth-card .tab,.auth-card .primary{background:linear-gradient(#555,#353535);color:#f7f7f7}
 .auth-card .tab.active{background:#bca786;color:#211d17}
 @media(max-width:540px){#game .remote-price-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#game .remote-price-grid>div{padding:6px;flex-wrap:wrap}}
+
+/* 0.45: authentic photographs of the seven newly accessible city districts. */
+#game .city-scene:is(.scene-gumience,.scene-arkonskie,.scene-plonia,.scene-zdroje,.scene-podjuchy,.scene-osow,.scene-zalom){background-size:cover;background-position:center;background-repeat:no-repeat;background-color:#303030}
+#game .city-scene.scene-gumience{background-image:url("/images/districts-v45/gumience.webp")}
+#game .city-scene.scene-arkonskie{background-image:url("/images/districts-v45/arkonskie.webp")}
+#game .city-scene.scene-plonia{background-image:url("/images/districts-v45/plonia.webp")}
+#game .city-scene.scene-zdroje{background-image:url("/images/districts-v45/zdroje.webp")}
+#game .city-scene.scene-podjuchy{background-image:url("/images/districts-v45/podjuchy.webp")}
+#game .city-scene.scene-osow{background-image:url("/images/districts-v45/osow.webp")}
+#game .city-scene.scene-zalom{background-image:url("/images/districts-v45/zalom.webp")}
