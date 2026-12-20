@@ -1483,3 +1483,7 @@ body.chat-closed #game .online-toolbar{right:7px}
 #game .rename-form small{color:#d1d1d1}
 #game #renameStatus:empty{display:none}
 #game #renameStatus{margin:0;color:#ead9af}
+
+/* 0.46.1 — the existing masthead wordmark is a home navigation button. */
+#game .brand.edition-brand.home-brand{appearance:none;cursor:pointer;text-align:left;font:inherit;color:inherit}
+#game .brand.edition-brand.home-brand:focus-visible{outline:2px solid #e3c58b;outline-offset:-3px}

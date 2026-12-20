@@ -26,6 +26,7 @@ function renderPlayer(p){const oldJourney=player?.journey,changedDistrict=player
 const CITY_SCENES=new Set(["stolczyn","skolwin","golecino-goclaw","zelechowa","niebuszewo","warszewo","centrum","stare-miasto","pogodno","pomorzany","dabie","sloneczne","krzekowo","bukowe","gumience","arkonskie","plonia","zdroje","podjuchy","osow","zalom"]);
 function renderDistrict(d){if(!d)return;const scene=$("#cityScene");scene.className="city-scene scene-"+(CITY_SCENES.has(d.id)?d.id:"stolczyn");scene.setAttribute("aria-label","Widok dzielnicy "+d.name);$("#headerDistrict").textContent=d.name;$("#panoramaDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
 $("#headerProfile").onclick=()=>navigate("profile");
+$("#homeBrand").onclick=()=>openCityView("yard");
 let levelPage=0;
 const xpNumber=n=>Number(n).toLocaleString("pl-PL");
 function renderLevels(){
