@@ -10,7 +10,7 @@ class Pool{async query(sql,args=[]){
  if(sql.startsWith('DELETE FROM online_presence WHERE session_key')){rows.delete(args[0]);return {rows:[]}}
  return {rows:[],rowCount:0};
 }}
-const mocks={"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
+const mocks={"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 const context=vm.createContext({require:k=>mocks[k],process:{env:{DATABASE_URL:"test",SESSION_SECRET:"x".repeat(32)},exit(){}},console});
 vm.runInContext(fs.readFileSync('server.js','utf8'),context);
 const call=async(path,sessionID,playerId)=>{const res={code:200,status(c){this.code=c;return this},set(k,v){this[k]=v;return this},json(b){this.body=b;return this}};await routes[path]({sessionID,session:{playerId,destroy(cb){cb()}},body:{playerId:99}},res);return res};

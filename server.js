@@ -1047,58 +1047,13 @@ app.post("/api/pets/activate",auth,async(req,res)=>withPlayer(req,res,async(c,p)
   return {player:publicPlayer(result.rows[0]),message:pet.name+" jest teraz Twoim kompanem."};
 }));
 app.get("/api/districts", (_req,res) => {const now=Date.now();res.json({city:"Szczecin",start:"stolczyn",districts:DISTRICTS.map(d=>publicDistrict(d,now)),maxMinutes:MINUTES_MAX,serverNow:now,potentialNextAt:districtPotentialAt(now).nextAt});});
-const NEWS=[
- ["Stołczyn","Wielkie liczenie puszek","Podwórkowa komisja doliczyła się 47 puszek. Czterdziesta ósma okazała się skarbonką, więc wynik oprotestowano."],
- ["Wały Chrobrego","Gołębie przejmują taras","Mewy twierdzą, że mają pierwszeństwo. Gołębie złożyły protest i zażądały okruszków w ramach odszkodowania."],
- ["Pogodno","Rekord w zamiataniu chodnika","Pan Zamiatacz ukończył trzy ulice, po czym wiatr zwrócił mu całą pracę. Będzie rewanż."],
- ["Niebuszewo","Pies dyrektorem podwórka","Po jednogłośnym szczeknięciu przyznano mu stanowisko. Pierwszą decyzją było wydłużenie przerwy na drapanie."],
- ["Dąbie","Żeglarze wypatrują skarbu","Znaleziono kapsel, trzy patyki i mapę do sklepu. Wyprawę uznano za udaną."],
- ["Centrum","Tramwaj na urlopie","W naszej fikcyjnej redakcji tramwaj poprosił o dzień wolny. Powód: przemęczenie ciągłym jeżdżeniem po szynach."],
- ["Warszewo","Odkryto tajemnicze wzgórze","Okazało się, że to sterta liści. Trwa spór, czy zdobywcy należy się odznaka."],
- ["Skolwin","Konkurs na najgłośniejsze dzień dobry","Zwycięzca obudził trzy koty i zegar. Zegar nie kryje oburzenia."],
- ["Żelechowa","Ławka miesiąca","Głosowanie zakończyło się remisem. Obie ławki przyjęły wynik na siedząco."],
- ["Stare Miasto","Kapsel z epoki","Miejscowy archeolog oznajmił, że pochodzi z wczoraj. Odkrycie wzbudziło ogromne emocje w kiosku."],
- ["Słoneczne","Słońce na wezwanie","Osiedlowy komitet zamówił pogodę. Chmury odpowiedziały, że rozpatrzą wniosek po weekendzie."],
- ["Pomorzany","Kartonowy wieżowiec","Architekt-amator postawił trzy piętra z kartonów. Czwartym piętrem zainteresował się wiatr."],
- ["Golęcino-Gocław","Mewa odmawia oddania kluczy","Mewy odprawiły naradę na dachu. Ustalono, że błyszczące rzeczy są ważniejsze od protokołu."],
- ["Jasne Błonia","Kasztan poszukiwany","W sprawie zaginionego kasztana przesłuchano dwa drzewa i jedną wiewiórkę. Wiewiórka milczy."],
- ["Krzekowo","Wielka debata o płocie","Sąsiedzi przez godzinę ustalali kolor. Płot w tym czasie zdążył zostać kwietnikiem."],
- ["Bukowe-Klęskowo","Wiewiórki otwierają bank","Oprocentowanie wypłacają w orzechach. Jedynym wymogiem jest posiadanie ogona."],
- ["Stołczyn","Kiosk wprowadza innowacje","Właściciel przesunął ladę o pół metra. Według klientów kolejka wygląda teraz bardzo nowocześnie."],
- ["Łasztownia","Dźwigozaury na naradzie","Trzy dźwigi stanęły obok siebie. Plotkarze widzą spisek, redakcja widzi trzy dźwigi."],
- ["Jezioro Dąbie","Zawody w patrzeniu na wodę","Sędziowie ogłosili remis. Żaden zawodnik nie odważył się pierwszy mrugnąć."],
- ["Śródmieście","Puszkowy horoskop","Kto dziś spotka pustą puszkę, ten powinien ją zebrać. Nad resztą horoskopu redakcja nadal pracuje."],
- ["Stołczyn","Skarb z podwórka","Pod ławką znaleziono trzy kapsle i śrubkę. Śrubka została honorowym członkiem ekipy."],
- ["Skolwin","Wiatr przenosi gazetę","Gazeta odwiedziła pół dzielnicy, zanim wpadła pod płot. Uznano ją za najbardziej mobilnego reportera."],
- ["Dąbie","Mewa nad skupem","Mewa upuściła kapsel przed skupem i czekała na wypłatę. Kasjer odmówił, powołując się na brak dowodu osobistego."],
- ["Niebuszewo","Kolejka do ławki","Z powodu dobrej pogody utworzono nieformalną listę rezerwacji. Pierwsze miejsce zajęła reklamówka."],
- ["Centrum","Zaginiony grosz","Moneta potoczyła się pod krawężnik. Miejscowi poszukiwacze złota już szykują wyprawę."],
- ["Pogodno","Wielka narada pod płotem","Dwa gołębie i sąsiad zgodnie stwierdzili, że pogoda mogłaby być odrobinę lepsza."],
- ["Pomorzany","Wózek na przeglądzie","Wózek do puszek skrzypi w dwóch tonacjach. Mechanik orzekł, że to wyposażenie muzyczne."],
- ["Słoneczne","Kiosk bez drobnych","Właściciel zaproponował rozliczenie kapslami. Komisja osiedlowa analizuje kurs wymiany."],
- ["Warszewo","Górka pełna puszek","Podczas wyprawy znaleziono puszkę na samym szczycie. Została odznaczona za wytrwałość."],
- ["Krzekowo","Taboret na wietrze","Stary taboret sam przesunął się po chodniku o pół metra. Właściciel twierdzi, że to nowy model z napędem."]
-];
-// Two editions per six-minute block. A deterministic random split always gives
-// both intervals 60–300 seconds, synchronized across users and server restarts.
-const NEWS_BLOCK_MS=360000;
-function newsSplit(block){
-  const n=createHmac("sha256",process.env.SESSION_SECRET).update("local-news-v2:"+block).digest().readUInt32BE(0);
-  return 60000+n%240001;
-}
-function newsStart(tick){
-  const block=Math.floor(tick/2);
-  return block*NEWS_BLOCK_MS+(tick%2?newsSplit(block):0);
-}
-function newsAt(now=Date.now()){
-  const block=Math.floor(now/NEWS_BLOCK_MS),start=block*NEWS_BLOCK_MS,split=start+newsSplit(block),tick=block*2+(now>=split?1:0);
-  return {tick,fiction:true,nextAt:newsStart(tick+1),serverNow:now,items:[0,1,2].map(i=>{
-    const edition=tick-i,index=((edition*7)%NEWS.length+NEWS.length)%NEWS.length;
-    const [place,title,body]=NEWS[index];
-    return {place,title,body,publishedAt:newsStart(edition)};
-  })};
-}
-app.get("/api/news",(_req,res)=>res.json(newsAt()));
+const newsAt=require("./neighborhood-news.cjs").makeNewsFeed(DISTRICTS);
+app.get("/api/news",(req,res)=>{
+ const district=req.query?.district;
+ if(district!==undefined&&!districtById(district))return res.status(400).json({error:"Nieznana dzielnica."});
+ res.set("Cache-Control","no-store");
+ res.json(newsAt(Date.now(),district));
+});
 app.get("/api/market",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>marketQuote(Date.now(),p.district,skillLevels(p).wise===1)));
 app.post("/api/districts/travel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const d=districtById(req.body?.district),mode=req.body?.mode;checkDistrict(d,p);

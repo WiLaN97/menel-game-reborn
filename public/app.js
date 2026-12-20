@@ -22,7 +22,7 @@ function renderPlayer(p){const oldJourney=player?.journey,changedDistrict=player
  $("#starterPanel").classList.toggle("hidden",p.xp>0);
  if(p.weather){const w=p.weather,txt=w.name+" · "+(w.bonus>0?"+":"")+w.bonus+"% puszek";$("#cityWeather").textContent=txt;$("#collectWeather").textContent="Pogoda w grze: "+txt;}
  if(oldJourney&&!p.journey){selectedId=p.district.id;$("#gameMsg").textContent=p.travelNote||"Dotarłeś na miejsce."}
- if(p.journey)selectedId=p.journey.destination.id;$("#headerXP").textContent=p.xp+" XP";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#settingsLogin").textContent=p.loginName||p.username;renderLevels();$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"/"+p.powerMax;renderDistrict(p.district);renderCondition();renderInventory();renderWeapons();renderMusic();renderPets();renderProfile();renderMelina();renderSkills();renderExtras();if(changedDistrict){market=null;$("#marketBars").replaceChildren();$("#marketTrend").textContent="";$("#marketClock").textContent="—";renderScrap();loadMarket()}}
+ if(p.journey)selectedId=p.journey.destination.id;$("#headerXP").textContent=p.xp+" XP";$("#username").textContent=p.username;$("#settingsUser").textContent=p.username;$("#settingsLogin").textContent=p.loginName||p.username;renderLevels();$("#cash").textContent=money(p.cashCents);$("#cans").textContent=p.cans;$("#level").textContent=p.level;$("#energy").textContent=p.energy+"/"+p.powerMax;renderDistrict(p.district);renderCondition();renderInventory();renderWeapons();renderMusic();renderPets();renderProfile();renderMelina();renderSkills();renderExtras();if(changedDistrict){market=null;$("#marketBars").replaceChildren();$("#marketTrend").textContent="";$("#marketClock").textContent="—";renderScrap();loadMarket();news=null;$("#newsStories").textContent="Redakcja zbiera wieści z dzielnicy…";loadNews()}}
 const CITY_SCENES=new Set(["stolczyn","skolwin","golecino-goclaw","zelechowa","niebuszewo","warszewo","centrum","stare-miasto","pogodno","pomorzany","dabie","sloneczne","krzekowo","bukowe","gumience","arkonskie","plonia","zdroje","podjuchy","osow","zalom"]);
 function renderDistrict(d){if(!d)return;const scene=$("#cityScene");scene.className="city-scene scene-"+(CITY_SCENES.has(d.id)?d.id:"stolczyn");scene.setAttribute("aria-label","Widok dzielnicy "+d.name);$("#headerDistrict").textContent=d.name;$("#panoramaDistrict").textContent=d.name;$("#districtName").textContent=d.name;$("#districtDescription").textContent=d.description;renderMap();renderScrap()}
 $("#headerProfile").onclick=()=>navigate("profile");
@@ -664,10 +664,29 @@ $("#openWorkBanner").onclick=()=>{if(player?.work?.kind==="risk"){navigate("acti
 setInterval(()=>{if(player&&($("#page-career").classList.contains("active")||$("#page-profile").classList.contains("active")))loadCareer()},30000);
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-// A synchronized fictional local news edition every 10 minutes.
-function newsTick(){if(!news)return;const remaining=news.nextAt-(Date.now()+clockOffset);if(player&&remaining<=0&&!newsLoading&&Date.now()-newsAttempt>3000)loadNews()}
-async function loadNews(){if(newsLoading)return;newsLoading=true;newsAttempt=Date.now();try{const data=await api("/api/news");if(!news||news.tick!==data.tick){const date=new Intl.DateTimeFormat("pl-PL",{timeZone:"Europe/Warsaw",hour:"2-digit",minute:"2-digit"});$("#newsStories").replaceChildren(...data.items.map((item,i)=>{const a=document.createElement("article");a.className="news-story"+(!i?" latest":"");const meta=document.createElement("div");meta.className="news-meta";meta.textContent=item.place+" · "+date.format(new Date(item.publishedAt));const h=document.createElement("h3");h.textContent=item.title;const p=document.createElement("p");p.textContent=item.body;a.append(meta,h,p);return a}))}news=data;clockOffset=data.serverNow-Date.now();newsTick()}catch(e){if(!news)$("#newsStories").textContent="Redakcja chwilowo niedostępna. Kolejna próba za chwilę."}finally{newsLoading=false}}
-setInterval(()=>{if(player)loadNews()},30000);
+// A shared district-specific edition on every minute boundary.
+function newsTick(){
+ if(!player?.district||newsLoading||Date.now()-newsAttempt<3000)return;
+ if(!news||news.district!==player.district.id||news.nextAt<=Date.now()+clockOffset)loadNews();
+}
+async function loadNews(){
+ if(!player?.district||newsLoading)return;
+ const district=player.district.id;newsLoading=true;newsAttempt=Date.now();
+ try{
+  const data=await api("/api/news?district="+encodeURIComponent(district));
+  if(player?.district?.id!==district||data.district!==district)return;
+  if(!news||news.tick!==data.tick||news.district!==data.district){
+   const date=new Intl.DateTimeFormat("pl-PL",{timeZone:"Europe/Warsaw",hour:"2-digit",minute:"2-digit"});
+   $("#newsStories").replaceChildren(...data.items.map((item,i)=>{
+    const a=document.createElement("article");a.className="news-story"+(!i?" latest":"");
+    const meta=document.createElement("div");meta.className="news-meta";meta.textContent=item.place+" · "+date.format(new Date(item.publishedAt));
+    const h=document.createElement("h3");h.textContent=item.title;const p=document.createElement("p");p.textContent=item.body;a.append(meta,h,p);return a;
+   }));
+  }
+  news=data;clockOffset=data.serverNow-Date.now();
+ }catch(e){if(!news&&player?.district?.id===district)$("#newsStories").textContent="Redakcja chwilowo niedostępna. Kolejna próba za chwilę."}
+ finally{newsLoading=false;if(player?.district?.id&&player.district.id!==district)loadNews()}
+}
 
 // The illustrated vector map is drawn directly into the page; no old raster is loaded.
 function updateMapSelection(){if(!mapDrawn||!player)return;document.querySelectorAll("#mapCanvas .district-shape, #mapCanvas .map-label-chip").forEach(el=>{const d=districts.find(x=>x.id===el.dataset.id);el.classList.remove("locked");el.classList.toggle("chosen",!!d&&d.id===selectedId);if(d&&el.classList.contains("district-shape"))el.setAttribute("aria-pressed",String(d.id===selectedId))})}
