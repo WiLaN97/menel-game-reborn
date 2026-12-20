@@ -564,13 +564,13 @@ const BEG_CONTAINERS=[
 const begContainer=p=>BEG_CONTAINERS[Math.max(0,Math.min(BEG_CONTAINERS.length-1,(p.beg_container||1)-1))];
 const begSpot=p=>BEG_SPOTS[Math.max(0,Math.min(BEG_SPOTS.length-1,(p.beg_spot||1)-1))];
 const WORK=[
- {id:"papers",name:"Sortowanie makulatury",minutes:30,mp:3,minXP:0,cents:420,xp:10},
- {id:"stairs",name:"Zamiatanie klatek",minutes:60,mp:5,minXP:100,cents:950,xp:24},
- {id:"crates",name:"Rozładunek skrzynek",minutes:120,mp:8,minXP:600,cents:2800,xp:55},
- {id:"garden",name:"Porządki na działkach",minutes:180,mp:12,minXP:1800,cents:6500,xp:100},
- {id:"garage",name:"Porządki w garażu",minutes:360,mp:24,minXP:5000,cents:19500,xp:230},
- {id:"yard",name:"Sortownia złomu",minutes:480,mp:32,minXP:15000,cents:34000,xp:350},
- {id:"warehouse",name:"Nocna zmiana w magazynie",minutes:720,mp:48,minXP:35000,cents:65000,xp:550}
+ {id:"papers",name:"Sortowanie makulatury",description:"W punkcie skupu posegreguj gazety, karton i zużyte opakowania.",minutes:30,mp:3,cents:420,xp:10},
+ {id:"stairs",name:"Zamiatanie klatek",description:"Dozorca potrzebuje pomocy w sprzątaniu klatek schodowych i wejść do bloków.",minutes:60,mp:5,cents:950,xp:24},
+ {id:"crates",name:"Rozładunek skrzynek",description:"Na targowisku czeka dostawa towaru. Pomóż przenieść skrzynki na stoiska.",minutes:120,mp:8,cents:2800,xp:55},
+ {id:"garden",name:"Porządki na działkach",description:"W ogródkach działkowych trzeba uprzątnąć liście, gałęzie i przygotować grządki.",minutes:180,mp:12,cents:6500,xp:100},
+ {id:"garage",name:"Porządki w garażu",description:"Właściciel warsztatu zleca uporządkowanie narzędzi, części i zbędnych przedmiotów.",minutes:360,mp:24,cents:19500,xp:230},
+ {id:"yard",name:"Sortownia złomu",description:"Na skupie oddziel metal od pozostałych materiałów i przygotuj paczki do odbioru.",minutes:480,mp:32,cents:34000,xp:350},
+ {id:"warehouse",name:"Nocna zmiana w magazynie",description:"Pomóż przy układaniu dostaw i przygotowaniu przesyłek na kolejną zmianę.",minutes:720,mp:48,cents:65000,xp:550}
 ];
 // Original fictional action scenarios; outcomes are abstract game rolls.
 const RISK_ACTIONS=[
@@ -1445,7 +1445,7 @@ app.post("/api/work/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const w=WORK.find(x=>x.id===req.body?.id);
  if(!w)throw new GameError("Nieznana fucha.");
  if(p.work_key||await getJob(c,p.id))throw new GameError("Najpierw zakończ aktualne zajęcie.");
- if(p.xp<w.minXP||p.energy<w.mp)throw new GameError("Brakuje doświadczenia lub MenelPower.");
+ if(p.energy<w.mp)throw new GameError("Potrzebujesz "+w.mp+" MP.");
  const reward=boundedRoll(w.cents,.20,1),end=new Date(Date.now()+w.minutes*60000);
  const q=await c.query("UPDATE players SET work_key=$1,work_ends_at=$2,work_reward=$3,energy=energy-$4 WHERE id=$5 RETURNING *",[w.id,end,reward,w.mp,p.id]);
  return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto: "+w.name+"."};

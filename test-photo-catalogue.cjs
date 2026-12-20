@@ -9,3 +9,14 @@ test("each previously illustrated item has a dedicated real photo and credit, wi
  const credits=fs.readFileSync("public/item-photo-credits.html","utf8");
  const hashes=new Set();for(const id of ids){const path="public/images/photos-v34/"+id+".webp",b=fs.readFileSync(path);assert(b.length>100);assert.equal(b.toString("ascii",8,12),"WEBP");const hash=crypto.createHash("sha256").update(b).digest("hex");assert(!hashes.has(hash),id);hashes.add(hash);assert(credits.includes('src="/images/photos-v34/'+id+'.webp"'));}
 });
+test("work jobs have individual local JPEG photos and attribution",()=>{
+ const credits=fs.readFileSync("public/work-photo-credits.html","utf8");
+ const hashes=new Set();
+ for(const id of ["papers","stairs","crates","garden","garage","yard","warehouse"]){
+  const path="public/images/work-v44/"+id+".jpg",b=fs.readFileSync(path);
+  assert(b.length>1000);assert.equal(b.subarray(0,3).toString("hex"),"ffd8ff");
+  const hash=crypto.createHash("sha256").update(b).digest("hex");
+  assert(!hashes.has(hash),id);hashes.add(hash);
+  assert(credits.includes('src="/images/work-v44/'+id+'.jpg"'));
+ }
+});

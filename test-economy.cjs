@@ -22,6 +22,7 @@ const db={async query(sql,args){
  if(sql.startsWith("UPDATE players SET energy=$1,power_updated_at=$2")){Object.assign(player,{energy:args[0],power_updated_at:args[1],power_day:args[2],training_skill:args[5],training_ends_at:args[6],skill_eagle:args[3],skill_wise:args[4],skill_contacts:args[7],skill_focus:args[8],skill_resourceful:args[9],skill_attack:args[10],skill_defense:args[11],skill_dexterity:args[13],skill_education:args[14],skill_music:args[15],skill_pickpocket:args[16]});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,supplies=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],supplies:JSON.parse(args[2])});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET intoxication=$1,supplies=$2")){Object.assign(player,{intoxication:args[0],supplies:JSON.parse(args[1])});return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET work_key=$1,work_ends_at=$2,work_reward=$3,energy=energy-$4")){Object.assign(player,{work_key:args[0],work_ends_at:args[1],work_reward:args[2],energy:player.energy-args[3]});return {rows:[player]}}
  if(sql.startsWith("SELECT * FROM collection_jobs"))return {rows:job?[job]:[]};
  if(sql.startsWith("DELETE FROM collection_jobs")){job=null;return {rows:[]}}
  if(sql.startsWith("UPDATE players SET cans=cans+$1")){Object.assign(player,{cans:player.cans+args[0],xp:player.xp+args[1],supplies:JSON.parse(args[3]),last_find:args[4],collectibles:JSON.parse(args[5])});return {rows:[player]}}
@@ -210,4 +211,17 @@ test("MenelPower respects housing cap, never banks unused ticks, and still adds 
  })()`,context);
  assert.equal(data.full.energy,100);assert.equal(data.afterSpend.energy,95);assert.equal(data.afterTick.energy,99);
  assert.equal(data.capped.energy,100);assert.equal(data.daily.energy,9); // 5 MP half-hour tick + 4 MP comfort
+});
+
+test("all work offers are available at zero XP, but still require MP and no simultaneous activity",async()=>{
+ const work=vm.runInContext("WORK",context);assert.equal(work.length,7);assert(work.every(w=>!("minXP" in w)&&w.description));
+ job=null;
+ for(const w of work){
+  player={id:1,username:"Tester",district:"stolczyn",cash:10,cash_grosze:0,xp:0,energy:100,cans:0};
+  const started=await routes["/api/work/start"]({body:{id:w.id}},{});assert.equal(started.player.work.id,w.id);assert.equal(player.energy,100-w.mp);assert.equal(player.xp,0);assert(player.work_reward>=Math.floor(w.cents*.8)&&player.work_reward<=Math.ceil(w.cents*1.2));
+  await assert.rejects(routes["/api/work/start"]({body:{id:w.id}},{}),/zakończ aktualne zajęcie/);
+ }
+ player={id:1,username:"Tester",district:"stolczyn",cash:10,cash_grosze:0,xp:0,energy:47,cans:0};
+ await assert.rejects(routes["/api/work/start"]({body:{id:"warehouse"}},{}),/48 MP/);
+ assert.equal(player.energy,47);assert(!player.work_key);
 });

@@ -1378,3 +1378,10 @@ body:not(.auth-screen):not(.chat-closed) .shell,body:not(.auth-screen).chat-clos
 #game .online-toolbar .toolbar-logout{background:linear-gradient(#777,#404040);color:#f2f2f2;border:1px solid #777;border-right-color:#333;border-bottom-color:#333;border-radius:0;box-shadow:none;text-shadow:0 1px #333;font:12px/1.2 Arial,Helvetica,sans-serif;padding:3px 8px;min-height:24px}
 body.chat-closed #game .online-toolbar{right:7px}
 @media(max-width:760px){#game .online-toolbar,body.chat-closed #game .online-toolbar{right:7px;top:3px}}
+
+/* 0.44 — Work catalogue uses the same photographic list as housing and equipment. */
+#game .work-list{grid-template-columns:1fr;gap:4px}
+#game .work-card .work-pay{color:#d3d3d3}
+#game .work-card .work-pay b{color:#a7cd94}
+#game .work-card .work-photo{object-fit:contain;object-position:center;background-color:#202020}
+#game #workActive{background:#303030;border-color:#857b65;border-radius:0;color:#ddd;padding:8px;gap:6px}
