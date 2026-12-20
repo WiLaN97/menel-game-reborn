@@ -1185,3 +1185,28 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 
 /* v0.39: visible live MenelPower regeneration countdown */
 #game .hud-stat #energyNext{font-size:10px;line-height:1.15;color:#d9c99c;margin-top:3px;white-space:normal} #game .power-next-clock{font-weight:bold;color:#dfc68e}
+
+/* v0.40: retro PvP scoreboard, round-by-round report and ranking */
+#game .pvp-panel .fight-overview>div{background:#393c34;border-color:#706c5c;border-radius:2px;color:#e8d8ae;padding:9px}
+#game .pvp-record-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0 14px}
+#game .pvp-record-grid>div{display:flex;flex-direction:column;gap:4px;padding:8px;color:#bfb9a6;background:#30332c;border:1px solid #625e51;font-size:12px;min-width:0}
+#game .pvp-record-grid b{color:#f1ddad;overflow-wrap:anywhere}
+#game .pvp-panel .fight-row{border-color:#6e6a58}
+#game .pvp-panel .fight-row small{color:#bdb9ac}
+#game .pvp-report-card{padding:12px;margin:8px 0 16px;border:1px solid #827356;background:#30342c;color:#e6d7b8}
+#game .pvp-report-fighters{display:grid;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);align-items:center;gap:10px}
+#game .pvp-fighter{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;background:#292d26;border:1px solid #706c5c;padding:9px}
+#game .pvp-fighter-winner{border-color:#73945b}
+#game .pvp-fighter h3{margin:5px 0;color:#ead6a1;font-size:15px;overflow-wrap:anywhere;max-width:100%}
+#game .pvp-fighter p,#game .pvp-fighter small{font-size:11px;color:#d4cbb7;margin:4px 0}
+#game .pvp-avatar{width:72px;height:85px;object-fit:contain;background:#20231f;border:2px solid #a49170}
+#game .pvp-fighter progress{width:100%;height:13px;accent-color:#779a57}
+#game .pvp-vs{text-align:center;color:#c3a979}
+#game .pvp-report-reward{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+#game .pvp-report-reward>span{display:flex;flex-direction:column;gap:4px;padding:7px;background:#282c25;border:1px solid #625e51;font-size:12px;min-width:0}
+#game .pvp-rounds{margin-top:12px}
+#game .pvp-rounds summary{cursor:pointer;color:#e3c88e;font-weight:bold}
+#game .pvp-round{border-bottom:1px solid #565a4c;padding:7px 3px;font-size:12px}
+#game .pvp-round p{margin:4px 0;color:#e4ddcb}
+#game .pvp-round small{color:#b9b399}
+@media(max-width:600px){#game .pvp-record-grid,#game .pvp-report-reward{grid-template-columns:repeat(2,minmax(0,1fr))}#game .pvp-report-fighters{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:4px}#game .pvp-fighter{padding:5px}}

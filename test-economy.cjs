@@ -4,7 +4,7 @@ const routes={};
 const stub={set(){},use(){},get(){},post(path,...hs){routes[path]=hs.at(-1)},listen(){}};
 const express=()=>stub;express.json=express.static=()=>()=>{};
 class Pool{async query(){return {rows:[],rowCount:0}}}
-const mocks={"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
+const mocks={"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 let player,job,chatEvents=[],saleEvents=[];
 const db={async query(sql,args){
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,defense_key=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],defense_key:args[2],defense_ends_at:args[3]});return {rows:[player]}}
@@ -162,12 +162,12 @@ test("defense protects only the defending player; activates independently, expir
  player={id:1,username:"Tester",district:"stolczyn",cash:10000,cash_grosze:0,xp:500,energy:50,cans:12,weapon_key:"pistol",owned_weapons:["pistol"]};
  context.playerForTest=player;context.dbForTest=db;
  const before=vm.runInContext("combatStats(playerForTest)",context);
- const bought=await routes["/api/weapons/defense/buy"]({body:{id:"sign",priceCents:1}},{});assert.equal(bought.player.cashCents,999000);assert.equal(bought.player.combat.attack,before.attack);assert.equal(bought.player.combat.defense,before.defense+12);
+ const bought=await routes["/api/weapons/defense/buy"]({body:{id:"sign",priceCents:1}},{});assert.equal(bought.player.cashCents,999000);assert.equal(bought.player.combat.attack,before.attack);assert.equal(bought.player.combat.defense,before.defense);assert.equal(bought.player.combat.dexterity,before.dexterity+12);assert.equal(vm.runInContext("combatStats(playerForTest,0,false).dexterity",context),before.dexterity);
  assert.equal(bought.player.weapon.key,"pistol");assert.equal(bought.player.activeDefense.endsAt,null);
  await assert.rejects(routes["/api/weapons/defense/buy"]({body:{id:"sand"}},{}),/aktywną ochronę/);
  assert.equal(await vm.runInContext("consumeDefense(dbForTest,playerForTest)",context),true);assert.equal(player.defense_key,null);
- await routes["/api/weapons/defense/buy"]({body:{id:"disguise"}},{});assert.equal(vm.runInContext("combatStats(playerForTest).defense",context),before.defense+15);
- player.defense_ends_at=new Date(Date.now()-1000);assert.equal(vm.runInContext("defenseOf(playerForTest)",context),null);assert.equal(vm.runInContext("combatStats(playerForTest).defense",context),before.defense);
+ await routes["/api/weapons/defense/buy"]({body:{id:"disguise"}},{});assert.equal(vm.runInContext("combatStats(playerForTest).dexterity",context),before.dexterity+15);
+ player.defense_ends_at=new Date(Date.now()-1000);assert.equal(vm.runInContext("defenseOf(playerForTest)",context),null);assert.equal(vm.runInContext("combatStats(playerForTest).dexterity",context),before.dexterity);
 });
 test("begging spots are free to visit from level one, with exact additive bonuses",async()=>{
  player={id:1,username:"Tester",district:"stolczyn",cash:100,cash_grosze:0,xp:300,energy:100,cans:0,beg_spot:1,beg_spot_legacy:5};

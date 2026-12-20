@@ -205,7 +205,7 @@ async function loadDistricts(force=false){if(districtsLoading||districts.length&
 async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();loadChat();loadMail();navigate("city");await loadDistricts(true);loadMarket();loadNews();openCityView(cityView)}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$("#authForm input[name=password]").autocomplete=mode==="login"?"current-password":"new-password";document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
-async function logout(){potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";careerData=null;pvpData=null;gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
+async function logout(){potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";careerData=null;pvpData=null;selectedPvpReport=null;pvpView="fight";gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];await api("/api/logout",{method:"POST"});player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
 function renderDistrictPrices(){
  const el=$("#districtPrices");if(!player)return;
  if(!player.skills?.levels?.wise){el.innerHTML='<p class="skill-note">Naucz się Wszechwiedzącego w zakładce Rozwój, aby porównać kursy wszystkich osiedli.</p>';return;}
@@ -438,7 +438,7 @@ function renderProfile(){
   $("#characterHome").textContent=p.melina?.home?.name||"Stołczyn";$("#characterClean").textContent=p.cleanliness+"%";$("#profileCleanBar").value=p.cleanliness;
   $("#profileIntoxication").textContent=p.intoxication+"%";$("#profileEat").textContent="Jedz · "+p.hunger+"%";$("#profileNicotine").textContent=p.nicotine+"%";renderProfileDaily();
   $("#characterPet").innerHTML=pet?petPortrait(pet)+'<div><b>'+esc(p.petNickname||pet.name)+'</b>'+petStats(pet,Math.max(0,(p.petRank||1)-1))+'<p>Aktywny zwierzak</p></div>':'<p>Nie masz aktywnego zwierzaka.</p>';
-  $("#characterAttack").textContent=p.combat.attack;$("#characterDefense").textContent=p.combat.defense;
+  $("#characterAttack").textContent=p.combat.attack;$("#characterDefense").textContent=p.combat.defense;$("#characterDexterity").textContent=p.combat.dexterity||0;
   $("#characterDonation").textContent="+"+donationBonus()+"% · +"+money(p.begSpot?.bonusCents||0);$("#characterCollectionBonus").textContent="+"+collectionBonus()+"%";$("#characterPetCount").textContent=(p.ownedPets||[]).length;
   renderProfileActivity();renderActions();
   const weapon=p.weapon,home=p.melina?.home;
@@ -522,19 +522,47 @@ async function featureAction(url,body,after){
 function cashInput(id){const n=Number($(id).value);return Number.isFinite(n)?Math.round(n*100):0}
 $("#stashDeposit").onclick=()=>featureAction("/api/stash",{action:"deposit",amountCents:cashInput("#stashAmount")},()=>{$("#stashAmount").value=""});
 $("#stashWithdraw").onclick=()=>featureAction("/api/stash",{action:"withdraw",amountCents:cashInput("#stashAmount")},()=>{$("#stashAmount").value=""});
-async function loadPvp(){try{pvpData=await api("/api/pvp");renderPvp()}catch(e){$("#pvpStatus").textContent=e.message}}
+let pvpView="fight",selectedPvpReport=null,pvpLoading=false;
+function selectPvpView(view){pvpView=view;for(const [id,v] of [["pvpFight","fight"],["pvpHistory","history"],["pvpRanking","ranking"]]){$("#"+id+"Tab").classList.toggle("selected",view===v);$("#"+id+"Pane").classList.toggle("hidden",view!==v)}renderPvp()}
+async function loadPvp(){
+ if(!player||pvpLoading)return;pvpLoading=true;const id=player.id;
+ try{const d=await api("/api/pvp");if(player?.id!==id)return;pvpData=d;renderPvp()}catch(e){$("#pvpStatus").textContent=e.message}finally{pvpLoading=false}
+}
+function reportOutcome(r){
+ if(!r.winner)return "Remis";
+ return String(r[r.winner]?.id)===String(player?.id)?"Wygrana":"Przegrana";
+}
+function renderPvpReport(report){
+ const box=$("#pvpReport");if(!report){box.innerHTML="<p>Wybierz raport z historii pojedynków.</p>";return;}
+ const sides=["attacker","defender"],outcome=reportOutcome(report),me=sides.find(x=>String(report[x]?.id)===String(player?.id)),reward=report.rewards?.[me]||{},win=outcome==="Wygrana",draw=outcome==="Remis";
+ const portrait=side=>{
+  const p=report[side],stats=report.stats[side],hp=report.hp[side],winner=report.winner===side;
+  return '<div class="pvp-fighter '+(winner?'pvp-fighter-winner':'')+'"><img src="/images/avatar-shared-v32.webp" alt="" class="pvp-avatar"><h3>'+esc(p.name)+'</h3><small>Poziom '+p.level+' · '+(side==="attacker"?"Atakujący":"Broniący")+'</small><p>ATT '+stats.attack+' · DEF '+stats.defense+' · DEX '+stats.dexterity+'</p><progress value="'+hp+'" max="100" aria-label="Pozostałe HP"></progress><b>'+hp+' / 100 HP</b></div>';
+ };
+ box.innerHTML='<article class="pvp-report-card"><h2 class="'+(draw?'':win?'market-up':'market-down')+'">'+outcome+'</h2><div class="pvp-report-fighters">'+portrait("attacker")+'<b class="pvp-vs">VS</b>'+portrait("defender")+'</div><p>'+report.rounds.length+' rund'+(report.defenseUsed?' · Wykorzystano ochronę: '+esc(report.defenseUsed):'')+'</p><div class="pvp-report-reward"><span>Gotówka <b>'+(draw?'0,00 zł':(win?'+':'−')+money(report.rewards.lootCents))+'</b></span><span>XP <b>+'+(reward.xp||0)+'</b></span><span>Punkty PvP <b>'+((reward.ratingDelta||0)>=0?'+':'')+(reward.ratingDelta||0)+'</b></span><span>MP <b>'+(me==="attacker"?'−'+report.mpCost:'0')+'</b></span></div><details class="pvp-rounds" open><summary>Przebieg walki</summary>'+report.rounds.map(round=>'<div class="pvp-round"><b>Runda '+round.round+'</b>'+round.actions.map(a=>'<p>'+esc(report[a.by].name)+': '+(a.hit?(a.critical?'trafienie krytyczne':'trafienie')+' · −'+a.damage+' HP':'unik przeciwnika')+'</p>').join("")+'<small>'+esc(report.attacker.name)+': '+round.hp.attacker+' HP · '+esc(report.defender.name)+': '+round.hp.defender+' HP</small></div>').join("")+'</details></article>';
+}
 function renderPvp(){if(!player)return;const p=player,pvp=p.pvp,stats=pvpData?.stats||p.combat;
- $("#pvpAttack").textContent=stats.attack;$("#pvpDefense").textContent=stats.defense;$("#pvpWins").textContent=pvp.wins;$("#pvpLosses").textContent=pvp.losses;
+ $("#pvpAttack").textContent=stats.attack;$("#pvpDefense").textContent=stats.defense;$("#pvpDexterity").textContent=stats.dexterity||0;$("#pvpRating").textContent=pvp.rating||0;$("#pvpWins").textContent=pvp.wins;$("#pvpLosses").textContent=pvp.losses;$("#pvpDraws").textContent=pvp.draws||0;$("#pvpWinRate").textContent=(pvp.winRate||0)+"%";$("#pvpLootWon").textContent=money(pvp.lootWon||0);$("#pvpLootLost").textContent=money(pvp.lootLost||0);$("#pvpStreak").textContent=pvp.streak||0;$("#pvpBestStreak").textContent=pvp.bestStreak||0;
  $("#pvpToggle").textContent=pvp.enabled?"Wyłącz pojedynki":"Włącz pojedynki";$("#pvpToggle").disabled=featureBusy||(!pvp.enabled&&p.level<2);
- const eligible=pvp.enabled&&!job&&!p.work&&!p.journey&&p.energy>=10&&Date.now()+clockOffset>=pvp.nextAt;
+ const eligible=pvp.enabled&&!job&&!p.work&&!p.journey&&p.energy>=10&&pvp.nextAt<=Date.now()+clockOffset&&!featureBusy;
  const targets=pvpData?.targets||[];
- $("#pvpTargets").innerHTML=targets.map(t=>'<div class="fight-row"><div><b>'+esc(t.username)+'</b><small>Poziom '+t.level+' · Obrona '+t.defense+' · Wygrane '+t.wins+'</small></div><button data-fight="'+esc(String(t.id))+'" '+(!eligible||featureBusy?'disabled':'')+'>Pojedynek · 10 MP</button></div>').join("")||"<p>Brak dostępnych rywali na tym osiedlu.</p>";
- $("#pvpHistory").innerHTML=(pvpData?.history||[]).map(h=>'<div class="fight-row"><div><b>'+esc(h.attacker)+' kontra '+esc(h.defender)+'</b><small>'+new Date(h.created_at).toLocaleString("pl-PL")+'</small></div><b class="'+(h.won?'market-up':'market-down')+'">'+(h.won?'Wygrana +':'Przegrana −')+money(h.loot_cents)+'</b></div>').join("")||"<p>Brak walk.</p>";
- document.querySelectorAll("[data-fight]").forEach(b=>b.onclick=()=>featureAction("/api/pvp/fight",{id:b.dataset.fight},loadPvp));
+ $("#pvpTargets").innerHTML=targets.map(t=>{const limited=(t.attacksToday||0)>=3;return '<div class="fight-row"><div><b>'+esc(t.username)+'</b><small>Poziom '+t.level+' · ATT '+(t.attack||0)+' · DEF '+t.defense+' · DEX '+(t.dexterity||0)+' · PvP '+(t.rating||0)+'</small><small>Ataki: '+(t.attacksToday||0)+'/3 w ostatnich 24 h</small></div><button data-fight="'+esc(String(t.id))+'" data-limited="'+(limited?'1':'0')+'" '+(!eligible||limited?'disabled':'')+'>'+(limited?"Limit ataków":"Pojedynek · 10 MP")+'</button></div>'}).join("")||"<p>Brak dostępnych rywali na tym osiedlu.</p>";
+ const hist=pvpData?.history||[];
+ $("#pvpHistory").innerHTML=hist.map(h=>{const outcome=h.outcome||(h.won?"win":"loss"),label=outcome==="draw"?"Remis":outcome==="win"?"Wygrana":"Przegrana";return '<div class="fight-row"><div><b>'+esc(h.attacker)+' kontra '+esc(h.defender)+'</b><small>'+new Date(h.created_at).toLocaleString("pl-PL")+'</small></div><b class="'+(outcome==="draw"?'':outcome==="win"?'market-up':'market-down')+'">'+label+(outcome==="draw"?'':' '+(outcome==="win"?'+':'−')+money(h.loot_cents))+'</b>'+(h.report?'<button data-pvp-report="'+esc(String(h.id))+'">Raport</button>':'<small>Starszy pojedynek</small>')+'</div>'}).join("")||"<p>Brak walk.</p>";
+ $("#pvpPosition").textContent=pvpData?.position?"Twoja pozycja: "+pvpData.position:"Ranking zostanie wczytany po otwarciu zakładki.";
+ $("#pvpRanking").innerHTML=(pvpData?.ranking||[]).map(r=>'<div class="fight-row pvp-rank-row"><div><b>'+r.position+'. '+esc(r.username)+(r.position===1&&r.wins>0?' · Król Szczecina':'')+'</b><small>Poziom '+r.level+' · W/P/R '+r.wins+'/'+r.losses+'/'+r.draws+' · Rekord serii '+r.bestStreak+'</small></div><b>'+r.rating+' pkt</b></div>').join("")||"<p>Brak graczy w rankingu.</p>";
+ if(pvpView==="history"&&!selectedPvpReport){const h=hist.find(h=>h.report);if(h)selectedPvpReport=h.report}
+ renderPvpReport(selectedPvpReport);
+ document.querySelectorAll("[data-pvp-report]").forEach(b=>b.onclick=()=>{const h=hist.find(x=>String(x.id)===b.dataset.pvpReport);if(h?.report){selectedPvpReport=h.report;renderPvpReport(selectedPvpReport);$("#pvpReport").scrollIntoView?.({behavior:"smooth",block:"start"})}});
+ document.querySelectorAll("[data-fight]").forEach(b=>b.onclick=()=>featureAction("/api/pvp/fight",{id:b.dataset.fight},async d=>{selectedPvpReport=d.report||null;selectPvpView("history");await loadPvp()}));
  extraTick();
 }
 $("#pvpToggle").onclick=()=>featureAction("/api/pvp/toggle",{enabled:!player.pvp.enabled},loadPvp);
 $("#pvpRefresh").onclick=loadPvp;
+$("#pvpFightTab").onclick=()=>selectPvpView("fight");
+$("#pvpHistoryTab").onclick=()=>{selectPvpView("history");loadPvp()};
+$("#pvpRankingTab").onclick=()=>{selectPvpView("ranking");loadPvp()};
+setInterval(()=>{if(player&&$("#page-pvp").classList.contains("active"))loadPvp()},30000);
 async function loadAchievements(){try{achievementData=(await api("/api/achievements")).achievements;renderAchievements()}catch(e){$("#achievementList").textContent=e.message}}
 function renderAchievements(){if(!achievementData.length)return;$("#achievementList").innerHTML=achievementData.map(a=>'<article><h3>'+esc(a.name)+'</h3><p>'+esc(a.description)+'</p><progress value="'+Math.min(a.progress,a.target)+'" max="'+a.target+'"></progress><p>'+Math.min(a.progress,a.target)+' / '+a.target+' · '+money(a.rewardCents)+' · '+a.xp+' XP</p><button data-achievement="'+a.id+'" '+(a.claimed||a.progress<a.target||featureBusy?'disabled':'')+'>'+(a.claimed?"Odebrano":"Odbierz nagrodę")+'</button></article>').join("");document.querySelectorAll("[data-achievement]").forEach(b=>b.onclick=()=>featureAction("/api/achievements/claim",{id:b.dataset.achievement},loadAchievements))}
 async function loadGangs(){try{gangData=await api("/api/gangs");renderGangs()}catch(e){$("#gangs").textContent=e.message}}
@@ -554,7 +582,7 @@ function extraTick(){if(!player)return;careerTick();const now=Date.now()+clockOf
  $("#streetEventHint").textContent=remain>0?"Kolejna okazja za "+countdown(remain):player.journey?"Dostępne po zakończeniu przejazdu.":player.energy<4?"Potrzebujesz 4 MP.":"Rozejrzyj się za okazją. Wynik jest losowy.";
  const wait=player.pvp.nextAt-now,eligible=player.pvp.enabled&&!job&&!player.work&&!player.journey&&player.energy>=10&&wait<=0&&!featureBusy;
  $("#pvpStatus").textContent=!player.pvp.enabled?"Włącz pojedynki, aby walczyć.":job||player.work||player.journey?"Zakończ aktualne zajęcie.":wait>0?"Kolejny pojedynek za "+countdown(wait):player.energy<10?"Brakuje MenelPower.":"Możesz rozpocząć pojedynek.";
- document.querySelectorAll("[data-fight]").forEach(b=>b.disabled=!eligible);
+ document.querySelectorAll("[data-fight]").forEach(b=>b.disabled=!eligible||b.dataset.limited==="1");
 }
 function renderExtras(){if(!player)return;
  $("#stashBalance").textContent=money(player.stashCents);$("#stashLimit").textContent=" / "+money(player.stashMax);

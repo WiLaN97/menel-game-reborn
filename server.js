@@ -9,6 +9,7 @@ const { rateLimit } = require("express-rate-limit");
 const {STARTER_PACK,SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies}=require("./supplies.cjs");
 
 const {COLLECTIBLES,getCollectible,rollCollectible}=require("./collectibles.cjs");
+const {PVP,resolveDuel,duelRewards}=require("./pvp.cjs");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
@@ -416,9 +417,16 @@ const equippedGear=p=>weaponOf(p)?[weaponOf(p)]:[];
 const bagBonus=p=>0;
 const wallet=p=>p.cash*100+(p.cash_grosze||0);
 const stashMax=p=>homeOf(p).stashMax;
-const combatStats=(p,gangLevel=0)=>({attack:5+skillLevels(p).attack+(petOf(p)?.attack||0)+petRankBonus(p)+equippedGear(p).reduce((a,e)=>a+e.attack,0)+gangLevel*2,defense:5+skillLevels(p).defense+(petOf(p)?.defense||0)+petRankBonus(p)+equippedGear(p).reduce((a,e)=>a+e.defense,0)+(homeOf(p).defense||0)+gangLevel*2+defensivePower(p)});
-const fightChance=(a,d)=>Math.max(15,Math.min(85,Math.round(a/(a+d)*100)));
-const fightLoot=p=>Math.max(0,Math.min(500,Math.floor(wallet(p)*.05)));
+function combatStats(p,gangLevel=0,protection=true){
+ const skills=skillLevels(p),pet=petOf(p),shield=protection?defenseOf(p):null,gear=equippedGear(p),rank=petRankBonus(p);
+ return {attack:5+skills.attack+(pet?.attack||0)+rank+gear.reduce((a,e)=>a+e.attack,0)+gangLevel*2,
+ defense:5+skills.defense+(pet?.defense||0)+rank+gear.reduce((a,e)=>a+e.defense,0)+(homeOf(p).defense||0)+gangLevel*2+(shield?.defense||0),
+ dexterity:skills.dexterity+(pet?.donationBonus||0)+rank+(shield?.dexterity||0)};
+}
+const pvpSummary=p=>{
+ const wins=Number(p.pvp_wins)||0,losses=Number(p.pvp_losses)||0,draws=Number(p.pvp_draws)||0,total=wins+losses+draws;
+ return {enabled:!!p.pvp_enabled,wins,losses,draws,rating:Number(p.pvp_rating)||0,lootWon:Number(p.pvp_loot_won)||0,lootLost:Number(p.pvp_loot_lost)||0,streak:Number(p.pvp_streak)||0,bestStreak:Number(p.pvp_best_streak)||0,winRate:total?Math.round(wins*1000/total)/10:0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+PVP.attackCooldownMs:0};
+};
 const GANG_UPGRADES=[0,10000,30000,75000,150000,400000,900000,1800000,3500000,6500000];
 const ACHIEVEMENTS=[
  {id:"first-cans",name:"Pierwszy worek",description:"Zbierz 100 puszek łącznie.",metric:"collected",target:100,rewardCents:500,xp:5},
@@ -740,6 +748,21 @@ async function init() {
       winner_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
       loot_cents INTEGER NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE duel_history ALTER COLUMN winner_id DROP NOT NULL;
+    ALTER TABLE duel_history ALTER COLUMN loot_cents TYPE BIGINT;
+    ALTER TABLE duel_history ADD COLUMN IF NOT EXISTS report JSONB;
+    CREATE INDEX IF NOT EXISTS duel_pair_idx ON duel_history(attacker_id,defender_id,created_at DESC);
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pvp_draws INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pvp_rating INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pvp_loot_won BIGINT NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pvp_loot_lost BIGINT NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pvp_streak INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pvp_best_streak INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS pvp_v40_migrated BOOLEAN NOT NULL DEFAULT false;
+    UPDATE players p SET pvp_loot_won=COALESCE((SELECT SUM(loot_cents) FROM duel_history WHERE winner_id=p.id),0),
+      pvp_loot_lost=COALESCE((SELECT SUM(loot_cents) FROM duel_history WHERE (attacker_id=p.id OR defender_id=p.id) AND winner_id IS NOT NULL AND winner_id<>p.id),0),
+      pvp_rating=p.pvp_wins*8,pvp_v40_migrated=true WHERE NOT p.pvp_v40_migrated;
+    ALTER TABLE players ALTER COLUMN pvp_v40_migrated SET DEFAULT true;
     CREATE INDEX IF NOT EXISTS duel_attacker_idx ON duel_history(attacker_id,created_at DESC);
     CREATE INDEX IF NOT EXISTS duel_defender_idx ON duel_history(defender_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS game_events (
@@ -802,7 +825,7 @@ async function init() {
   `);
 }
 const laundryPrices=p=>({sponge:600+30*Math.floor((p.xp||0)/100),paid:2500+75*Math.floor((p.xp||0)/100)});
-const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:{enabled:!!p.pvp_enabled,wins:p.pvp_wins||0,losses:p.pvp_losses||0,nextAt:p.last_fight_at?new Date(p.last_fight_at).getTime()+180000:0}, streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
+const publicPlayer = p => ({ id: p.id, username: p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: Math.floor(p.xp / 100) + 1, energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -1318,9 +1341,14 @@ app.post("/api/pvp/toggle",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
 }));
 app.get("/api/pvp",auth,async(req,res)=>{
  const p=await me(req);if(!p)return res.status(401).json({error:"Zaloguj się."});
- const own=await gangOf(pool,p.id),r=await pool.query("SELECT p.*,g.level AS gang_level,gm.gang_id FROM players p LEFT JOIN gang_members gm ON gm.player_id=p.id LEFT JOIN gangs g ON g.id=gm.gang_id WHERE p.id<>$1 AND p.pvp_enabled AND p.xp>=100 AND p.district=$2 AND ABS(p.xp/100-$3)<=2 AND p.work_key IS NULL AND p.travel_destination IS NULL AND NOT EXISTS(SELECT 1 FROM collection_jobs j WHERE j.player_id=p.id) AND (p.last_targeted_at IS NULL OR p.last_targeted_at<NOW()-INTERVAL '10 minutes') ORDER BY p.xp LIMIT 40",[p.id,p.district,Math.floor(p.xp/100)]);
- const hist=await pool.query("SELECT d.id,d.created_at,d.loot_cents,d.winner_id,a.username AS attacker,b.username AS defender FROM duel_history d JOIN players a ON a.id=d.attacker_id JOIN players b ON b.id=d.defender_id WHERE d.attacker_id=$1 OR d.defender_id=$1 ORDER BY d.id DESC LIMIT 20",[p.id]);
- res.json({stats:combatStats(p,own?.level||0),gangBonus:(own?.level||0)*2,targets:r.rows.filter(t=>!own||String(t.gang_id)!==String(own.id)).map(t=>({id:t.id,username:t.username,level:Math.floor(t.xp/100)+1,wins:t.pvp_wins,defense:combatStats(t,t.gang_level||0).defense})),history:hist.rows.map(h=>({...h,won:String(h.winner_id)===String(p.id)}))});
+ const own=await gangOf(pool,p.id),r=await pool.query("SELECT p.*,g.level AS gang_level,gm.gang_id,(SELECT COUNT(*)::int FROM duel_history dh WHERE dh.attacker_id=$1 AND dh.defender_id=p.id AND dh.created_at>NOW()-INTERVAL '24 hours') AS attacks_today FROM players p LEFT JOIN gang_members gm ON gm.player_id=p.id LEFT JOIN gangs g ON g.id=gm.gang_id WHERE p.id<>$1 AND p.pvp_enabled AND p.xp>=100 AND p.district=$2 AND ABS(p.xp/100-$3)<=2 AND p.work_key IS NULL AND p.travel_destination IS NULL AND NOT EXISTS(SELECT 1 FROM collection_jobs j WHERE j.player_id=p.id) AND (p.last_targeted_at IS NULL OR p.last_targeted_at<NOW()-INTERVAL '10 minutes') ORDER BY p.xp LIMIT 40",[p.id,p.district,Math.floor(p.xp/100)]);
+ const hist=await pool.query("SELECT d.id,d.created_at,d.loot_cents,d.winner_id,d.report,a.username AS attacker,b.username AS defender,d.attacker_id,d.defender_id FROM duel_history d JOIN players a ON a.id=d.attacker_id JOIN players b ON b.id=d.defender_id WHERE d.attacker_id=$1 OR d.defender_id=$1 ORDER BY d.id DESC LIMIT 50",[p.id]);
+ const ranking=await pool.query("SELECT id,username,xp,pvp_wins,pvp_losses,pvp_draws,pvp_rating,pvp_best_streak FROM players WHERE pvp_enabled OR pvp_wins+pvp_losses+pvp_draws>0 ORDER BY pvp_rating DESC,pvp_wins DESC,id ASC LIMIT 50");
+ const position=await pool.query("SELECT COUNT(*)::int+1 AS place FROM players WHERE (pvp_enabled OR pvp_wins+pvp_losses+pvp_draws>0) AND (pvp_rating>$1 OR (pvp_rating=$1 AND (pvp_wins>$2 OR (pvp_wins=$2 AND id<$3))))",[p.pvp_rating||0,p.pvp_wins||0,p.id]);
+ res.json({stats:combatStats(p,own?.level||0),gangBonus:(own?.level||0)*2,summary:pvpSummary(p),position:position.rows[0].place,
+ targets:r.rows.filter(t=>!own||String(t.gang_id)!==String(own.id)).map(t=>({id:t.id,username:t.username,level:Math.floor(t.xp/100)+1,wins:t.pvp_wins,...combatStats(t,t.gang_level||0),rating:t.pvp_rating,attacksToday:t.attacks_today})),
+ history:hist.rows.map(h=>({...h,loot_cents:Number(h.loot_cents),outcome:h.winner_id==null?"draw":String(h.winner_id)===String(p.id)?"win":"loss"})),
+ ranking:ranking.rows.map((r,i)=>({id:r.id,username:r.username,level:Math.floor(r.xp/100)+1,wins:r.pvp_wins,losses:r.pvp_losses,draws:r.pvp_draws,rating:r.pvp_rating,bestStreak:r.pvp_best_streak,position:i+1}))});
 });
 app.post("/api/pvp/fight",auth,async(req,res)=>{
  const id=String(req.body?.id||""),mine=String(req.session.playerId);
@@ -1331,20 +1359,29 @@ app.post("/api/pvp/fight",auth,async(req,res)=>{
  if(locked.rowCount!==2)throw new GameError("Nie znaleziono gracza.",404);
  const a=await settlePlayer(c,locked.rows.find(x=>String(x.id)===mine)),d=await settlePlayer(c,locked.rows.find(x=>String(x.id)===id));
  if(!a.pvp_enabled||!d.pvp_enabled||a.xp<100||d.xp<100||a.district!==d.district||Math.abs(Math.floor(a.xp/100)-Math.floor(d.xp/100))>2)throw new GameError("Pojedynek niedostępny.");
- if(a.energy<10)throw new GameError("Potrzebujesz 10 MP.");
- if(a.last_fight_at&&Date.now()-new Date(a.last_fight_at).getTime()<180000)throw new GameError("Odczekaj 3 minuty między pojedynkami.");
- if(d.last_targeted_at&&Date.now()-new Date(d.last_targeted_at).getTime()<600000)throw new GameError("Przeciwnik jest chwilowo chroniony.");
- if(a.travel_destination||d.travel_destination||a.work_key||d.work_key||await getJob(c,a.id)||await getJob(c,d.id))throw new GameError("Nie można walczyć podczas zbierania.");
+ if(a.energy<PVP.cost)throw new GameError("Potrzebujesz 10 MP.");
+ if(a.last_fight_at&&Date.now()-new Date(a.last_fight_at).getTime()<PVP.attackCooldownMs)throw new GameError("Odczekaj 3 minuty między pojedynkami.");
+ if(d.last_targeted_at&&Date.now()-new Date(d.last_targeted_at).getTime()<PVP.protectionMs)throw new GameError("Przeciwnik jest chwilowo chroniony.");
+ if(a.travel_destination||d.travel_destination||a.work_key||d.work_key||await getJob(c,a.id)||await getJob(c,d.id))throw new GameError("Nie można walczyć podczas zajęć.");
+ const pair=await c.query("SELECT COUNT(*)::int AS count FROM duel_history WHERE attacker_id=$1 AND defender_id=$2 AND created_at>NOW()-INTERVAL '24 hours'",[a.id,d.id]);
+ if(pair.rows[0].count>=PVP.maxPairAttacks)throw new GameError("Osiągnięto limit 3 ataków na tego rywala w ciągu 24 godzin.");
  const ga=await gangOf(c,a.id),gd=await gangOf(c,d.id);if(ga&&gd&&String(ga.id)===String(gd.id))throw new GameError("Nie walczysz z własną bandą.");
- const chance=fightChance(combatStats(a,ga?.level||0).attack,combatStats(d,gd?.level||0).defense),win=randomInt(0,100)<chance,w=win?a:d,l=win?d:a,loot=fightLoot(l);
- for(const p of [a,d]){
-  const won=String(p.id)===String(w.id),cash=wallet(p)+(won?loot:-loot);
-  await c.query("UPDATE players SET cash=$1,cash_grosze=$2,pvp_wins=pvp_wins+$3,pvp_losses=pvp_losses+$4,xp=xp+$5,energy=energy-$6,last_fight_at=CASE WHEN $7 THEN NOW() ELSE last_fight_at END,last_targeted_at=CASE WHEN $7 THEN last_targeted_at ELSE NOW() END WHERE id=$8",[Math.floor(cash/100),cash%100,won?1:0,won?0:1,won?3:0,String(p.id)===mine?10:0,String(p.id)===mine,p.id]);
+ // The initiator's one-use defensive item does not affect a fight they start.
+ const shield=defenseOf(d),outcome=resolveDuel(combatStats(a,ga?.level||0,false),combatStats(d,gd?.level||0,true));
+ const winner=outcome.winner==="attacker"?a:outcome.winner==="defender"?d:null,loser=outcome.winner==="attacker"?d:outcome.winner==="defender"?a:null;
+ const rewards=duelRewards(outcome,a.pvp_rating,d.pvp_rating,loser?wallet(loser):0),loot=rewards.lootCents;
+ const report={...outcome,attacker:{id:String(a.id),name:a.username,level:Math.floor(a.xp/100)+1},defender:{id:String(d.id),name:d.username,level:Math.floor(d.xp/100)+1},rewards,defenseUsed:shield?.name||null,mpCost:PVP.cost};
+ for(const [side,p] of [["attacker",a],["defender",d]]){
+  const won=outcome.winner===side,lost=!!outcome.winner&&!won,draw=!outcome.winner,initiated=side==="attacker",reward=rewards[side],
+   cash=wallet(p)+(won?loot:lost?-loot:0),streak=won?(p.pvp_streak||0)+1:0;
+  await c.query("UPDATE players SET cash=$1,cash_grosze=$2,pvp_wins=pvp_wins+$3,pvp_losses=pvp_losses+$4,pvp_draws=pvp_draws+$5,xp=xp+$6,energy=energy-$7,pvp_rating=GREATEST(0,pvp_rating+$8),pvp_loot_won=pvp_loot_won+$9,pvp_loot_lost=pvp_loot_lost+$10,pvp_streak=$11,pvp_best_streak=GREATEST(pvp_best_streak,$11),last_fight_at=CASE WHEN $12 THEN NOW() ELSE last_fight_at END,last_targeted_at=CASE WHEN $13 THEN NOW() ELSE last_targeted_at END WHERE id=$14",[Math.floor(cash/100),cash%100,won?1:0,lost?1:0,draw?1:0,reward.xp,initiated?PVP.cost:0,reward.ratingDelta,won?loot:0,lost?loot:0,streak,initiated,lost||!initiated,p.id]);
  }
  await consumeDefense(c,d);
- await c.query("INSERT INTO duel_history(attacker_id,defender_id,winner_id,loot_cents) VALUES($1,$2,$3,$4)",[a.id,d.id,w.id,loot]);
- if(ga&&gd){await c.query("UPDATE gangs SET rivalry_points=rivalry_points+3 WHERE id=$1",[win?ga.id:gd.id]);}
- const q=await c.query("SELECT * FROM players WHERE id=$1",[a.id]);await c.query("COMMIT");res.json({player:publicPlayer(q.rows[0]),won:win,chance,lootCents:loot,message:win?"Wygrana! Zdobyto "+(loot/100).toFixed(2)+" zł.":"Przegrana. Stracono "+(loot/100).toFixed(2)+" zł."});
+ const history=await c.query("INSERT INTO duel_history(attacker_id,defender_id,winner_id,loot_cents,report) VALUES($1,$2,$3,$4,$5) RETURNING id,created_at",[a.id,d.id,winner?.id??null,loot,JSON.stringify(report)]);
+ if(ga&&gd&&winner)await c.query("UPDATE gangs SET rivalry_points=rivalry_points+3 WHERE id=$1",[outcome.winner==="attacker"?ga.id:gd.id]);
+ const q=await c.query("SELECT * FROM players WHERE id=$1",[a.id]);await c.query("COMMIT");
+ const won=outcome.winner==="attacker",draw=!outcome.winner;
+ res.json({player:publicPlayer(q.rows[0]),report:{...report,id:String(history.rows[0].id),createdAt:history.rows[0].created_at},lootCents:loot,won,draw,message:draw?"Remis!":won?"Wygrana! Zdobyto "+(loot/100).toFixed(2)+" zł.":"Przegrana. Stracono "+(loot/100).toFixed(2)+" zł."});
  }catch(e){await c.query("ROLLBACK");if(e instanceof GameError)return res.status(e.status).json({error:e.message});console.error(e);return res.status(500).json({error:"Błąd pojedynku."});}finally{c.release();}
 });
 async function achievementState(db,p){

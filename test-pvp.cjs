@@ -1,0 +1,64 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {PVP,resolveDuel,duelRewards}=require('./pvp.cjs');
+const stats=(attack,defense,dexterity)=>({attack,defense,dexterity});
+test('all misses produce a 10-round draw and no transfers',()=>{
+ const r=resolveDuel(stats(10,10,10),stats(10,10,10),(min,max)=>max-1);
+ assert.equal(r.winner,null);assert.equal(r.rounds.length,PVP.maxRounds);assert.deepEqual(r.hp,{attacker:100,defender:100});
+ assert.deepEqual(duelRewards(r,50,100,100000),{attacker:{ratingDelta:0,xp:0},defender:{ratingDelta:0,xp:0},lootCents:0});
+});
+test('rounds reconcile HP, criticals and rewards; stronger rivals yield greater rewards',()=>{
+ const r=resolveDuel(stats(100,100,50),stats(5,5,0),min=>min);
+ assert.equal(r.winner,'attacker');assert.equal(r.hp.defender,0);
+ const hp={attacker:100,defender:100};
+ for(const round of r.rounds){for(const a of round.actions){assert.equal(a.hit,true);assert.equal(a.critical,true);hp[a.to]-=a.damage;assert.equal(hp[a.to],a.hpAfter);assert(hp[a.to]>=0)}assert.deepEqual(round.hp,hp)}
+ const rew=duelRewards(r,50,0,100019);assert.equal(rew.lootCents,5000);assert.equal(rew.defender.ratingDelta,0);assert(rew.attacker.xp>0);
+ const harder=duelRewards({...r,stats:{attacker:stats(10,10,10),defender:stats(100,100,50)}},50,0,100019);
+ assert(harder.attacker.xp>rew.attacker.xp);assert(harder.attacker.ratingDelta>rew.attacker.ratingDelta);
+});
+test('strongly trained fighters reliably beat beginners but rounds retain randomness',()=>{
+ let seed=1234567;const roll=(min,max)=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return min+seed%(max-min)};
+ let wins=0;for(let i=0;i<200;i++){const r=resolveDuel(stats(100,100,100),stats(10,10,10),roll);if(r.winner==='attacker')wins++;assert(r.rounds.length<=10)}
+ assert(wins>160);
+});
+const vm=require('node:vm'),fs=require('node:fs'),crypto=require('node:crypto');
+const routes={};const stub={set(){},use(){},get(path,...hs){routes['GET '+path]=hs.at(-1)},post(path,...hs){routes['POST '+path]=hs.at(-1)},listen(){}};
+const express=()=>stub;express.json=express.static=()=>()=>{};
+let ps=[],hist=[],pair=0;
+const result=rows=>({rows,rowCount:rows.length});
+const find=id=>ps.find(p=>String(p.id)===String(id));
+const db={release(){},async query(sql,a=[]){
+ if(sql==='BEGIN'||sql==='COMMIT'||sql==='ROLLBACK')return result([]);
+ if(sql.startsWith('SELECT * FROM players WHERE id=ANY'))return result(a[0].map(find).filter(Boolean));
+ if(sql.startsWith('SELECT * FROM players WHERE id=$1'))return result([find(a[0])].filter(Boolean));
+ if(sql.includes('FROM collection_jobs')||sql.startsWith('SELECT g.*,gm.role'))return result([]);
+ if(sql.startsWith('SELECT COUNT(*)::int AS count FROM duel_history'))return result([{count:pair}]);
+ if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,pvp_wins')){
+  const p=find(a[13]);p.cash=a[0];p.cash_grosze=a[1];p.pvp_wins+=a[2];p.pvp_losses+=a[3];p.pvp_draws+=a[4];p.xp+=a[5];p.energy-=a[6];p.pvp_rating+=a[7];p.pvp_loot_won+=a[8];p.pvp_loot_lost+=a[9];p.pvp_streak=a[10];p.pvp_best_streak=Math.max(p.pvp_best_streak,a[10]);if(a[11])p.last_fight_at=new Date();if(a[12])p.last_targeted_at=new Date();return result([]);
+ }
+ if(sql.startsWith('UPDATE players SET defense_key=NULL')){find(a[0]).defense_key=null;return result([])}
+ if(sql.startsWith('INSERT INTO duel_history')){const h={id:hist.length+1,created_at:new Date(),attacker_id:a[0],defender_id:a[1],winner_id:a[2],loot_cents:a[3],report:JSON.parse(a[4]),attacker:find(a[0]).username,defender:find(a[1]).username};hist.push(h);pair++;return result([h])}
+ if(sql.startsWith('SELECT d.id,d.created_at'))return result(hist.filter(h=>[h.attacker_id,h.defender_id].includes(a[0])));
+ if(sql.startsWith('SELECT id,username,xp,pvp_wins'))return result([...ps].sort((a,b)=>b.pvp_rating-a.pvp_rating));
+ if(sql.startsWith('SELECT COUNT(*)::int+1'))return result([{place:1}]);
+ return result([]);
+}};
+class Pool{async query(sql,a){return db.query(sql,a)}async connect(){return db}}
+const mocks={"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
+const context=vm.createContext({require:k=>mocks[k],process:{env:{DATABASE_URL:"test",SESSION_SECRET:"x".repeat(32)},exit(){}},console});
+vm.runInContext(fs.readFileSync('server.js','utf8'),context);
+// Isolate PvP from periodic regeneration, which is covered by economy tests.
+vm.runInContext('settlePlayer=async(c,p)=>p',context);
+const player=id=>({id,username:'Rywal '+id,district:'stolczyn',cash:1000,cash_grosze:0,xp:200,energy:50,cans:0,stash_cents:80000,pvp_enabled:true,pvp_wins:0,pvp_losses:0,pvp_draws:0,pvp_rating:0,pvp_loot_won:0,pvp_loot_lost:0,pvp_streak:0,pvp_best_streak:0});
+const call=async(method,path,id,body={})=>{const res={code:200,status(c){this.code=c;return this},json(b){this.body=b;return this}};await routes[method+' '+path]({session:{playerId:id},body},res);return res};
+test('real PvP route persists a shared report, conserves cash and rejects cooldown and pair abuse',async()=>{
+ ps=[player(1),player(2)];hist=[];pair=0;
+ const r=await call('POST','/api/pvp/fight',1,{id:2});assert.equal(r.code,200);assert.equal(ps[0].energy,40);assert.equal(ps[1].energy,50);
+ assert.equal(hist.length,1);assert(r.body.report.rounds.length>0);assert.equal(ps.reduce((n,p)=>n+p.cash*100+p.cash_grosze,0),200000);assert.equal(ps[0].stash_cents,80000);assert.equal(ps[1].stash_cents,80000);
+ for(const p of ps)assert.equal(p.pvp_wins+p.pvp_losses+p.pvp_draws,1);
+ assert.equal((await call('POST','/api/pvp/fight',1,{id:2})).code,400);
+ ps[0].last_fight_at=null;assert.equal((await call('POST','/api/pvp/fight',1,{id:2})).code,400);
+ ps[1].last_targeted_at=null;pair=3;
+ const limited=await call('POST','/api/pvp/fight',1,{id:2});assert.equal(limited.code,400);assert.match(limited.body.error,/limit 3/);assert.equal(hist.length,1);assert.equal(ps[0].energy,40);
+ for(const id of [1,2]){const response=await call('GET','/api/pvp',id);assert.equal(response.code,200);assert.equal(response.body.history.length,1);assert.deepEqual(response.body.history[0].report,hist[0].report)}
+});
