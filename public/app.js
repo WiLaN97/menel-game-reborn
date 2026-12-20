@@ -235,7 +235,7 @@ async function loadDistricts(force=false){if(districtsLoading||districts.length&
 async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();if(sharedId48())openPublic48(sharedId48(),true);return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();presencePaused=false;loadPvp();loadPresence();loadChat();loadMail();navigate("city");await loadDistricts(true);loadMarket();loadNews();openCityView(cityView);if(sharedId48())openPublic48(sharedId48())}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$("#authForm input[name=password]").autocomplete=mode==="login"?"current-password":"new-password";document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
-async function logout(){equipment55=null;market55=null;events55=null;crafting48=null;gang48=null;pet48=null;profileEditId=null;publicProfileId=null;potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";inventorySection="items";gangView="own";careerData=null;pvpData=null;selectedPvpReport=null;pvpView="fight";gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];presencePaused=true;await presenceRequest;try{await api("/api/logout",{method:"POST"})}catch(e){presencePaused=false;loadPresence();$("#gameMsg").textContent=e.message;return}$("#onlineCount").textContent="—";player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
+async function logout(){for(const [kind,state] of Object.entries(rankingState)){state.page=0;state.sort=kind==="players"?"xp":"points";state.dir="desc";state.request++}equipment55=null;market55=null;events55=null;crafting48=null;gang48=null;pet48=null;profileEditId=null;publicProfileId=null;potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";inventorySection="items";gangView="own";careerData=null;pvpData=null;selectedPvpReport=null;pvpView="fight";gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];presencePaused=true;await presenceRequest;try{await api("/api/logout",{method:"POST"})}catch(e){presencePaused=false;loadPresence();$("#gameMsg").textContent=e.message;return}$("#onlineCount").textContent="—";player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
 function renderDistrictPrices(){
  const el=$("#districtPrices");if(!player)return;
  if(!player.skills?.levels?.wise){el.innerHTML='<p class="skill-note">Naucz się Wszechwiedzącego w zakładce Rozwój, aby porównać kursy wszystkich dzielnic.</p>';return;}
@@ -551,7 +551,7 @@ function renderPets(){
  })
 }
 $("#petsAvailable").onchange=renderPets;
-async function loadRanking(){const kind=$("#ranking55Select").value;if(kind&&kind!=="xp"&&kind!=="1"){return loadRanking55(kind)}const d=await api("/api/leaderboard");if($("#ranking55Select").value!==kind)return;$("#leaderboard").innerHTML=d.players.map(p=>"<li><b>"+esc(p.username)+"</b> "+(p.id?'<button data-public48="'+esc(String(p.id))+'">Profil</button>':"")+" — lvl "+p.level+" · "+p.xp+" XP</li>").join("")||"<li>Jeszcze pusto.</li>";document.querySelectorAll("[data-public48]").forEach(b=>b.onclick=()=>openPublic48(b.dataset.public48))}
+async function loadRanking(){return Promise.all([loadRankingTable("players"),loadRankingTable("gangs")])}
 const gearArt=g=>'<span class="gear-art gear-art-'+g.art+'" role="img" aria-label="'+esc(g.name)+'"></span>';
 const gearStats=g=>[g.attack?"Atak +"+g.attack:"",g.defense?"Obrona +"+g.defense:"",g.bonus?"Puszki +"+g.bonus+"%":""].filter(Boolean).join(" · ");
 async function featureAction(url,body,after){
@@ -863,8 +863,9 @@ function loadDonations48(){return loadPanel48("donation","/api/donations",d=>{
  $("#donationRecent").innerHTML=d.recent.map(r=>row48(r.username,e48(new Date(r.created_at).toLocaleString("pl-PL")),money(r.amount))).join("")||"<p>Brak otrzymanych datków.</p>";
 })}
 function sharedId48(){try{return new URLSearchParams(window.location?.search||"").get("menel")}catch{return null}}
-async function openPublic48(id,preview=false){
- if(!/^\d{1,15}$/.test(String(id)))return;publicProfileId=id;
+let publicBackTab=null;
+async function openPublic48(id,preview=false,backTab=null){
+ if(!/^\d{1,15}$/.test(String(id)))return;publicProfileId=id;publicBackTab=backTab;
  const root=preview?$("#sharedProfilePreview"):$("#publicProfileContent");
  if(preview)root.classList.remove("hidden");else navigate("public-profile");
  root.textContent="Wczytywanie profilu…";
@@ -874,7 +875,7 @@ async function openPublic48(id,preview=false){
  if($("#publicDonate48"))$("#publicDonate48").onclick=()=>featureAction("/api/donations/send",{id,amountCents:cashInput("#publicAmount48")});
  }catch(e){root.textContent=e.message}
 }
-$("#publicBack").onclick=()=>navigate("profile");
+$("#publicBack").onclick=()=>{navigate("profile");if(publicBackTab==="ranking")chooseSub("profile","ranking");publicBackTab=null};
 $("#profilePublicOpen").onclick=()=>openPublic48(player.id);
 $("#publicSearch").onclick=async()=>{try{const d=await api("/api/players/search?q="+encodeURIComponent($("#publicSearchName").value));$("#publicSearchResults").innerHTML=d.players.map(p=>row48(p.name,"Poziom "+p.level,'<button data-public48="'+e48(p.id)+'">Profil</button>')).join("")||"<p>Nie znaleziono graczy.</p>";document.querySelectorAll("[data-public48]").forEach(b=>b.onclick=()=>openPublic48(b.dataset.public48))}catch(e){$("#publicSearchResults").textContent=e.message}};
 function renderSettings48(){if(!player)return;const x=player.expansion48||{},active=x.vacationUntil&&Date.parse(x.vacationUntil)>Date.now()+clockOffset;
@@ -930,10 +931,39 @@ setInterval(async()=>{if(!player||!gang48?.own||!$("#page-gangs").classList.cont
 // 0.55 — separate city tabs and expanded rankings.
 let equipment55=null,market55=null,events55=null,events55Busy=false;
 function rankRows55(rows,weekly=false){return rows.map((r,i)=>'<div class="fight-row"><b>'+(i+1)+'. '+e48(r.username)+'</b><span>'+e48(String(weekly?r.points:r.value))+(weekly?' pkt · '+r.wins+' wygranych':'')+'</span></div>').join("")||"<p>Brak wyników.</p>"}
-async function loadRanking55(kind){
- try{const d=await api("/api/rankings55?kind="+encodeURIComponent(kind));if($("#ranking55Select").value!==kind)return;$("#leaderboard").innerHTML=d.rows.map((r,i)=>'<li><b>'+e48(r.username)+'</b> · '+e48(String(kind==="weekly"?r.points:r.value))+(kind==="weekly"?' pkt':'')+(kind!=="gangs"?' <button data-public55="'+e48(String(r.id))+'">Profil</button>':'')+'</li>').join("")||"<li>Brak wyników.</li>";document.querySelectorAll("[data-public55]").forEach(b=>b.onclick=()=>openPublic48(b.dataset.public55))}catch(e){if($("#ranking55Select").value===kind)$("#leaderboard").textContent=e.message}
+// Sorting happens server-side, including players outside the currently visible page.
+const rankingState={players:{sort:"xp",dir:"desc",page:0,request:0},gangs:{sort:"points",dir:"desc",page:0,request:0}};
+const rankingColumns={players:["username","level","xp","cans","finds","events","pets","weekly"],gangs:["name","leader","level","members","points"]};
+function rankNumber(value){return Number(value||0).toLocaleString("pl-PL")}
+function rankLink(id,name){return '<a class="ranking-player-link" href="/?menel='+encodeURIComponent(id)+'" data-ranking-profile="'+esc(String(id))+'">'+esc(name)+'</a>'}
+function updateRankHeaders(kind){
+ const state=rankingState[kind];
+ for(const key of rankingColumns[kind]){const th=$("#rank-"+kind+"-"+key),active=state.sort===key;th.setAttribute("aria-sort",active?(state.dir==="asc"?"ascending":"descending"):"none");th.classList.toggle("rank-sorted",active);const marker=th.querySelector("span");if(marker)marker.textContent=active?(state.dir==="asc"?"▲":"▼"):"↕"}
 }
-$("#ranking55Select").onchange=()=>loadRanking().catch(e=>{$("#leaderboard").textContent=e.message});
+function selectRankSort(kind,key){
+ const state=rankingState[kind];if(!state||!rankingColumns[kind].includes(key))return;
+ state.dir=state.sort===key?(state.dir==="asc"?"desc":"asc"):(["username","name","leader"].includes(key)?"asc":"desc");
+ state.sort=key;state.page=0;updateRankHeaders(kind);return loadRankingTable(kind);
+}
+async function loadRankingTable(kind){
+ if(!player)return;const state=rankingState[kind],request=++state.request,account=player.id,root=$("#"+(kind==="players"?"leaderboard":"rankGangBody")),status=$("#rank-"+kind+"-status"),prev=$("#rank-"+kind+"-prev"),next=$("#rank-"+kind+"-next"),columns=rankingColumns[kind].length+1;
+ updateRankHeaders(kind);prev.disabled=next.disabled=true;status.textContent="Wczytywanie…";
+ try {
+ const d=await api("/api/ranking-table?kind="+kind+"&sort="+state.sort+"&dir="+state.dir+"&page="+state.page);
+ if(state.request!==request||player?.id!==account)return;
+ if(!d.rows.length&&state.page>0){state.page--;return loadRankingTable(kind)}
+ const base=d.page*d.pageSize;
+ root.innerHTML=d.rows.map((r,i)=>{
+ const values=kind==="players"?[rankLink(r.id,r.username),...rankingColumns.players.slice(1).map(k=>rankNumber(r[k]))]:[esc(r.name),rankLink(r.leader_id,r.leader),...rankingColumns.gangs.slice(2).map(k=>rankNumber(r[k]))];
+ return '<tr class="'+(kind==="players"&&String(r.id)===String(player.id)?"ranking-self":"")+'"><td>'+(base+i+1)+'</td>'+values.map(v=>'<td>'+v+'</td>').join("")+'</tr>'
+ }).join("")||'<tr><td colspan="'+columns+'">Brak wyników.</td></tr>';
+ root.querySelectorAll?.("[data-ranking-profile]").forEach(a=>a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();openPublic48(a.dataset.rankingProfile,false,"ranking")});
+ status.textContent=d.rows.length?"Strona "+(d.page+1)+" · "+(base+1)+"–"+(base+d.rows.length):"Brak wyników";
+ prev.disabled=d.page===0;next.disabled=!d.hasNext;
+ }catch(e){if(state.request!==request||player?.id!==account)return;root.innerHTML='<tr><td colspan="'+columns+'">'+esc(e.message)+'</td></tr>';status.textContent="Nie udało się wczytać rankingu.";prev.disabled=state.page===0;next.disabled=true}
+}
+document.querySelectorAll("[data-rank-sort]").forEach(b=>b.onclick=()=>selectRankSort(b.dataset.rankKind,b.dataset.rankSort));
+for(const kind of ["players","gangs"]){$("#rank-"+kind+"-prev").onclick=()=>{if(rankingState[kind].page>0){rankingState[kind].page--;loadRankingTable(kind)}};$("#rank-"+kind+"-next").onclick=()=>{rankingState[kind].page++;loadRankingTable(kind)}}
 $("#petDiscipline55").onchange=renderPet48;
 async function loadEquipment55(){try{const id=player?.id,d=await api("/api/equipment55");if(player?.id!==id)return;equipment55=d.catalog;renderEquipment55()}catch(e){$("#equipment55Body").textContent=e.message}}
 function renderEquipment55(){

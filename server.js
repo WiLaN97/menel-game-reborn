@@ -2016,6 +2016,38 @@ app.get("/api/rankings55",auth,async(req,res)=>{
  const r=await pool.query(sql[kind]);res.json({kind,rows:r.rows});
 });
 
+// 0.55.1 — whole-server rankings with allowlisted sorting and stable pagination.
+const RANK_PAGE_SIZE=30;
+const RANK_SORTS={players:{username:"LOWER(username)",level:"xp",xp:"xp",cans:"cans",finds:"finds",events:"events",pets:"pets",weekly:"weekly"},gangs:{name:"LOWER(name)",leader:"LOWER(leader)",level:"level",members:"members",points:"points"}};
+function rankingQuery55(kind,query={}){
+ if(typeof kind!=="string"||!Object.hasOwn(RANK_SORTS,kind))return null;
+ const fields=RANK_SORTS[kind],key=query.sort??(kind==="players"?"xp":"points"),dir=query.dir??"desc",page=Number(query.page??0);
+ if(typeof key!=="string"||!Object.hasOwn(fields,key)||!["asc","desc"].includes(dir)||!Number.isSafeInteger(page)||page<0||page>100000)return null;
+ const sort=fields[key]+" "+dir.toUpperCase()+", id ASC",offset=page*RANK_PAGE_SIZE;
+ const source=kind==="players"?`WITH cans AS (
+ SELECT player_id,SUM(amount)::bigint AS n FROM game_events WHERE event_type='collection' GROUP BY player_id
+ ), events AS (SELECT player_id,COUNT(*)::int AS n FROM city_claims55 GROUP BY player_id),
+ matches AS (
+ SELECT challenger AS id,winner FROM pet_contests48 WHERE created_at >= (date_trunc('week',NOW() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw')
+ UNION ALL SELECT opponent AS id,winner FROM pet_contests48 WHERE created_at >= (date_trunc('week',NOW() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw')
+ ), weekly AS (SELECT id,SUM(CASE WHEN winner=id THEN 3 WHEN winner IS NULL THEN 1 ELSE 0 END)::int AS n FROM matches GROUP BY id),
+ ranked AS (SELECT p.id,p.username,p.xp,COALESCE(c.n,0) AS cans,
+ (SELECT COUNT(*)::int FROM jsonb_each(COALESCE(p.collectibles,'{}'::jsonb)) j WHERE (j.value::text)::int>0) AS finds,
+ COALESCE(e.n,0) AS events,p.pet_competition_wins AS pets,COALESCE(w.n,0) AS weekly
+ FROM players p LEFT JOIN cans c ON c.player_id=p.id LEFT JOIN events e ON e.player_id=p.id LEFT JOIN weekly w ON w.id=p.id)
+ SELECT * FROM ranked`:`WITH ranked AS (
+ SELECT g.id,g.name,g.level,g.rivalry_points AS points,p.id AS leader_id,p.username AS leader,
+ (SELECT COUNT(*)::int FROM gang_members gm WHERE gm.gang_id=g.id) AS members
+ FROM gangs g JOIN players p ON p.id=g.leader_id) SELECT * FROM ranked`;
+ return {sql:source+" ORDER BY "+sort+" LIMIT $1 OFFSET $2",params:[RANK_PAGE_SIZE+1,offset],page,key,dir};
+}
+app.get("/api/ranking-table",auth,async(req,res)=>{
+ const kind=req.query?.kind??"players",q=rankingQuery55(kind,req.query);
+ if(!q)return res.status(400).json({error:"Niepoprawne sortowanie lub strona rankingu."});
+ const result=await pool.query(q.sql,q.params),rows=result.rows.slice(0,RANK_PAGE_SIZE);
+ res.json({kind,page:q.page,sort:q.key,dir:q.dir,pageSize:RANK_PAGE_SIZE,hasNext:result.rows.length>RANK_PAGE_SIZE,rows:kind==="players"?rows.map(p=>({...p,level:levelForXP(p.xp)})):rows});
+});
+
 app.use(express.static("public"));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Błąd serwera. Spróbuj ponownie."});});
 const port=process.env.PORT||3000;

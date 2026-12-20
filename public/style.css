@@ -1536,3 +1536,23 @@ body.chat-closed #game .online-toolbar{right:7px}
 #game #city-equipment55 .expansion-thumb{object-fit:contain;background:#292929}
 #game #events55Body .expansion-row{min-height:58px}
 #game #city-market55 .expansion-copy,#game #events55Body .expansion-copy{overflow-wrap:anywhere}
+
+/* 0.55.1 — sortable leaderboard tables. */
+#game .ranking-section{margin:10px 0 18px}
+#game .ranking-section h3{margin:8px 0;color:#e3ddcf}
+#game .ranking-scroll{max-width:100%;overflow-x:auto;border:1px solid #676157;background:#303030}
+#game .ranking-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums}
+#game .ranking-table th,#game .ranking-table td{padding:7px 8px;border-bottom:1px solid #555;border-right:1px solid #555;text-align:right;white-space:nowrap}
+#game .ranking-table th:nth-child(2),#game .ranking-table td:nth-child(2){text-align:left}
+#game .ranking-table th:first-child,#game .ranking-table td:first-child{text-align:center;width:34px}
+#game .ranking-table th{background:#292929;color:#f2e7d4;text-align:center;padding:0}
+#game .ranking-table th.rank-sorted{background:#66563c;color:#fff4d8}
+#game .panel .ranking-table .rank-sort{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:34px;width:100%;padding:5px 7px;border:0;border-radius:0;background:transparent;color:inherit;box-shadow:none;text-shadow:none;font-size:11px;font-weight:bold;white-space:normal;text-align:left}
+#game .ranking-table .rank-sort:hover{background:#504a3e;color:#fff5da}
+#game .ranking-table .rank-sort span{color:#d9bd89;font-size:10px}
+#game .ranking-table tbody tr:hover{background:#494640}
+#game .ranking-table tbody tr.ranking-self{background:#454b38}
+#game .ranking-table .ranking-player-link{color:#edce9b;font-weight:bold;text-decoration:underline;text-underline-offset:2px}
+#game .ranking-table .ranking-player-link:hover{color:#fff1ca}
+#game .rank-pagination{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px}
+#game .ranking-table .rank-sort:focus-visible,#game .ranking-player-link:focus-visible{outline:2px solid #e6d3ac;outline-offset:-2px}

@@ -119,3 +119,13 @@ test("city collection contract can be claimed only once in the current district 
  ps[0].cans=e.quantity;assert.equal((await call("POST","/api/city55/claim",1,{id:e.id,cycle:e.cycle})).code,400);
  assert.equal(ps[0].cans,e.quantity);
 });
+test("ranking tables sort with allowlisted expressions and stable pagination",()=>{
+ const q=vm.runInContext('rankingQuery55("players",{sort:"cans",dir:"asc",page:2})',context);
+ assert.match(q.sql,/ORDER BY cans ASC, id ASC LIMIT \$1 OFFSET \$2$/);
+ assert.equal(q.params[0],31);assert.equal(q.params[1],60);
+ const l=vm.runInContext('rankingQuery55("players",{sort:"level",dir:"desc"})',context);
+ assert.match(l.sql,/ORDER BY xp DESC, id ASC/);
+ const g=vm.runInContext('rankingQuery55("gangs",{sort:"leader",dir:"asc"})',context);
+ assert.match(g.sql,/ORDER BY LOWER\(leader\) ASC, id ASC/);
+ for(const input of ['rankingQuery55("players",{sort:"xp; DROP TABLE players"})','rankingQuery55("players",{dir:"desc;--"})','rankingQuery55("players",{page:-1})','rankingQuery55("unknown",{})','rankingQuery55("players",{sort:"__proto__"})'])assert.equal(vm.runInContext(input,context),null)
+});
