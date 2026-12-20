@@ -24,11 +24,23 @@ test('strongly trained fighters reliably beat beginners but rounds retain random
 const vm=require('node:vm'),fs=require('node:fs'),crypto=require('node:crypto');
 const routes={};const stub={set(){},use(){},get(path,...hs){routes['GET '+path]=hs.at(-1)},post(path,...hs){routes['POST '+path]=hs.at(-1)},listen(){}};
 const express=()=>stub;express.json=express.static=()=>()=>{};
-let ps=[],hist=[],pair=0,pending=[];
+let ps=[],hist=[],pair=0,pending=[],marketRows=[],cityClaims=[];
 const result=rows=>({rows,rowCount:rows.length});
 const find=id=>ps.find(p=>String(p.id)===String(id));
 const db={release(){},async query(sql,a=[]){
  if(sql==='BEGIN'||sql==='COMMIT'||sql==='ROLLBACK')return result([]);
+ if(sql.startsWith("SELECT COUNT(*)::int AS n FROM market55"))return result([{n:marketRows.filter(r=>r.seller===a[0]&&r.status==="open").length}]);
+ if(sql.startsWith("INSERT INTO market55")){marketRows.push({id:marketRows.length+1,seller:a[0],item:a[1],price:a[2],expires_at:a[3],status:"open"});return result([])}
+ if(sql.startsWith("SELECT seller FROM market55"))return result(marketRows.filter(r=>String(r.id)===String(a[0])&&r.status==="open"&&r.expires_at>Date.now()));
+ if(sql.startsWith("SELECT * FROM market55"))return result(marketRows.filter(r=>String(r.id)===String(a[0])&&String(r.seller)===String(a[1])&&r.status==="open"&&(!sql.includes("expires_at>NOW")||r.expires_at>Date.now())));
+ if(sql.startsWith("UPDATE market55 SET status='sold'")){marketRows.find(r=>String(r.id)===String(a[1])).status="sold";return result([])}
+ if(sql.startsWith("UPDATE market55 SET status='cancelled'")){marketRows.find(r=>String(r.id)===String(a[0])).status="cancelled";return result([])}
+ if(sql.startsWith("UPDATE players SET collectibles=$1 WHERE")){const p=find(a[1]);p.collectibles=JSON.parse(a[0]);return result([p])}
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,collectibles=$3")){const p=find(a[3]);p.cash=a[0];p.cash_grosze=a[1];p.collectibles=JSON.parse(a[2]);return result([p])}
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2 WHERE")){const p=find(a[2]);p.cash=a[0];p.cash_grosze=a[1];return result([p])}
+ if(sql.startsWith("SELECT 1 FROM city_claims55"))return result(cityClaims.filter(r=>r[0]===a[0]&&r[1]===a[1]));
+ if(sql.startsWith("INSERT INTO city_claims55")){cityClaims.push(a);return result([])}
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,cans=cans-$3")){const p=find(a[4]);p.cash=a[0];p.cash_grosze=a[1];p.cans-=a[2];p.xp+=a[3];return result([p])}
  if(sql.startsWith("SELECT * FROM pending_duels48 WHERE status='pending'"))return result(pending.filter(x=>x.status==="pending"&&(String(x.attacker_id)===String(a[0])||String(x.defender_id)===String(a[0]))).slice(0,1));
  if(sql.startsWith("SELECT * FROM pending_duels48 WHERE id="))return result(pending.filter(x=>x.id===a[0]&&x.status==="pending"&&x.ends_at<=new Date()));
  if(sql.startsWith("SELECT COUNT(*)::int AS count FROM pending_duels48"))return result([{count:0}]);
@@ -53,7 +65,7 @@ const db={release(){},async query(sql,a=[]){
  return result([]);
 }};
 class Pool{async query(sql,a){return db.query(sql,a)}async connect(){return db}}
-const mocks={"./expansion-48.cjs":require("./expansion-48.cjs"),"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
+const mocks={"./expansion-55.cjs":require("./expansion-55.cjs"),"./expansion-48.cjs":require("./expansion-48.cjs"),"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 const context=vm.createContext({require:k=>mocks[k],process:{env:{DATABASE_URL:"test",SESSION_SECRET:"x".repeat(32)},exit(){}},console});
 vm.runInContext(fs.readFileSync('server.js','utf8'),context);
 // Isolate PvP from periodic regeneration, which is covered by economy tests.
@@ -81,4 +93,29 @@ test('defender can avoid a pending fight once using 5 MP and trained agility',as
  assert.equal(ps[1].energy,45);assert.equal(pending[0].status,'avoided');
  assert.equal((await call('POST','/api/pvp/avoid',2)).code,400);
  assert.equal(ps[1].energy,45);assert.equal(hist.length,0);
+});
+
+test("market routes reserve items, transfer exactly once, charge fee and return cancelled offer",async()=>{
+ ps=[player(1),player(2)];marketRows=[];pending=[];ps[0].collectibles={"find-01":2};ps[0].equipped_relic="find-01";
+ assert.equal((await call("POST","/api/market55/list",1,{id:"find-01",price:200})).code,200);
+ assert.equal(ps[0].collectibles["find-01"],1);
+ assert.equal((await call("POST","/api/market55/list",1,{id:"find-01",price:200})).code,400);
+ assert.equal((await call("POST","/api/market55/buy",2,{id:1})).code,200);
+ assert.equal(ps[0].cash*100+ps[0].cash_grosze,100190);
+ assert.equal(ps[1].cash*100+ps[1].cash_grosze,99800);
+ assert.equal(ps[1].collectibles["find-01"],1);
+ assert.equal((await call("POST","/api/market55/buy",2,{id:1})).code,400);
+ assert.equal((await call("POST","/api/market55/list",2,{id:"find-01",price:200})).code,200);
+ assert.equal((await call("POST","/api/market55/cancel",2,{id:2})).code,200);
+ assert.equal(ps[1].collectibles["find-01"],1);
+});
+test("city collection contract can be claimed only once in the current district and cycle",async()=>{
+ ps=[player(1),player(2)];cityClaims=[];const X=require("./expansion-55.cjs");
+ const e=vm.runInContext("X55.districtEvents(Date.now(),DISTRICTS).find(e=>e.kind==='cans')",context);
+ ps[0].district=e.id;ps[0].cans=e.quantity;
+ assert.equal((await call("POST","/api/city55/claim",1,{id:e.id,cycle:e.cycle-1})).code,400);
+ assert.equal((await call("POST","/api/city55/claim",1,{id:e.id,cycle:e.cycle})).code,200);
+ assert.equal(ps[0].cans,0);assert.equal(ps[0].cash*100+ps[0].cash_grosze,100000+e.reward);
+ ps[0].cans=e.quantity;assert.equal((await call("POST","/api/city55/claim",1,{id:e.id,cycle:e.cycle})).code,400);
+ assert.equal(ps[0].cans,e.quantity);
 });

@@ -1528,3 +1528,11 @@ body.chat-closed #game .online-toolbar{right:7px}
 #game #gang48Body[data-view="pacts"] [data-gang-pane="pacts"],
 #game #gang48Body[data-view="territory"] [data-gang-pane="territory"]{display:block}
 #game #inventoryHistoryPane,#game #craftingPanel{margin-top:8px}
+
+/* 0.55 — compact city services and readable category controls. */
+#game #city-market55 .inline,#game #city-equipment55 .inline{flex-wrap:wrap;gap:6px;align-items:center}
+#game #market55Price{width:100px}
+#game #city-market55 select{max-width:100%;min-width:0}
+#game #city-equipment55 .expansion-thumb{object-fit:contain;background:#292929}
+#game #events55Body .expansion-row{min-height:58px}
+#game #city-market55 .expansion-copy,#game #events55Body .expansion-copy{overflow-wrap:anywhere}
