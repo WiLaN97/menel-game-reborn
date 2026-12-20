@@ -1572,3 +1572,6 @@ body.chat-closed #game .online-toolbar{right:7px}
 #account56,#recover56{display:grid;gap:8px;max-width:520px}#account56 label,#recover56 label{display:grid;gap:4px}#account56Result{overflow-wrap:anywhere;white-space:pre-wrap}
 #streetBody56 progress{width:min(300px,100%)}#gangManage56 textarea,#profile56 input{width:100%}#gangManage56 label{display:block;margin:8px 0}#streetBody56 h2,#gangManage56 h2,#profile56 h2{margin-top:16px}
 .crest56{display:inline-block;border:1px solid currentColor;padding:3px 6px;min-width:16px;text-align:center}.crest56:empty{display:none}.crest56.gold{color:#e6c47b}.crest56.red{color:#ff9797}.crest56.blue{color:#9bc9ff}.crest56.green{color:#a7e0a1}.crest56.silver{color:#dedede}
+/* 0.57 – email activation */
+.auth-activation57{background:#363636;color:#eee;border:2px solid #aa9566;padding:20px;max-width:min(420px,90vw);box-shadow:0 6px 30px #000b}
+.auth-activation57::backdrop{background:#000b}.auth-activation57 form,#resend57{display:grid;gap:10px}.auth-activation57 label,#resend57 label{display:grid;gap:4px}#authEmailLabel57.hidden{display:none!important}#emailStatus57{overflow-wrap:anywhere}

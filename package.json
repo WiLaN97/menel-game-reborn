@@ -1,6 +1,6 @@
 {
   "name": "menel-game-reborn",
-  "version": "0.3.0",
+  "version": "0.57.0",
   "private": true,
   "description": "Retro Polish browser game prototype",
   "main": "server.js",
@@ -13,6 +13,7 @@
     "express-rate-limit": "^7.5.0",
     "express-session": "^1.18.1",
     "helmet": "^8.0.0",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "nodemailer": "^10.6.8"
   }
 }

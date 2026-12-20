@@ -233,8 +233,20 @@ $("#sellCans").onclick=()=>perform("/api/cans/sell",{quantity:Number($("#sellQua
 async function loadDistricts(force=false){if(districtsLoading||districts.length&&!force)return;districtsLoading=true;potentialPollAt=Date.now();try{const d=await api("/api/districts");districts=d.districts;potentialNextAt=d.potentialNextAt||0;if(Number.isFinite(d.serverNow))clockOffset=d.serverNow-Date.now();renderMap();renderScrap();if(cityView==="map")drawImageMap()}catch(e){if(!districts.length)$("#gameMsg").textContent="Nie udało się wczytać mapy. Odśwież stronę."}finally{districtsLoading=false}}
 
 async function refresh(){const d=await api("/api/me");if(!d.player){player=null;job=null;showAuth();if(sharedId48())openPublic48(sharedId48(),true);return}selectedId=d.player.district.id;setJob(d);renderPlayer(d.player);showGame();presencePaused=false;loadPvp();loadPresence();loadChat();loadMail();navigate("city");await loadDistricts(true);loadMarket();loadNews();openCityView(cityView);if(sharedId48())openPublic48(sharedId48())}
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$("#authForm input[name=password]").autocomplete=mode==="login"?"current-password":"new-password";document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=mode==="login"?"Wejdź do gry":"Załóż konto";$("#authMsg").textContent=""});
-$("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password"),ref:new URLSearchParams(location.search).get("ref")})});e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}};
+function authMode57(value){
+ mode=value==="register"?"register":"login";const reg=mode==="register",u=$("#authUsername57"),email=$("#authEmail57");
+ $("#authUsernameLabel57").textContent=reg?"Nazwa menela":"Login lub e-mail";u.maxLength=reg?20:254;u.minLength=reg?3:1;
+ $("#authEmailLabel57").classList.toggle("hidden",!reg);email.disabled=!reg;email.required=reg;
+ $("#authForm input[name=password]").autocomplete=reg?"new-password":"current-password";
+ document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.mode===mode));
+ $("#authSubmit").textContent=reg?"Załóż konto":"Wejdź do gry";$("#authMsg").textContent="";
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>authMode57(b.dataset.mode));
+$("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),button=$("#authSubmit");button.disabled=true;
+ try{const d=await api("/api/"+mode,{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password"),email:f.get("email"),ref:new URLSearchParams(location.search).get("ref")})});
+ if(d.pending){const address=f.get("email");e.target.reset();authMode57("login");$("#authUsername57").value=address||"";$("#resend57").elements.email.value=address||"";$("#authMsg").textContent=d.message;return}
+ e.target.reset();await refresh()}catch(err){$("#authMsg").textContent=err.message}finally{button.disabled=false}};
+$("#resend57").onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await api("/api/email/resend",{method:"POST",body:JSON.stringify({email:new FormData(e.target).get("email")})});$("#authMsg").textContent=d.message}catch(err){$("#authMsg").textContent=err.message}finally{if(b)b.disabled=false}};
 async function logout(){setRankingTab("players",false);for(const [kind,state] of Object.entries(rankingState)){state.page=0;state.sort=kind==="players"?"xp":"points";state.dir="desc";state.request++}equipment55=null;market55=null;events55=null;crafting48=null;gang48=null;pet48=null;profileEditId=null;publicProfileId=null;potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";inventorySection="items";gangView="own";careerData=null;pvpData=null;selectedPvpReport=null;pvpView="fight";gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];presencePaused=true;await presenceRequest;try{await api("/api/logout",{method:"POST"})}catch(e){presencePaused=false;loadPresence();$("#gameMsg").textContent=e.message;return}$("#onlineCount").textContent="—";player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
 function renderDistrictPrices(){
  const el=$("#districtPrices");if(!player)return;
@@ -1048,6 +1060,25 @@ async function loadGangManage56(){
  if($("#gangStyle56"))$("#gangStyle56").onclick=()=>featureAction("/api/56/gang/manage",{action:"style",crest:$("#gangCrest56").value,color:$("#gangCrestColor56").value,description:$("#gangDescription56").value,password:$("#gangPassword56").value,removePassword:$("#gangRemovePassword56").checked},loadGangManage56);
  }catch(e){root.textContent=e.message}
 }
-async function loadAccount56(){try{const id=player?.id,d=await api("/api/56/status");if(player?.id===id&&!$("#account56").elements.email.value)$("#account56").elements.email.value=d.email||""}catch{}}
-$("#account56").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),action=e.submitter?.value;if(action==="delete"&&!confirm("Bezpowrotnie usunąć konto i cały postęp?"))return;const root=$("#account56Result");try{const d=await api("/api/56/account",{method:"POST",body:JSON.stringify({action,...Object.fromEntries(f)})});root.textContent=d.message+(d.code?" Kod: "+d.code:"");e.target.elements.current.value="";e.target.elements.password.value="";if(d.deleted)await logout()}catch(err){root.textContent=err.message}};
+async function loadAccount56(){try{const id=player?.id,d=await api("/api/email/status");if(player?.id!==id)return;const field=$("#account56").elements?.email;if(field)field.value=d.email||"";$("#emailStatus57").textContent=d.verified?"Potwierdzony adres: "+d.email:"Brak potwierdzonego adresu. Możesz powiązać e-mail ze swoim kontem."}catch{}}
+$("#account56").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),action=e.submitter?.value;if(action==="delete"&&!confirm("Bezpowrotnie usunąć konto i cały postęp?"))return;const root=$("#account56Result");try{const d=await api(action==="email"?"/api/email/link":"/api/56/account",{method:"POST",body:JSON.stringify(action==="email"?{email:f.get("email"),password:f.get("current")}:{action,...Object.fromEntries(f)})});root.textContent=d.message+(d.code?" Kod: "+d.code:"");e.target.elements.current.value="";e.target.elements.password.value="";if(d.deleted)await logout()}catch(err){root.textContent=err.message}};
 $("#recover56").onsubmit=async e=>{e.preventDefault();try{const d=await api("/api/56/recover",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});$("#authMsg").textContent=d.message;e.target.reset()}catch(err){$("#authMsg").textContent=err.message}};
+
+
+// Link contains a high-entropy token in the URL fragment, not in server logs.
+let activationToken57=null;
+function activationFromHash57(){
+ const fragment=window.location?.hash||"";if(!fragment)return;
+ const raw=new URLSearchParams(fragment.replace(/^#/,"")).get("activate");
+ if(!raw||!/^[A-Za-z0-9_-]{43}$/.test(raw))return;
+ activationToken57=raw;$("#activationMsg57").textContent="";
+ const dialog=$("#activateDialog57");if(dialog&&!dialog.open)dialog.showModal?.();
+}
+$("#activate57").onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{
+ const d=await api("/api/email/confirm",{method:"POST",body:JSON.stringify({token:activationToken57,password:new FormData(e.target).get("password")})});
+ e.target.reset();activationToken57=null;
+ if(window.history?.replaceState)window.history.replaceState(null,"",window.location.pathname+window.location.search);
+ $("#activateDialog57").close?.();if(player){$("#gameMsg").textContent=d.message;loadAccount56()}else{$("#authMsg").textContent=d.message}
+ }catch(err){$("#activationMsg57").textContent=err.message}finally{if(b)b.disabled=false}};
+$("#closeActivate57").onclick=()=>$("#activateDialog57").close?.();
+activationFromHash57();window.addEventListener?.("hashchange",activationFromHash57);

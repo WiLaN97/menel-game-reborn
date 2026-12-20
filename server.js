@@ -13,6 +13,7 @@ const {PVP,resolveDuel,duelRewards}=require("./pvp.cjs");
 const X48=require("./expansion-48.cjs");
 const X55=require("./expansion-55.cjs");
 const X56=require("./expansion-56.cjs"), R56=require("./expansion-56-routes.cjs");
+const Email57=require("./email-auth-57.cjs");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
@@ -921,6 +922,7 @@ async function init() {
     );
   `);
   await R56.migrate(pool);
+  await Email57.migrate(pool);
 }
 const laundryPrices=p=>({sponge:600+30*(levelForXP(p.xp)-1),paid:2500+75*(levelForXP(p.xp)-1)});
 const publicPlayer = p => ({ expansion56:{morale:X56.mood(p),hospital:p.hospital56||null,insured:p.insured56||null,rank:p.rank56||0,medal:X56.rankMedal(p.rank56||0)}, expansion55:{owned:p.personal_owned55||[],equipped:p.personal_equipped55||{},bonus:X55.equipmentBonus(p)}, expansion48:{bio:p.profile_bio||"",hidePet:!!p.profile_hide_pet,donationBank:p.donation_bank||0,cupCapacity:X48.cupCapacity(p),equippedRelic:p.equipped_relic||null,craftedOwned:p.crafted_owned||{},craftedEquipped:p.crafted_equipped||[],bonus:X48.bonusFor(p),vacationUntil:p.vacation_until||null,vacationLast:p.vacation_last||null,petCompetition:!!p.pet_competition,petWins:p.pet_competition_wins||0,petLosses:p.pet_competition_losses||0}, id: p.id, username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
@@ -940,7 +942,7 @@ app.post("/api/presence",auth,async(req,res)=>{
   res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
 });
 app.get("/healthz", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ok:true}); }
+  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.57",registrationMail:email57.configured()}); }
   catch { res.status(503).json({ok:false}); }
 });
 const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;
@@ -1211,24 +1213,7 @@ app.post("/api/cans/sell",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'can_sale_cents',$2),($1,'can_sale_qty56',$3)",[p.id,amount,quantity]);
   return {player:publicPlayer(q.rows[0]),market:quote,message:"Sprzedano "+quantity+" puszek za "+(amount/100).toFixed(2).replace(".",",")+" zł."};
 }));
-app.post("/api/register", async (req,res) => {
-  const username=String(req.body.username||"").trim();
-  const password=String(req.body.password||"");
-  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return res.status(400).json({error:"Login: 3–20 znaków, litery, cyfry i _."});
-  if (password.length<8 || password.length>100) return res.status(400).json({error:"Hasło musi mieć 8–100 znaków."});
-  try {
-    const hash=await bcrypt.hash(password,12);
-    const ref=String(req.body?.ref||"");const refId=/^\d{1,15}$/.test(ref)?(await pool.query("SELECT id FROM players WHERE id=$1",[ref])).rows[0]?.id||null:null;
-    const r=await pool.query("INSERT INTO players(username,login_name,password_hash,cash,supplies,referred56) VALUES($1,$1,$2,$3,$4,$5) RETURNING id",[username,hash,STARTER_PACK.cash,JSON.stringify(STARTER_PACK.supplies),refId]);
-    req.session.playerId=r.rows[0].id;
-    res.json({ok:true});
-  } catch(e) { if(e.code==="23505") return res.status(409).json({error:"Ten login jest już zajęty."}); throw e; }
-});
-app.post("/api/login", async (req,res) => {
-  const r=await pool.query("SELECT * FROM players WHERE login_name=$1",[String(req.body.username||"").trim()]);
-  if(!r.rows[0] || !(await bcrypt.compare(String(req.body.password||""),r.rows[0].password_hash))) return res.status(401).json({error:"Nieprawidłowy login lub hasło."});
-  req.session.playerId=r.rows[0].id; res.json({ok:true});
-});
+const email57=Email57.install({app,pool,auth,bcrypt,rateLimit,STARTER_PACK});
 app.post("/api/settings/rename",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const username=typeof req.body?.username==="string"?req.body.username.trim():"";
  if(!/^[a-zA-Z0-9_]{3,20}$/.test(username))throw new GameError("Nazwa: 3–20 znaków, litery, cyfry i _.");

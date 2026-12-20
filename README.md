@@ -60,3 +60,9 @@ Ustaw zmienne `DATABASE_URL` i `SESSION_SECRET`. Dla prywatnego adresu PostgreSQ
 - Bandy: dodatkowy majątek, morale, mobilizacja, zastępcy, zarządzanie członkami, wypłaty, hasło naboru i opis.
 - Urlopy 1–7 dni, zmiana hasła, kod odzyskiwania jednorazowy, kontaktowy (niezweryfikowany) e-mail, usunięcie konta z potwierdzeniem. Nie ma wysyłki e-mail bez konfiguracji dostawcy.
 - Migracje rozszerzające istniejącą bazę, bez resetu postępu. Punkty rankingu przy rozliczeniu raz na dzień, od chwili aktualizacji.
+
+## Aktualizacja 0.57 – aktywacja e-mail
+- Nowe konta są tworzone dopiero po potwierdzeniu jednorazowego linku (24 h) i hasła. Hasz tokenu oraz hasło bcrypt są zapisane wyłącznie po stronie serwera. Dotychczasowe konta nie tracą dostępu, a w ustawieniach mogą przypiąć potwierdzony adres e-mail.
+- Logowanie nazwą menela albo potwierdzonym adresem. Ponowna wysyłka ograniczona do pięciu wiadomości na zgłoszenie, raz na minutę. Link nie znajduje się w logach HTTP (fragment URL).
+- Wymagana konfiguracja nadawcy. Domyślna odmowa rejestracji, jeśli poczta nie jest skonfigurowana. Polecane na darmowym Renderze: Google Apps Script, instrukcja w [google-mail/README.md](google-mail/README.md).
+- Alternatywne konfiguracje: `MAIL_PROVIDER=brevo` + `BREVO_API_KEY` + `MAIL_FROM`; `resend` + `RESEND_API_KEY` + `MAIL_FROM`; `gmail-api` + `GMAIL_USER`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`; dla płatnego Rendera `smtp` + `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. Zawsze ustaw `APP_PUBLIC_URL` na zaufany adres HTTPS gry. Sekrety wyłącznie w zmiennych środowiskowych — nie w repozytorium.
