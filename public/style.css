@@ -1357,3 +1357,18 @@ body:not(.auth-screen):not(.chat-closed) .shell,body:not(.auth-screen).chat-clos
 #game .gang-panel #leaveGang{margin-top:6px}
 @media(max-width:850px){#game .city-ribbon-row-secondary{margin-left:0}#game .city-ribbon button{font-size:11px;padding:4px 6px}}
 @media(max-width:760px){#game .online-indicator,body.chat-closed #game .online-indicator{right:7px;top:3px}#game .city-ribbon button{white-space:normal;flex:1 1 auto}#game .gang-panel .gang-metrics{grid-template-columns:1fr}#game .gang-panel #gangForm button{width:auto}}
+
+/* 0.43 — Original hand-painted street wordmark, compact 2000s-style masthead. */
+#game .brand.edition-brand,.auth-head .brand.edition-brand{background:linear-gradient(90deg,#181817d9,#2e2b21ad 50%,#1d1d1bb3),url('/images/szczecin-dzwigozaury-fog.webp') center 40%/cover;border-bottom:2px solid #827356;box-shadow:none}
+#game .brand.edition-brand{min-height:62px;padding:7px 15px;align-items:center;gap:14px}
+#game .edition-wordmark,.auth-head .edition-wordmark{display:inline-flex;align-items:baseline;gap:0;flex-shrink:0;max-width:100%;font-family:Impact,Haettenschweiler,"Arial Black","Arial Narrow",Arial,sans-serif;font-size:clamp(29px,4.7vw,43px);font-weight:1000;font-stretch:condensed;line-height:1;letter-spacing:-.07em;transform:skew(-7deg);transform-origin:left center;white-space:nowrap;filter:drop-shadow(2px 3px 0 #111)}
+#game .edition-wordmark .edition-menel,.auth-head .edition-wordmark .edition-menel{color:#daca9f;-webkit-text-stroke:1px #27231d;text-shadow:1px 1px #15130f,-1px -1px #eee0b9,2px 2px #6c5a3b;transform:rotate(-2deg);display:inline-block}
+#game .edition-wordmark .edition-game,.auth-head .edition-wordmark .edition-game{color:#be7750;-webkit-text-stroke:1px #302318;text-shadow:1px 1px #271712,-1px -1px #dca882,2px 2px #6b3f2a;transform:rotate(1deg);display:inline-block;margin-left:4px}
+#game .edition-subtitle,.auth-head .edition-subtitle{color:#e2d4b8;font-size:10px;font-weight:bold;letter-spacing:.13em;text-shadow:1px 1px #171611}
+.auth-head .edition-wordmark{font-size:clamp(36px,6vw,58px)}
+#game .news-head{padding-bottom:4px;margin-bottom:5px;border-color:#565656}
+#game .news-head h2{margin:0 0 2px}
+#game .settings-credits{font-size:12px;color:#c5c5c5;margin:8px 0 12px}
+#game .settings-credits summary{cursor:pointer}
+#game .settings-credits a{color:#c7ba9b}
+@media(max-width:540px){#game .brand.edition-brand{min-height:48px;gap:9px;padding:6px 9px}#game .edition-wordmark{font-size:clamp(26px,7vw,34px)}#game .edition-subtitle{font-size:8px;padding-left:7px;letter-spacing:.06em}}
