@@ -24,11 +24,20 @@ test('strongly trained fighters reliably beat beginners but rounds retain random
 const vm=require('node:vm'),fs=require('node:fs'),crypto=require('node:crypto');
 const routes={};const stub={set(){},use(){},get(path,...hs){routes['GET '+path]=hs.at(-1)},post(path,...hs){routes['POST '+path]=hs.at(-1)},listen(){}};
 const express=()=>stub;express.json=express.static=()=>()=>{};
-let ps=[],hist=[],pair=0;
+let ps=[],hist=[],pair=0,pending=[];
 const result=rows=>({rows,rowCount:rows.length});
 const find=id=>ps.find(p=>String(p.id)===String(id));
 const db={release(){},async query(sql,a=[]){
  if(sql==='BEGIN'||sql==='COMMIT'||sql==='ROLLBACK')return result([]);
+ if(sql.startsWith("SELECT * FROM pending_duels48 WHERE status='pending'"))return result(pending.filter(x=>x.status==="pending"&&(String(x.attacker_id)===String(a[0])||String(x.defender_id)===String(a[0]))).slice(0,1));
+ if(sql.startsWith("SELECT * FROM pending_duels48 WHERE id="))return result(pending.filter(x=>x.id===a[0]&&x.status==="pending"&&x.ends_at<=new Date()));
+ if(sql.startsWith("SELECT COUNT(*)::int AS count FROM pending_duels48"))return result([{count:0}]);
+ if(sql.startsWith("INSERT INTO pending_duels48")){const p={id:pending.length+1,attacker_id:a[0],defender_id:a[1],district:a[2],ends_at:a[3],status:"pending"};pending.push(p);return result([p])}
+ if(sql.startsWith("UPDATE players SET energy=energy-$1,last_fight_at")){const p=find(a[1]);p.energy-=a[0];p.last_fight_at=new Date();return result([p])}
+ if(sql.startsWith("UPDATE pending_duels48 SET status='resolved'")){pending.find(x=>x.id===a[0]).status="resolved";return result([])}
+ if(sql.startsWith("UPDATE pending_duels48 SET status='avoided'")){pending.find(x=>x.id===a[0]).status="avoided";return result([])}
+ if(sql.startsWith("UPDATE players SET energy=energy-5,last_targeted_at")){const p=find(a[0]);p.energy-=5;p.last_targeted_at=new Date();return result([p])}
+ if(sql.startsWith("SELECT username FROM players WHERE id="))return result([find(a[0])].filter(Boolean));
  if(sql.startsWith('SELECT * FROM players WHERE id=ANY'))return result(a[0].map(find).filter(Boolean));
  if(sql.startsWith('SELECT * FROM players WHERE id=$1'))return result([find(a[0])].filter(Boolean));
  if(sql.includes('FROM collection_jobs')||sql.startsWith('SELECT g.*,gm.role'))return result([]);
@@ -44,7 +53,7 @@ const db={release(){},async query(sql,a=[]){
  return result([]);
 }};
 class Pool{async query(sql,a){return db.query(sql,a)}async connect(){return db}}
-const mocks={"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
+const mocks={"./expansion-48.cjs":require("./expansion-48.cjs"),"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 const context=vm.createContext({require:k=>mocks[k],process:{env:{DATABASE_URL:"test",SESSION_SECRET:"x".repeat(32)},exit(){}},console});
 vm.runInContext(fs.readFileSync('server.js','utf8'),context);
 // Isolate PvP from periodic regeneration, which is covered by economy tests.
@@ -52,13 +61,24 @@ vm.runInContext('settlePlayer=async(c,p)=>p',context);
 const player=id=>({id,username:'Rywal '+id,district:'stolczyn',cash:1000,cash_grosze:0,xp:200,energy:50,cans:0,stash_cents:80000,pvp_enabled:true,pvp_wins:0,pvp_losses:0,pvp_draws:0,pvp_rating:0,pvp_loot_won:0,pvp_loot_lost:0,pvp_streak:0,pvp_best_streak:0});
 const call=async(method,path,id,body={})=>{const res={code:200,status(c){this.code=c;return this},json(b){this.body=b;return this}};await routes[method+' '+path]({session:{playerId:id},body},res);return res};
 test('real PvP route persists a shared report, conserves cash and rejects cooldown and pair abuse',async()=>{
- ps=[player(1),player(2)];hist=[];pair=0;
+ ps=[player(1),player(2)];hist=[];pending=[];pair=0;
  const r=await call('POST','/api/pvp/fight',1,{id:2});assert.equal(r.code,200);assert.equal(ps[0].energy,40);assert.equal(ps[1].energy,50);
- assert.equal(hist.length,1);assert(r.body.report.rounds.length>0);assert.equal(ps.reduce((n,p)=>n+p.cash*100+p.cash_grosze,0),200000);assert.equal(ps[0].stash_cents,80000);assert.equal(ps[1].stash_cents,80000);
+ assert.equal(hist.length,0);assert(r.body.pending.endsAt);assert.equal(pending.length,1);assert.equal((await call("GET","/api/pvp",2)).body.pending.incoming,true);assert.equal(await vm.runInContext("settleDuel48(1)",context),null);pending[0].ends_at=new Date(0);const report=await vm.runInContext("settleDuel48(1)",context);assert.equal(hist.length,1);assert(report.rounds.length>0);assert.equal(await vm.runInContext("settleDuel48(1)",context),null);assert.equal(ps.reduce((n,p)=>n+p.cash*100+p.cash_grosze,0),200000);assert.equal(ps[0].stash_cents,80000);assert.equal(ps[1].stash_cents,80000);
  for(const p of ps)assert.equal(p.pvp_wins+p.pvp_losses+p.pvp_draws,1);
  assert.equal((await call('POST','/api/pvp/fight',1,{id:2})).code,400);
  ps[0].last_fight_at=null;assert.equal((await call('POST','/api/pvp/fight',1,{id:2})).code,400);
  ps[1].last_targeted_at=null;pair=3;
  const limited=await call('POST','/api/pvp/fight',1,{id:2});assert.equal(limited.code,400);assert.match(limited.body.error,/limit 3/);assert.equal(hist.length,1);assert.equal(ps[0].energy,40);
  for(const id of [1,2]){const response=await call('GET','/api/pvp',id);assert.equal(response.code,200);assert.equal(response.body.history.length,1);assert.deepEqual(response.body.history[0].report,hist[0].report)}
+});
+test('defender can avoid a pending fight once using 5 MP and trained agility',async()=>{
+ ps=[player(1),player(2)];hist=[];pending=[];pair=0;
+ const r=await call('POST','/api/pvp/fight',1,{id:2});assert.equal(r.code,200);
+ assert.equal((await call('POST','/api/pvp/avoid',2)).code,400);
+ ps[1].skill_dexterity=20;
+ assert.equal((await call('POST','/api/pvp/avoid',1)).code,400);
+ assert.equal((await call('POST','/api/pvp/avoid',2)).code,200);
+ assert.equal(ps[1].energy,45);assert.equal(pending[0].status,'avoided');
+ assert.equal((await call('POST','/api/pvp/avoid',2)).code,400);
+ assert.equal(ps[1].energy,45);assert.equal(hist.length,0);
 });

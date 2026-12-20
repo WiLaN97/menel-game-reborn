@@ -1487,3 +1487,28 @@ body.chat-closed #game .online-toolbar{right:7px}
 /* 0.46.1 — the existing masthead wordmark is a home navigation button. */
 #game .edition-wordmark.home-brand{appearance:none;cursor:pointer;padding:0;border:0;background:transparent;box-shadow:none;width:max-content;text-align:left}
 #game .edition-wordmark.home-brand:focus-visible{outline:2px solid #e3c58b;outline-offset:-3px}
+
+/* 0.48 – compact retro extension panels */
+#game .expansion-card,.auth .expansion-card{background:#292929;border:1px solid #57534b;padding:10px;margin:12px 0;color:#e3e1dc;border-radius:2px}
+#game .expansion-card summary{cursor:pointer;color:#ecd6a5;font-weight:bold}
+#game .expansion-card h2,#game .expansion-card h3{margin:5px 0 8px;color:#e5dfce}
+#game .expansion-card p{margin:5px 0 8px}
+#game .expansion-card :is(input:not([type=checkbox]),textarea,select){background:#202020;color:#eee;border:1px solid #737066;padding:6px;max-width:100%}
+#game .expansion-card textarea{display:block;width:100%;margin-top:5px;resize:vertical}
+#game .expansion-card .expansion-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #555047;padding:8px 0}
+#game .expansion-card .expansion-row:last-child{border-bottom:0}
+#game .expansion-row .expansion-copy{flex:1;min-width:120px}
+#game .expansion-row small{display:block;color:#cecbc3;line-height:1.45}
+#game .expansion-thumb{width:64px;height:53px;object-fit:contain;background:#1f1f1f;border:1px solid #777066}
+#game .expansion-card progress{width:100%;height:13px;accent-color:#7ba16a}
+#game .territory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:5px}
+#game .territory-tile{background:#343434;border:1px solid #565656;padding:7px;min-width:0}
+#game .territory-tile small{display:block;color:#ddd;margin:4px 0}
+#game .territory-tile.owned{border-color:#90b17f;background:#303b2e}
+#game .gang48-chat{max-height:210px;overflow:auto;overflow-wrap:anywhere;background:#222;padding:7px}
+#game .public-menel{display:flex;gap:12px;align-items:flex-start}
+#game .public-menel .character-avatar{width:85px;height:85px;flex-shrink:0}
+#game .public-menel p{white-space:pre-wrap;overflow-wrap:anywhere}
+#game .public-menel .profile-social-data{min-width:0;flex:1}
+#game .expansion-card .inline{margin:7px 0}
+#game .expansion-card button{white-space:normal}

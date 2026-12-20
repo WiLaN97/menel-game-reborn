@@ -4,7 +4,7 @@ const routes={};
 const stub={set(){},use(){},get(){},post(path,...hs){routes[path]=hs.at(-1)},listen(){}};
 const express=()=>stub;express.json=express.static=()=>()=>{};
 class Pool{async query(){return {rows:[],rowCount:0}}}
-const mocks={"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
+const mocks={"./expansion-48.cjs":require("./expansion-48.cjs"),"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 let player,job,chatEvents=[],saleEvents=[];
 const db={async query(sql,args){
  if(sql.startsWith("UPDATE players SET username=$1")){if(args[0]==="Taken"){const e=new Error("duplicate");e.code="23505";throw e}player.username=args[0];return {rows:[player]}}
@@ -35,6 +35,7 @@ const db={async query(sql,args){
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,collectibles=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],collectibles:JSON.parse(args[2])});return {rows:[player]}}
  if(sql.startsWith("INSERT INTO street_chat")){chatEvents.push(args);return {rows:[]}}
  if(sql.startsWith("INSERT INTO game_events")){saleEvents.push(args);return {rows:[]}}
+ if(sql.startsWith("SELECT * FROM pending_duels48")||sql.startsWith("SELECT g.*,gm.role"))return {rows:[],rowCount:0};
  throw Error("Unexpected SQL: "+sql);
 }};
 const context=vm.createContext({require:k=>mocks[k],process:{env:{DATABASE_URL:"test",SESSION_SECRET:"x".repeat(32)},exit(){}},console,invoke:async(req,res,fn)=>fn(db,player)});
