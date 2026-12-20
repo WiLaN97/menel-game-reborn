@@ -1210,3 +1210,119 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 48px),1060px);ma
 #game .pvp-round p{margin:4px 0;color:#e4ddcb}
 #game .pvp-round small{color:#b9b399}
 @media(max-width:600px){#game .pvp-record-grid,#game .pvp-report-reward{grid-template-columns:repeat(2,minmax(0,1fr))}#game .pvp-report-fighters{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:4px}#game .pvp-fighter{padding:5px}}
+
+/* 0.41 — Classic browser RPG: an original compact, charcoal desktop layout. */
+:root{--retro-text:#dedede;--retro-muted:#bcbcbc;--retro-dark:#303030;--retro-card:#383838;--chat-w:190px}
+body:not(.auth-screen){background:#222 url('/images/szczecin-dzwigozaury-fog.webp') center top/cover fixed no-repeat}
+body:not(.auth-screen)::before{content:"";position:fixed;inset:0;background:#171717c9;pointer-events:none;z-index:-1}
+body:not(.auth-screen):not(.chat-closed) .shell{width:min(calc(100% - var(--chat-w) - 30px),940px);max-width:940px;margin:12px 0 0 max(15px,calc((100vw - var(--chat-w) - 940px)/2))}
+body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 32px),940px);margin:12px auto 0}
+#game{font:13px/1.35 Arial,Helvetica,sans-serif;color:#dedede;padding:0 0 10px}
+#game .masthead{height:auto;min-height:0;border:1px solid #6b6253;background:#303030;border-radius:0;box-shadow:none}
+#game .brand.edition-brand{min-height:46px;padding:7px 12px;border:0;border-bottom:1px solid #817256;background:#262626 url('/images/szczecin-dzwigozaury-fog.webp') center 40%/cover}
+#game .edition-wordmark{font-size:30px;text-shadow:1px 2px #161616}
+#game .edition-subtitle{font-size:10px;color:#eddfc3}
+#game .mainnav{gap:1px;padding:2px;background:#282828;border:0;border-bottom:1px solid #656565;display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+#game .mainnav .navlink{min-height:28px;padding:4px 3px;border:1px solid #777;border-radius:0;background:linear-gradient(#656565,#414141);color:#e8e8e8;text-shadow:0 1px #222;box-shadow:inset 0 1px #888;font-size:12px;font-weight:bold}
+#game .mainnav .navlink.active,#game .mainnav .navlink:hover:not(.active){background:linear-gradient(#b8a484,#897457);color:#181818;text-shadow:none;border-color:#c3b191;box-shadow:none}
+#game .compact-hud{padding:5px 8px;gap:7px;background:#373737;border:0;box-shadow:none;grid-template-columns:1fr 1fr}
+#game .hud-stat{border-color:#5f5f5f;padding:1px 5px}
+#game .hud-stat strong,#game .hud-stat small,#game .hud-stat #energyNext,#game .condition-meter{color:#ddd;font-size:11px}
+#game .hud-stat strong{font-size:13px}#game .hud-cash strong{color:#b4d69f}
+#game .condition-hud{border-color:#626262;gap:6px}
+#game .condition-meter progress{height:8px;border-radius:0}
+#game .panorama-strip,#game .panorama-strip.city-context{min-height:0;height:auto;margin:5px 0;padding:4px 7px;align-items:center;justify-content:space-between;background:#353535;border:1px solid #565656;gap:10px}
+#game .panorama-strip:not(.city-context){justify-content:flex-end}
+#game .panorama-city-title{background:none;border:0;box-shadow:none;padding:3px 4px;gap:2px}
+#game .panorama-city-title strong{font-size:17px;color:#e3ddcf;letter-spacing:0;text-shadow:none}
+#game .panorama-city-title span{font-size:11px;color:#c5c5c5}
+#game .street-profile{min-width:0;width:auto;max-width:235px;background:#282828;border:1px solid #535353;border-radius:0;color:#ddd;padding:3px 6px;gap:6px;box-shadow:none}
+#game .header-avatar{width:37px;height:42px;flex:0 0 37px;border:1px solid #716a5b}
+#game .street-profile .hud-identity{color:#c5c5c5;gap:1px;font-size:10px}
+#game .street-profile .hud-identity strong{font-size:12px;color:#e6e6e6}
+#game .street-profile .hud-identity span:last-child{color:#c5c5c5}
+#game .profile-arrow{font-size:16px;color:#c3b191}
+#game .classic-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:5px}
+#game .classic-layout:has(.city-ribbon:not(.hidden)){grid-template-columns:minmax(0,1fr) 154px}
+#game .classic-layout .game-workbench{grid-column:1;grid-row:1;min-width:0;padding:5px;background:#363636;border:1px solid #666;border-top:2px solid #9a8c71;border-radius:0;box-shadow:none}
+#game .classic-layout .city-ribbon{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:stretch;width:100%;margin:0;padding:4px;gap:5px;background:#303030;border:1px solid #686868}
+#game .city-ribbon-row,#game .city-ribbon-row-secondary{display:flex;flex-direction:column;gap:1px;margin:0;width:100%;max-width:none;flex-wrap:nowrap}
+#game .city-ribbon button{width:100%;min-height:25px;padding:5px 7px;text-align:left;white-space:normal;font-size:12px;line-height:1.15;background:#444;color:#ddd;text-shadow:none;border:1px solid #575757;border-radius:0;box-shadow:none;font-weight:normal}
+#game .city-ribbon button.selected,#game .city-ribbon button:hover{background:#b4a07e;color:#222;border-color:#b9a98e;text-shadow:none;box-shadow:none;font-weight:bold}
+#game .panel,#game .district-bar,#game .neighborhood-news{margin:0 0 5px;padding:8px;background:#393939;border:1px solid #494949;border-radius:0;box-shadow:none;color:#dedede;font-size:13px}
+#game h1{font-size:17px;color:#e4e4e4;margin:0 0 6px;padding:3px 0;letter-spacing:0}
+#game h2,#game h3{color:#e1e1e1;font-size:13px;letter-spacing:0;line-height:1.25}
+#game .panel h2{padding-bottom:4px;margin-bottom:6px;border-color:#505050}
+#game p{font-size:13px;line-height:1.32;margin:4px 0 8px}
+#game .page-heading{gap:7px;padding:0 0 5px;margin:0 0 7px;border-color:#545454}
+#game :is(.page-heading p,.district-copy span,.news-subtitle,.news-meta){color:#c2c2c2}
+#game .panel button:not(.map-marker):not(.avatar-choice):not(.scrap-window):not(.profile-text-link):not(.profile-daily-task),#game .yard-actions button,#game .job-banner button,#game .chat-head button,#game .chat-body button{background:linear-gradient(#777,#404040);color:#f2f2f2;border:1px solid #202020;border-top-color:#999;border-left-color:#888;border-radius:0;box-shadow:0 0 0 1px #555;text-shadow:0 1px #333;font:12px/1.2 Arial,Helvetica,sans-serif;padding:3px 7px;min-height:22px;max-width:100%}
+#game .panel button:disabled{opacity:.55}
+#game .panel button.primary,#game .panel button.selected:not(.avatar-choice),#game .subnav button.selected{background:#ad9877;color:#242424;border-color:#bca78a;text-shadow:none;box-shadow:none;font-weight:bold}
+#game .subnav{display:flex;gap:3px;background:#2c2c2c;border:1px solid #555;border-radius:0;padding:3px;margin:5px 0 8px}
+#game .subnav button{flex:1 1 auto;padding:4px 6px;min-height:24px}
+#game .notice,#game .job-banner{background:#303030;color:#d4d4d4;border:1px solid #686868;border-left:3px solid #9f8c6b;border-radius:0;padding:7px}
+#game .panel :is(input:not([type=range]):not([type=checkbox]),textarea,select){background:#272727;color:#eee;border:1px solid #777;border-radius:0;padding:4px 6px}
+#game .panel progress{accent-color:#62925e;border-radius:0}
+#game .panel table{color:#ddd}#game .panel tr:nth-child(even){background:#414141}
+#game .panel table :is(th,td){border-color:#555}
+#game .street-shop-list,#game .pets-panel #petCatalogue,#game .pet-catalogue,#game .melina-homes,#game .skill-grid,#game .risk-list{grid-template-columns:1fr;gap:4px}
+#game .street-shop-card,#game .page .home-card.street-shop-card,#game .pets-panel #petCatalogue .pet-card,#game .pets-panel .pet-card,#game .page .skill-card.skill-row,#game .risk-row,#game .action-overview-card{background:#303030;color:#dedede;border:1px solid #515151;border-radius:0;box-shadow:none;padding:9px;gap:12px;min-height:114px}
+#game .street-shop-card:nth-child(even),#game .page .home-card.street-shop-card:nth-child(even),#game .pets-panel #petCatalogue .pet-card:nth-child(even),#game .skill-row:nth-of-type(even),#game .risk-row:nth-child(even),#game .action-overview-card:nth-of-type(even){background:#3d3d3d}
+#game .street-shop-card.current-home,#game .pets-panel .pet-card.pet-active{border-color:#a79576;background:#3e3b34}
+#game .street-shop-card h3,#game .pets-panel .pet-card h3,#game .skill-thumb h2{font-size:13px;color:#e9e9e9;margin:0 0 4px}
+#game .street-shop-card p,#game .street-shop-card small,#game .pets-panel #petCatalogue .pet-copy p,#game .page .skill-card :is(p,small),#game .pets-panel .pet-card small{color:#d0d0d0;font-size:12px;margin:3px 0 5px;line-height:1.3}
+#game .street-photo,#game .pets-panel #petCatalogue .pet-portrait.pet-photo,#game .pets-panel .pet-card .pet-portrait.pet-photo{width:108px;height:108px;min-width:108px;min-height:108px;flex:0 0 108px;object-fit:contain;object-position:center;background:#202020;border:5px solid #a7987d;border-bottom-width:10px;box-shadow:none;filter:none;border-radius:0}
+#game .pet-stats span,#game .pet-price,#game .street-stat{background:none;border:0;padding:0 5px 0 0;color:#d3d3d3;font-size:12px}
+#game .pet-stats span b{color:#d5c292}
+#game .street-stat.defense-stat{color:#aaceff}
+#game .street-stat.attack-stat{color:#debbb0}
+#game .pets-panel #petCatalogue .pet-price b{color:#b9d1a9}
+#game .pets-panel #petCatalogue button{min-width:0;width:auto}
+#game .skill-section{background:#292929;border:1px solid #666;color:#ddd;padding:4px 7px;margin:7px 0 0}
+#game .page .skill-card.skill-row{grid-template-columns:102px minmax(0,1fr) minmax(105px,126px);gap:10px}
+#game .skill-thumb .skill-art{width:94px;height:94px;object-fit:contain;background-color:#202020;border:4px solid #a7987d;border-bottom-width:8px;box-shadow:none;border-radius:0}
+#game .skill-progress{height:13px;border-radius:0;border-color:#707070;background:linear-gradient(#555,#252525)}
+#game .skill-progress>b{line-height:11px;font-size:10px}
+#game .skill-row-control{gap:6px}
+#game .skill-row-control b,#game .skill-row-detail strong{color:#d9d9d9}
+#game .skill-row details{border-color:#565656}
+#game .action-overview-card{grid-template-columns:105px minmax(0,1fr);margin:5px 0}
+#game .action-overview-card h2,#game .risk-row h3{border-color:#565656;color:#ddd}
+#game .action-overview-card img,#game .risk-row img.real-photo34,#game .risk-row .real-risk-photo{object-fit:contain;background:#202020;border:2px solid #8a8070}
+#game .risk-row{grid-template-columns:105px minmax(0,1fr);gap:7px 12px}
+#game .character-info,#game .character-info .profile-summary,#game .profile-summary-stats,#game .profile-extra-stats,#game .profile-possessions section{background:#303030;border:1px solid #555;border-radius:0;box-shadow:none}
+#game .character-info{padding:8px}
+#game .character-info .profile-summary{grid-template-columns:100px minmax(0,1fr);gap:12px;padding:7px;margin:0 0 8px}
+#game .profile-identity .character-portrait{width:90px}
+#game .profile-summary-stats>div{min-height:22px;border-color:#474747;color:#ddd}
+#game .profile-summary-stats>div:nth-child(even){background:#3a3a3a}
+#game .profile-summary-stats :is(dt,dd),#game .profile-identity h2,#game .profile-activity,#game .profile-activity b{color:#ddd}
+#game .profile-activity{background:#292929;border-color:#555}
+#game .profile-daily-task{background:#303030;color:#ddd;border:1px solid #777;border-left:3px solid #6287a5;box-shadow:none;border-radius:0}
+#game .profile-text-link,#game .profile-possessions a{color:#d0c3a9}
+#game .profile-possessions{gap:5px;margin:6px 0}
+#game .profile-possessions section{padding:7px}
+#game .profile-possessions h3{border-color:#575757;color:#ddd}
+#game .profile-possession .street-photo,#game #profileInstrument .street-photo{width:75px;height:82px;min-width:75px;flex-basis:75px}
+#game :is(.career-grid article,.achievement-grid article,.melina-card,.stash-panel,.hygiene-panel,.active-pet,.career-active,.collection-box,.melina-summary,.melina-room,.melina-slot,.beg-action,.beg-container,.supply-card,.supply-summary,.travel-setup,.journey-active,.hygiene-options article,.character-stats>div,.condition-profile .condition-meter,.pvp-record-grid>div,.pvp-report-card,.pvp-fighter,.pvp-report-reward>span,.pvp-panel .fight-overview>div){background:#303030;border-color:#5d5d5d;border-radius:0;box-shadow:none;color:#ddd}
+#game .yard-grid{grid-template-columns:minmax(0,1fr) 140px;gap:5px}
+#game .yard-actions{background:#303030;border-color:#555;border-radius:0;padding:6px;gap:4px}
+#game .yard-actions button{white-space:normal}
+#game .city-scene{border-radius:0}
+#game .street-chat{background:#303030;border-left:1px solid #666;box-shadow:none;color:#ddd}
+#game .chat-head{min-height:30px;padding:5px 6px;background:#414141;color:#ddd;border-color:#666}
+#game .chat-channel,#game #chatForm,#game .chat-messages{background:#303030;color:#ddd}
+#game .chat-messages article{border-color:#555}
+#game #chatInput{background:#262626;border-color:#666;color:#ddd;border-radius:0}
+#game .chat-tabs button.selected{background:#a99573;color:#252525;text-shadow:none}
+@media(max-width:900px){#game .classic-layout:has(.city-ribbon:not(.hidden)){grid-template-columns:minmax(0,1fr)}#game .classic-layout .city-ribbon{grid-row:1;grid-column:1;flex-direction:column;gap:3px}#game .classic-layout:has(.city-ribbon:not(.hidden)) .game-workbench{grid-row:2}#game .city-ribbon-row,#game .city-ribbon-row-secondary{flex-direction:row;flex-wrap:wrap;gap:2px}#game .city-ribbon button{flex:1 1 auto;width:auto;white-space:normal;text-align:center;padding:4px 6px}}
+@media(max-width:760px){body:not(.auth-screen):not(.chat-closed) .shell,body:not(.auth-screen).chat-closed .shell{width:100%;margin:0;max-width:none}#game{padding:4px 4px 56px}#game .mainnav{grid-template-columns:repeat(4,minmax(0,1fr))}#game .mainnav .navlink{white-space:normal;min-height:28px;padding:4px 2px}#game .compact-hud{grid-template-columns:1fr;gap:3px}#game .condition-hud{border:0;padding:0}#game .yard-grid{grid-template-columns:minmax(0,1fr)}#game .yard-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#game .yard-actions h2{grid-column:1/-1}}
+@media(max-width:540px){#game .street-shop-card,#game .pets-panel #petCatalogue .pet-card,#game .pets-panel .pet-card{gap:8px;padding:7px;min-height:95px;flex-wrap:nowrap}#game .street-photo,#game .pets-panel #petCatalogue .pet-portrait.pet-photo,#game .pets-panel .pet-card .pet-portrait.pet-photo{width:84px;height:87px;min-width:84px;min-height:87px;flex-basis:84px}#game .page .skill-card.skill-row{grid-template-columns:77px minmax(0,1fr);gap:7px;padding:7px}#game .skill-thumb .skill-art{width:73px;height:76px}#game .skill-row-control{grid-column:2;flex-direction:row;align-items:center}#game .action-overview-card,#game .risk-row{grid-template-columns:80px minmax(0,1fr);gap:7px}#game .action-overview-card img,#game .risk-row img.real-photo34,#game .risk-row .real-risk-photo{width:76px;height:80px}#game .character-info .profile-summary{grid-template-columns:80px minmax(0,1fr);gap:7px;padding:5px}#game .profile-identity .character-portrait{width:70px}#game .profile-possessions{grid-template-columns:1fr}}
+/* The login screen uses the same smaller classic controls without changing the authentication flow. */
+.auth .auth-card{border-radius:0;box-shadow:0 3px 12px #1119;background:#303030;font-size:13px;border-color:#777}
+.auth .auth-card h1{font-size:23px}
+.auth-card .tabs{margin:10px 0;padding:3px;border-radius:0}
+.auth-card .tab,.auth-card .primary{border-radius:0;background:linear-gradient(#777,#414141);border:1px solid #8c8c8c;color:#eee;font-size:13px;padding:6px 8px}
+.auth-card .tab.active{background:#ad9877;color:#222;border-color:#bcac91}
+.auth-card input{border-radius:0;background:#222;border-color:#777;padding:7px;font-size:14px}
