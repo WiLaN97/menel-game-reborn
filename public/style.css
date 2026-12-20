@@ -1326,3 +1326,34 @@ body:not(.auth-screen).chat-closed .shell{width:min(calc(100% - 32px),940px);mar
 .auth-card .tab,.auth-card .primary{border-radius:0;background:linear-gradient(#777,#414141);border:1px solid #8c8c8c;color:#eee;font-size:13px;padding:6px 8px}
 .auth-card .tab.active{background:#ad9877;color:#222;border-color:#bcac91}
 .auth-card input{border-radius:0;background:#222;border-color:#777;padding:7px;font-size:14px}
+
+/* 0.42 — Restore the horizontal city ribbon, presence and band ledger. */
+#game .city-ribbon{display:flex;flex-direction:column;align-items:flex-start;width:auto;max-width:100%;margin:0 0 -1px;padding:0 5px;border:0;gap:2px;position:relative;z-index:2;flex-shrink:0}
+#game .city-ribbon-row,#game .city-ribbon-row-secondary{display:flex;flex-direction:row;align-items:stretch;justify-content:flex-start;flex-wrap:wrap;gap:2px;width:auto;max-width:100%;margin:0}
+#game .city-ribbon-row-secondary{margin-left:12px}
+#game .city-ribbon button{flex:0 0 auto;width:auto;min-width:0;min-height:25px;padding:4px 9px;text-align:center;white-space:nowrap;font-size:12px;line-height:1.2;font-weight:600;letter-spacing:0;border:1px solid #938260;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#d5c9ab 0%,#b5a17e 100%);box-shadow:inset 0 1px 0 #f8edc8a9,0 -1px 3px #28241970;color:#332c20;text-shadow:0 1px #e3d6b7}
+#game .city-ribbon button:hover{background:linear-gradient(#e9d9b8,#c5ae83);color:#32291d}
+#game .city-ribbon button.selected{background:linear-gradient(#827047,#564a34);box-shadow:inset 0 -2px #cba86e;color:#fff1ce;text-shadow:0 1px 2px #1c160e;border-color:#c1a26d}
+#game .game-workbench{padding:5px;background:#363636;border:1px solid #666;border-top:2px solid #9a8c71;border-radius:0;box-shadow:none;min-width:0}
+#game .city-ribbon:not(.hidden)+.game-workbench{border-top:2px solid #9a8c71;border-radius:0}
+#game .online-indicator{position:fixed;top:3px;right:calc(var(--chat-w) + 5px);z-index:11;display:flex;align-items:center;gap:5px;min-height:24px;padding:3px 8px;background:#303030;border:1px solid #686868;color:#d9d9d9;font:12px/1.2 Arial,Helvetica,sans-serif;white-space:nowrap}
+#game .online-indicator strong{color:#aed28f;font-size:13px;font-variant-numeric:tabular-nums}
+#game .online-dot{width:7px;height:7px;background:#8ebc70;border:1px solid #639153;border-radius:50%;flex:none}
+#game .online-indicator.offline .online-dot{background:#777;border-color:#888}
+body.chat-closed #game .online-indicator{right:7px}
+body:not(.auth-screen):not(.chat-closed) .shell,body:not(.auth-screen).chat-closed .shell{margin-top:32px}
+#game .gang-panel .gang-dashboard{display:block;background:#303030;color:#dedede;border:1px solid #565656;border-radius:0;box-shadow:none;padding:8px;margin:6px 0 12px}
+#game .gang-panel .gang-dashboard h2,#game .gang-panel .gang-dashboard h3{margin:0 0 6px;padding:4px 5px;border-bottom:1px solid #585858;color:#e1e1e1;font-size:13px}
+#game .gang-panel .gang-dashboard h3{margin-top:9px}
+#game .gang-panel .gang-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:5px 0 8px}
+#game .gang-panel .gang-metrics>b{min-width:0;padding:6px;background:#3d3d3d;color:#dedede;border:1px solid #565656;border-radius:0;box-shadow:none;font-size:12px;overflow-wrap:anywhere}
+#game .gang-panel .stash-controls,#game .gang-panel #gangForm{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:5px 0 8px}
+#game .gang-panel .stash-controls input,#game .gang-panel #gangForm input{min-width:100px;max-width:220px;flex:1}
+#game .gang-panel .fight-row{background:#303030;border:1px solid #515151;border-radius:0;box-shadow:none;margin:3px 0;padding:7px 8px;gap:6px;color:#ddd;min-width:0}
+#game .gang-panel .fight-row:nth-child(even){background:#3d3d3d}
+#game .gang-panel .fight-row>div{min-width:0;overflow-wrap:anywhere}
+#game .gang-panel .fight-row small,#game .gang-panel .fight-row span{color:#c6c6c6;font-size:12px}
+#game .gang-panel .fight-row button{flex-shrink:0}
+#game .gang-panel #leaveGang{margin-top:6px}
+@media(max-width:850px){#game .city-ribbon-row-secondary{margin-left:0}#game .city-ribbon button{font-size:11px;padding:4px 6px}}
+@media(max-width:760px){#game .online-indicator,body.chat-closed #game .online-indicator{right:7px;top:3px}#game .city-ribbon button{white-space:normal;flex:1 1 auto}#game .gang-panel .gang-metrics{grid-template-columns:1fr}#game .gang-panel #gangForm button{width:auto}}

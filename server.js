@@ -621,6 +621,11 @@ async function init() {
       home TEXT NOT NULL DEFAULT 'Stołczyn', district TEXT NOT NULL DEFAULT 'stolczyn', last_action_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS online_presence (
+      session_key TEXT PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS online_presence_seen_idx ON online_presence(last_seen_at);
     ALTER TABLE players ADD COLUMN IF NOT EXISTS power_updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
     ALTER TABLE players ADD COLUMN IF NOT EXISTS power_day INTEGER;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS skill_eagle INTEGER NOT NULL DEFAULT 0;
@@ -833,6 +838,14 @@ async function me(req) {
 }
 function auth(req,res,next) { if (!req.session.playerId) return res.status(401).json({error:"Zaloguj się."}); next(); }
 
+// One account is counted once even across multiple browser sessions.
+const PRESENCE_TTL_SECONDS=90;
+const presenceKey=req=>createHmac("sha256",process.env.SESSION_SECRET).update("presence:"+req.sessionID).digest("hex");
+app.post("/api/presence",auth,async(req,res)=>{
+  await pool.query("INSERT INTO online_presence(session_key,player_id,last_seen_at) VALUES($1,$2,NOW()) ON CONFLICT(session_key) DO UPDATE SET player_id=EXCLUDED.player_id,last_seen_at=NOW()",[presenceKey(req),req.session.playerId]);
+  const q=await pool.query("WITH cleanup AS (DELETE FROM online_presence WHERE last_seen_at<NOW()-INTERVAL '1 day') SELECT COUNT(DISTINCT player_id)::int AS online FROM online_presence WHERE last_seen_at>=NOW()-($1::int*INTERVAL '1 second')",[PRESENCE_TTL_SECONDS]);
+  res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
+});
 app.get("/healthz", async (_req,res) => {
   try { await pool.query("SELECT 1"); res.json({ok:true}); }
   catch { res.status(503).json({ok:false}); }
@@ -1163,7 +1176,10 @@ app.post("/api/login", async (req,res) => {
   if(!r.rows[0] || !(await bcrypt.compare(String(req.body.password||""),r.rows[0].password_hash))) return res.status(401).json({error:"Nieprawidłowy login lub hasło."});
   req.session.playerId=r.rows[0].id; res.json({ok:true});
 });
-app.post("/api/logout", (req,res)=>req.session.destroy(()=>res.json({ok:true})));
+app.post("/api/logout", async(req,res)=>{
+  if(req.session.playerId)await pool.query("DELETE FROM online_presence WHERE session_key=$1",[presenceKey(req)]);
+  req.session.destroy(err=>err?res.status(500).json({error:"Nie udało się wylogować."}):res.json({ok:true}));
+});
 app.get("/api/leaderboard", async (_req,res) => {
   const r=await pool.query("SELECT username,cash,cash_grosze,xp FROM players ORDER BY xp DESC,cash DESC,cash_grosze DESC LIMIT 20");
   res.json({players:r.rows.map(p=>({username:p.username,cash:p.cash+(p.cash_grosze||0)/100,xp:p.xp,level:Math.floor(p.xp/100)+1}))});
