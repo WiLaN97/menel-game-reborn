@@ -1372,3 +1372,9 @@ body:not(.auth-screen):not(.chat-closed) .shell,body:not(.auth-screen).chat-clos
 #game .settings-credits summary{cursor:pointer}
 #game .settings-credits a{color:#c7ba9b}
 @media(max-width:540px){#game .brand.edition-brand{min-height:48px;gap:9px;padding:6px 9px}#game .edition-wordmark{font-size:clamp(26px,7vw,34px)}#game .edition-subtitle{font-size:8px;padding-left:7px;letter-spacing:.06em}}
+/* Exit control shares the presence toolbar; count always precedes logout. */
+#game .online-toolbar{position:fixed;top:3px;right:calc(var(--chat-w) + 5px);z-index:11;display:flex;align-items:stretch;gap:3px;white-space:nowrap}
+#game .online-toolbar .online-indicator{position:static;min-height:24px}
+#game .online-toolbar .toolbar-logout{background:linear-gradient(#777,#404040);color:#f2f2f2;border:1px solid #777;border-right-color:#333;border-bottom-color:#333;border-radius:0;box-shadow:none;text-shadow:0 1px #333;font:12px/1.2 Arial,Helvetica,sans-serif;padding:3px 8px;min-height:24px}
+body.chat-closed #game .online-toolbar{right:7px}
+@media(max-width:760px){#game .online-toolbar,body.chat-closed #game .online-toolbar{right:7px;top:3px}}
