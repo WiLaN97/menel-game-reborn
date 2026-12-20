@@ -52,3 +52,11 @@ Ustaw zmienne `DATABASE_URL` i `SESSION_SECRET`. Dla prywatnego adresu PostgreSQ
 - Wspólny losowy potencjał wszystkich dzielnic 55–190% bazowego tempa, zmieniający się co 30 minut. Wpływa na liczbę puszek i jest zapisywany pośrednio w nagrodzie ustalonej przy starcie zbierania. Widoczny na liście dzielnic, mapie i ekranie zbierania.
 - Zakupy w supermarkecie oraz korzystanie z zapasów są możliwe także podczas aktywnych zajęć i podróży; nie przerywają ich i nie przeliczają już zapisanej nagrody. Higiena możliwa podczas zajęć, z wyjątkiem przejazdu.
 - Nowy logotyp i 24 autorskie ilustracje: 12 akcji ryzyka, 11 umiejętności, 1 zbieranie.
+
+## Aktualizacja 0.56
+- Nowe usługi miasta: gazeta z liczbą graczy i aktywnych kont w dzielnicach, morale, półgodzinna ochrona po przegranej, leczenie, ubezpieczenie, bezpłatne losowanie dzienne i rzeczywista pogoda Open-Meteo (awaryjnie symulowana).
+- Wpływ podaży i sprzedaży puszek na kurs kolejnych okresów, sprzedaż broni za połowę ceny, anulowanie ataków, dodatkowe zajęcia koncentracji.
+- Punkty i medale rankingu, medale walk, sygnatura tekstowa, polecenia po 100 XP, darmowy datkowy link dla niezalogowanych z limitami.
+- Bandy: dodatkowy majątek, morale, mobilizacja, zastępcy, zarządzanie członkami, wypłaty, hasło naboru i opis.
+- Urlopy 1–7 dni, zmiana hasła, kod odzyskiwania jednorazowy, kontaktowy (niezweryfikowany) e-mail, usunięcie konta z potwierdzeniem. Nie ma wysyłki e-mail bez konfiguracji dostawcy.
+- Migracje rozszerzające istniejącą bazę, bez resetu postępu. Punkty rankingu przy rozliczeniu raz na dzień, od chwili aktualizacji.

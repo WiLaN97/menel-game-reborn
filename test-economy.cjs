@@ -38,6 +38,7 @@ const db={async query(sql,args){
  if(sql.startsWith("SELECT * FROM pending_duels48")||sql.startsWith("SELECT g.*,gm.role"))return {rows:[],rowCount:0};
  throw Error("Unexpected SQL: "+sql);
 }};
+mocks["./expansion-56.cjs"]=require("./expansion-56.cjs");mocks["./expansion-56-routes.cjs"]=require("./expansion-56-routes.cjs");
 const context=vm.createContext({require:k=>mocks[k],process:{env:{DATABASE_URL:"test",SESSION_SECRET:"x".repeat(32)},exit(){}},console,invoke:async(req,res,fn)=>fn(db,player)});
 let source=fs.readFileSync('server.js','utf8');const start=source.indexOf('async function withPlayer('),end=source.indexOf('function checkDistrict',start);
 source=source.slice(0,start)+'const withPlayer=invoke;\n'+source.slice(end);vm.runInContext(source,context);
@@ -270,5 +271,5 @@ test("rename preserves fixed login and account ID, validates duplicate and inval
  await assert.rejects(routes["/api/settings/rename"]({body:{username:"<bad>"}},{}),/3–20/);
  await assert.rejects(routes["/api/settings/rename"]({body:{username:"Taken"}},{}),/zajęta/);
  assert.equal(player.username,"Nowy_Menel");
- assert(source.includes("SELECT * FROM players WHERE login_name=$1"));assert(source.includes("INSERT INTO players(username,login_name,password_hash,cash,supplies)"));
+ assert(source.includes("SELECT * FROM players WHERE login_name=$1"));assert(source.includes("INSERT INTO players(username,login_name,password_hash,cash,supplies,referred56)"));
 });

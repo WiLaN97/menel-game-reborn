@@ -12,6 +12,7 @@ const {COLLECTIBLES,getCollectible,rollCollectible}=require("./collectibles.cjs"
 const {PVP,resolveDuel,duelRewards}=require("./pvp.cjs");
 const X48=require("./expansion-48.cjs");
 const X55=require("./expansion-55.cjs");
+const X56=require("./expansion-56.cjs"), R56=require("./expansion-56-routes.cjs");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
@@ -218,13 +219,15 @@ const WEATHER=[
  {id:"wind",name:"Silny wiatr",bonus:-5},
  {id:"sun",name:"Słonecznie",bonus:15}
 ];
+let liveWeather56=null;const marketAdjustments56=new Map();
 function weatherAt(now=Date.now()){
+ if(liveWeather56&&now-liveWeather56.updatedAt<2*3600000)return {...liveWeather56,nextAt:liveWeather56.updatedAt+15*60000};
  const tick=Math.floor(now/WEATHER_INTERVAL);
  const index=createHmac("sha256",process.env.SESSION_SECRET).update("szczecin-weather-v1:"+tick).digest().readUInt32BE(0)%WEATHER.length;
- return {...WEATHER[index],nextAt:(tick+1)*WEATHER_INTERVAL,tick};
+ return {...WEATHER[index],source:"symulacja",nextAt:(tick+1)*WEATHER_INTERVAL,tick};
 }
 const cartRentalCost=minutes=>Math.max(5,Math.ceil(minutes*50/60));
-const marketPrice = (tick,id="stolczyn") => 3 + createHmac("sha256",process.env.SESSION_SECRET).update("can-market-v1:"+tick+(id==="stolczyn"?"":":"+id)).digest().readUInt32BE(0)%18;
+const marketPrice = (tick,id="stolczyn") => X56.clamp(3 + createHmac("sha256",process.env.SESSION_SECRET).update("can-market-v1:"+tick+(id==="stolczyn"?"":":"+id)).digest().readUInt32BE(0)%18+(marketAdjustments56.get(tick)||0),3,20);
 function marketQuote(now=Date.now(),id="stolczyn",all=false){
   const tick=Math.floor(now/MARKET_INTERVAL);
   return {district:id,tick,priceCents:marketPrice(tick,id),previousPriceCents:marketPrice(tick-1,id),nextAt:(tick+1)*MARKET_INTERVAL,serverNow:now,
@@ -485,7 +488,7 @@ function skillNext(skill,level){
  const n=Math.max(1,level);
  return {level:level+1,priceCents:20*n*n,seconds:Math.ceil(152*n*n/5),bonus:level+1};
 }
-const trainingSeconds=(next,p)=>Math.max(10,Math.ceil((next.seconds??next.minutes*60)*Math.max(20,100-skillLevels(p).focus*5-skillLevels(p).education-X48.bonusFor(p).study)/100));
+const trainingSeconds=(next,p)=>Math.max(10,Math.ceil((next.seconds??next.minutes*60)*Math.max(20,100-skillLevels(p).focus*5-skillLevels(p).education-X48.bonusFor(p).study+Math.round((75-X56.mood(p))/5))/100));
 function publicSkills(p){
  const levels=skillLevels(p),quotes=Object.fromEntries(SKILLS.map(s=>{const next=skillNext(s,levels[s.id]);return [s.id,next?{...next,durationSeconds:trainingSeconds(next,p)}:null]}));
  return {levels,quotes,training:p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString(),focused:!!p.training_focused,refundCents:Math.floor((p.training_paid_cents??quotes[p.training_skill]?.priceCents??0)*.8)}:null};
@@ -917,9 +920,10 @@ async function init() {
       cycle TEXT NOT NULL, task_id TEXT NOT NULL, PRIMARY KEY(player_id,cycle,task_id)
     );
   `);
+  await R56.migrate(pool);
 }
 const laundryPrices=p=>({sponge:600+30*(levelForXP(p.xp)-1),paid:2500+75*(levelForXP(p.xp)-1)});
-const publicPlayer = p => ({ expansion55:{owned:p.personal_owned55||[],equipped:p.personal_equipped55||{},bonus:X55.equipmentBonus(p)}, expansion48:{bio:p.profile_bio||"",hidePet:!!p.profile_hide_pet,donationBank:p.donation_bank||0,cupCapacity:X48.cupCapacity(p),equippedRelic:p.equipped_relic||null,craftedOwned:p.crafted_owned||{},craftedEquipped:p.crafted_equipped||[],bonus:X48.bonusFor(p),vacationUntil:p.vacation_until||null,vacationLast:p.vacation_last||null,petCompetition:!!p.pet_competition,petWins:p.pet_competition_wins||0,petLosses:p.pet_competition_losses||0}, id: p.id, username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
+const publicPlayer = p => ({ expansion56:{morale:X56.mood(p),hospital:p.hospital56||null,insured:p.insured56||null,rank:p.rank56||0,medal:X56.rankMedal(p.rank56||0)}, expansion55:{owned:p.personal_owned55||[],equipped:p.personal_equipped55||{},bonus:X55.equipmentBonus(p)}, expansion48:{bio:p.profile_bio||"",hidePet:!!p.profile_hide_pet,donationBank:p.donation_bank||0,cupCapacity:X48.cupCapacity(p),equippedRelic:p.equipped_relic||null,craftedOwned:p.crafted_owned||{},craftedEquipped:p.crafted_equipped||[],bonus:X48.bonusFor(p),vacationUntil:p.vacation_until||null,vacationLast:p.vacation_last||null,petCompetition:!!p.pet_competition,petWins:p.pet_competition_wins||0,petLosses:p.pet_competition_losses||0}, id: p.id, username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -981,9 +985,10 @@ app.post("/api/skills/focus",auth,async(req,res)=>withPlayer(req,res,async(c,p)=
  if(p.energy<5)throw new GameError("Potrzebujesz 5 MP.");
  const now=Date.now(),remaining=new Date(p.training_ends_at).getTime()-now;
  if(remaining<60000)throw new GameError("Do końca pozostała mniej niż minuta.");
- const ends=new Date(now+Math.ceil(remaining*.8));
+ const focusBonus=req.body?.activity==="reading"&&skillLevels(p).focus>=2?.75:req.body?.activity==="practice"&&skillLevels(p).focus>=4?.7:.8;
+ const ends=new Date(now+Math.ceil(remaining*focusBonus));
  const q=await c.query("UPDATE players SET training_focused=true,training_ends_at=$1,energy=energy-5 WHERE id=$2 RETURNING *",[ends,p.id]);
- return {player:publicPlayer(q.rows[0]),message:"Koncentracja skróciła pozostały czas nauki o 20%."};
+ return {player:publicPlayer(q.rows[0]),message:"Koncentracja skróciła pozostały czas nauki o "+Math.round((1-focusBonus)*100)+"%."};
 }));
 app.post("/api/skills/cancel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  if(!p.training_skill)throw new GameError("Nie trwa żadna nauka.");
@@ -1199,11 +1204,11 @@ app.post("/api/cans/sell",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
   const quantity=req.body?.quantity;
   if(!Number.isSafeInteger(quantity)||quantity<1||quantity>p.cans)throw new GameError("Podaj liczbę posiadanych puszek.");
   const quote=marketQuote(Date.now(),p.district,skillLevels(p).wise===1);
-  if(req.body?.tick!==quote.tick || req.body?.district!==p.district)throw new GameError("Kurs właśnie się zmienił. Sprawdź aktualną cenę i ponów sprzedaż.",409);
+  if(req.body?.tick!==quote.tick || req.body?.district!==p.district || (req.body.priceCents!==undefined&&req.body.priceCents!==quote.priceCents))throw new GameError("Kurs właśnie się zmienił. Sprawdź aktualną cenę i ponów sprzedaż.",409);
   const amount=quantity*quote.priceCents;
   const total=(p.cash_grosze||0)+amount;
   const q=await c.query("UPDATE players SET cans=cans-$1,cash=cash+$2,cash_grosze=$3 WHERE id=$4 RETURNING *",[quantity,Math.floor(total/100),total%100,p.id]);
-  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'can_sale_cents',$2)",[p.id,amount]);
+  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'can_sale_cents',$2),($1,'can_sale_qty56',$3)",[p.id,amount,quantity]);
   return {player:publicPlayer(q.rows[0]),market:quote,message:"Sprzedano "+quantity+" puszek za "+(amount/100).toFixed(2).replace(".",",")+" zł."};
 }));
 app.post("/api/register", async (req,res) => {
@@ -1213,7 +1218,8 @@ app.post("/api/register", async (req,res) => {
   if (password.length<8 || password.length>100) return res.status(400).json({error:"Hasło musi mieć 8–100 znaków."});
   try {
     const hash=await bcrypt.hash(password,12);
-    const r=await pool.query("INSERT INTO players(username,login_name,password_hash,cash,supplies) VALUES($1,$1,$2,$3,$4) RETURNING id",[username,hash,STARTER_PACK.cash,JSON.stringify(STARTER_PACK.supplies)]);
+    const ref=String(req.body?.ref||"");const refId=/^\d{1,15}$/.test(ref)?(await pool.query("SELECT id FROM players WHERE id=$1",[ref])).rows[0]?.id||null:null;
+    const r=await pool.query("INSERT INTO players(username,login_name,password_hash,cash,supplies,referred56) VALUES($1,$1,$2,$3,$4,$5) RETURNING id",[username,hash,STARTER_PACK.cash,JSON.stringify(STARTER_PACK.supplies),refId]);
     req.session.playerId=r.rows[0].id;
     res.json({ok:true});
   } catch(e) { if(e.code==="23505") return res.status(409).json({error:"Ten login jest już zajęty."}); throw e; }
@@ -1306,7 +1312,8 @@ app.post("/api/action/:type",auth,async(req,res)=>{
     if(p.work_key||await getJob(client,p.id)){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw zakończ zbieranie puszek."});}
     if(p.last_action_at && Date.now()-new Date(p.last_action_at).getTime()<8000) { await client.query("ROLLBACK"); return res.status(429).json({error:"Złap oddech. Spróbuj za kilka sekund."}); }
     if(p.energy<a.energy) { await client.query("ROLLBACK"); return res.status(400).json({error:"Brakuje MenelPower. Odzyskujesz 4–5 MP co 5 minut."}); }
-    const rewardCents=music?Math.round(randomInt(25,75)*(100+skillLevels(p).music*5)/100):donationCents(actionDistrict,p),rewardXP=randomInt(4,7),total=(p.cash_grosze||0)+rewardCents;
+    const gang56=await gangOf(client,p.id);
+    const rewardCents=music?Math.round(randomInt(25,75)*(100+skillLevels(p).music*5)/100):Math.round(donationCents(actionDistrict,p)*(1+X56.assetLevel(gang56,"income")*.02)),rewardXP=randomInt(4,7),total=(p.cash_grosze||0)+rewardCents;
     await client.query("UPDATE players SET cash=cash+$1,cash_grosze=$7,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6 WHERE id=$5",[Math.floor(total/100),a.cans,rewardXP,a.energy,p.id,actionDistrict.id,total%100]);
     await client.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,$2,$3)",[p.id,music?"music_cents":"beg_cents",rewardCents]);
     await client.query("COMMIT");
@@ -1365,7 +1372,7 @@ async function gangOf(db,playerId,lock=false){
  const r=await db.query("SELECT g.*,gm.role FROM gang_members gm JOIN gangs g ON g.id=gm.gang_id WHERE gm.player_id=$1"+(lock?" FOR UPDATE OF g":""),[playerId]);return r.rows[0]||null;
 }
 app.get("/api/gangs",auth,async(req,res)=>{
- const r=await pool.query("SELECT g.id,g.name,g.level,g.rivalry_points,p.username AS leader,COUNT(gm.player_id)::int AS members FROM gangs g JOIN players p ON p.id=g.leader_id LEFT JOIN gang_members gm ON gm.gang_id=g.id GROUP BY g.id,p.username ORDER BY g.rivalry_points DESC,g.level DESC,g.name");
+ const r=await pool.query("SELECT g.id,g.name,g.level,g.rivalry_points,(g.join_password56 IS NOT NULL) AS protected,p.username AS leader,COUNT(gm.player_id)::int AS members FROM gangs g JOIN players p ON p.id=g.leader_id LEFT JOIN gang_members gm ON gm.gang_id=g.id GROUP BY g.id,p.username ORDER BY g.rivalry_points DESC,g.level DESC,g.name");
  const own=await gangOf(pool,req.session.playerId);
  const roster=own?(await pool.query("SELECT p.username,gm.role,p.xp,p.pvp_wins FROM gang_members gm JOIN players p ON p.id=gm.player_id WHERE gm.gang_id=$1 ORDER BY gm.role DESC,p.xp DESC",[own.id])).rows:[];
  res.json({gangs:r.rows,own:own?{id:own.id,name:own.name,role:own.role,level:own.level,treasuryCents:own.treasury_cents,rivalryPoints:own.rivalry_points,nextCost:GANG_UPGRADES[own.level]||0,roster}:null});
@@ -1382,7 +1389,8 @@ app.post("/api/gangs/join/:id",auth,async(req,res)=>withPlayer(req,res,async(c,p
  if(await pendingDuel48(c,p.id))throw new GameError("Najpierw zakończ pojedynek.");
  if(await gangOf(c,p.id))throw new GameError("Już należysz do bandy.");
  const id=String(req.params.id);if(!/^\d{1,15}$/.test(id))throw new GameError("Nieznana banda.");
- const g=await c.query("SELECT id,level FROM gangs WHERE id=$1 FOR UPDATE",[id]);if(!g.rowCount)throw new GameError("Nie znaleziono bandy.",404);
+ const g=await c.query("SELECT id,level,join_password56 FROM gangs WHERE id=$1 FOR UPDATE",[id]);if(!g.rowCount)throw new GameError("Nie znaleziono bandy.",404);
+ if(g.rows[0].join_password56&&(typeof req.body?.password!=="string"||!await bcrypt.compare(req.body.password,g.rows[0].join_password56)))throw new GameError("Podaj poprawne hasło bandy.");
  const count=await c.query("SELECT COUNT(*)::int AS n FROM gang_members WHERE gang_id=$1",[id]);if(count.rows[0].n>=10+2*(g.rows[0].level-1))throw new GameError("Banda jest pełna.");
  await c.query("INSERT INTO gang_members(gang_id,player_id) VALUES($1,$2)",[id,p.id]);return {ok:true,message:"Dołączono do bandy."};
 }));
@@ -1435,10 +1443,12 @@ async function pendingDuel48(c,id){
 }
 function statsWithGang48(p,g,protection=true){
  const stats=combatStats(p,g?.level||0,protection);
- return {...stats,attack:stats.attack+X48.trainingBonus(g,"attack"),defense:stats.defense+X48.trainingBonus(g,"defense")};
+ const boost=X56.activeMobilization(g)?1.05:1,morale=0.85+X56.mood(p)/500;
+ return {...stats,attack:Math.round((stats.attack+X48.trainingBonus(g,"attack"))*(1+X56.assetLevel(g,"armory")*.03)*boost*morale),defense:Math.round((stats.defense+X48.trainingBonus(g,"defense"))*(1+X56.assetLevel(g,"base")*.03)*boost*morale)};
 }
 app.post("/api/pvp/fight",auth,async(req,res)=>pairAction48(req,res,req.body?.id,async(c,a,d)=>{
  canUse48(a);canUse48(d);
+ if(Date.parse(a.hospital56)>Date.now()||Date.parse(d.hospital56)>Date.now())throw new GameError("Jeden z graczy jest w szpitalu.");
  if(!a.pvp_enabled||!d.pvp_enabled||a.xp<100||d.xp<100||a.district!==d.district||Math.abs(levelForXP(a.xp)-levelForXP(d.xp))>2)throw new GameError("Pojedynek niedostępny.");
  if(a.energy<PVP.cost)throw new GameError("Potrzebujesz 10 MP.");
  if(a.last_fight_at&&Date.now()-new Date(a.last_fight_at).getTime()<PVP.attackCooldownMs)throw new GameError("Odczekaj 3 minuty między pojedynkami.");
@@ -1477,6 +1487,8 @@ async function settleDuel48(id){
    cash=wallet(p)+(won?loot:lost?-loot:0),streak=won?(p.pvp_streak||0)+1:0;
   await c.query("UPDATE players SET cash=$1,cash_grosze=$2,pvp_wins=pvp_wins+$3,pvp_losses=pvp_losses+$4,pvp_draws=pvp_draws+$5,xp=xp+$6,energy=energy-$7,pvp_rating=GREATEST(0,pvp_rating+$8),pvp_loot_won=pvp_loot_won+$9,pvp_loot_lost=pvp_loot_lost+$10,pvp_streak=$11,pvp_best_streak=GREATEST(pvp_best_streak,$11),last_fight_at=CASE WHEN $12 THEN NOW() ELSE last_fight_at END,last_targeted_at=CASE WHEN $13 THEN NOW() ELSE last_targeted_at END WHERE id=$14",[Math.floor(cash/100),cash%100,won?1:0,lost?1:0,draw?1:0,reward.xp,0,reward.ratingDelta,won?loot:0,lost?loot:0,streak,initiated,lost||!initiated,p.id]);
  }
+ if(loser)await c.query("UPDATE players SET morale56=GREATEST(0,morale56-10),hospital56=NOW()+INTERVAL '30 minutes' WHERE id=$1",[loser.id]);
+ if(winner)await c.query("UPDATE players SET morale56=LEAST(100,morale56+5) WHERE id=$1",[winner.id]);
  await consumeDefense(c,d);
  const history=await c.query("INSERT INTO duel_history(attacker_id,defender_id,winner_id,loot_cents,report) VALUES($1,$2,$3,$4,$5) RETURNING id,created_at",[a.id,d.id,winner?.id??null,loot,JSON.stringify(report)]);
  if(ga&&gd&&winner){
@@ -1769,10 +1781,10 @@ app.get("/api/players/search",auth,async(req,res)=>{
 });
 app.get("/api/players/:id",async(req,res)=>{
  if(!numericId(req.params.id))return res.status(404).json({error:"Nie znaleziono gracza."});
- const p=(await pool.query("SELECT id,username,xp,district,profile_bio,profile_hide_pet,pet_key,pet_nicknames,created_at,pvp_wins FROM players WHERE id=$1",[req.params.id])).rows[0];
+ const p=(await pool.query("SELECT id,username,xp,district,profile_bio,profile_hide_pet,pet_key,pet_nicknames,created_at,pvp_wins,rank56 FROM players WHERE id=$1",[req.params.id])).rows[0];
  if(!p)return res.status(404).json({error:"Nie znaleziono gracza."});
  const g=await gangOf(pool,p.id),pet=!p.profile_hide_pet&&petById(p.pet_key);
- res.set("Cache-Control","no-store").json({profile:{id:String(p.id),name:p.username,level:levelForXP(p.xp),xp:p.xp,district:districtById(p.district)?.name, bio:p.profile_bio||"",pet:pet?{id:pet.id,name:p.pet_nicknames?.[pet.id]||pet.name}:null,gang:g?.name||null,wins:p.pvp_wins||0,createdAt:p.created_at}});
+ res.set("Cache-Control","no-store").json({profile:{id:String(p.id),name:p.username,level:levelForXP(p.xp),xp:p.xp,district:districtById(p.district)?.name, bio:p.profile_bio||"",pet:pet?{id:pet.id,name:p.pet_nicknames?.[pet.id]||pet.name}:null,gang:g?.name||null,wins:p.pvp_wins||0,rank:p.rank56||0,medal:X56.rankMedal(p.rank56),fightMedal:X56.fightMedal(p.pvp_wins),createdAt:p.created_at}});
 });
 app.post("/api/profile/edit",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const bio=String(req.body?.bio||"").trim();if(bio.length>500||typeof req.body?.hidePet!=="boolean")throw new GameError("Opis do 500 znaków.");
@@ -1899,7 +1911,8 @@ app.post("/api/settings/vacation",auth,async(req,res)=>withPlayer(req,res,async(
   if(p.vacation_last&&Date.now()-new Date(p.vacation_last)<7*X48.DAY)throw new GameError("Urlop można rozpocząć raz na 7 dni.");
   if(await pendingDuel48(c,p.id))throw new GameError("Najpierw zakończ pojedynek.");
  }
- const q=await c.query("UPDATE players SET vacation_until=$1,vacation_last=CASE WHEN $2 THEN NOW() ELSE vacation_last END WHERE id=$3 RETURNING *",[req.body.enabled?new Date(Date.now()+X48.VACATION):null,req.body.enabled,p.id]);return {player:publicPlayer(q.rows[0]),message:req.body.enabled?"Urlop aktywny przez 24 godziny.":"Urlop zakończony."};
+ const days=req.body.days===undefined?1:X56.vacationDays(req.body.days);if(req.body.enabled&&!days)throw new GameError("Wybierz 1–7 dni.");
+ const q=await c.query("UPDATE players SET vacation_until=$1,vacation_last=CASE WHEN $2 THEN NOW() ELSE vacation_last END WHERE id=$3 RETURNING *",[req.body.enabled?new Date(Date.now()+days*X48.DAY):null,req.body.enabled,p.id]);return {player:publicPlayer(q.rows[0]),message:req.body.enabled?"Urlop aktywny przez "+days+" dni.":"Urlop zakończony."};
 }));
 app.get("/api/pets/competition",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const rivals=(await c.query("SELECT id,username,pet_key,pet_nicknames,pet_training_levels,pet_walks FROM players WHERE id<>$1 AND pet_competition AND pet_key IS NOT NULL AND district=$2 AND (vacation_until IS NULL OR vacation_until<=NOW()) ORDER BY username LIMIT 40",[p.id,p.district])).rows;
@@ -2018,7 +2031,7 @@ app.get("/api/rankings55",auth,async(req,res)=>{
 
 // 0.55.1 — whole-server rankings with allowlisted sorting and stable pagination.
 const RANK_PAGE_SIZE=30;
-const RANK_SORTS={players:{username:"LOWER(username)",level:"xp",xp:"xp",cans:"cans",finds:"finds",events:"events",pets:"pets",weekly:"weekly"},gangs:{name:"LOWER(name)",leader:"LOWER(leader)",level:"level",members:"members",points:"points"}};
+const RANK_SORTS={players:{username:"LOWER(username)",level:"xp",xp:"xp",cans:"cans",finds:"finds",events:"events",pets:"pets",weekly:"weekly",rank:"rank"},gangs:{name:"LOWER(name)",leader:"LOWER(leader)",level:"level",members:"members",points:"points"}};
 function rankingQuery55(kind,query={}){
  if(typeof kind!=="string"||!Object.hasOwn(RANK_SORTS,kind))return null;
  const fields=RANK_SORTS[kind],key=query.sort??(kind==="players"?"xp":"points"),dir=query.dir??"desc",page=Number(query.page??0);
@@ -2031,7 +2044,7 @@ function rankingQuery55(kind,query={}){
  SELECT challenger AS id,winner FROM pet_contests48 WHERE created_at >= (date_trunc('week',NOW() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw')
  UNION ALL SELECT opponent AS id,winner FROM pet_contests48 WHERE created_at >= (date_trunc('week',NOW() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw')
  ), weekly AS (SELECT id,SUM(CASE WHEN winner=id THEN 3 WHEN winner IS NULL THEN 1 ELSE 0 END)::int AS n FROM matches GROUP BY id),
- ranked AS (SELECT p.id,p.username,p.xp,COALESCE(c.n,0) AS cans,
+ ranked AS (SELECT p.id,p.username,p.xp,p.rank56 AS rank,COALESCE(c.n,0) AS cans,
  (SELECT COUNT(*)::int FROM jsonb_each(COALESCE(p.collectibles,'{}'::jsonb)) j WHERE (j.value::text)::int>0) AS finds,
  COALESCE(e.n,0) AS events,p.pet_competition_wins AS pets,COALESCE(w.n,0) AS weekly
  FROM players p LEFT JOIN cans c ON c.player_id=p.id LEFT JOIN events e ON e.player_id=p.id LEFT JOIN weekly w ON w.id=p.id)
@@ -2048,8 +2061,30 @@ app.get("/api/ranking-table",auth,async(req,res)=>{
  res.json({kind,page:q.page,sort:q.key,dir:q.dir,pageSize:RANK_PAGE_SIZE,hasNext:result.rows.length>RANK_PAGE_SIZE,rows:kind==="players"?rows.map(p=>({...p,level:levelForXP(p.xp)})):rows});
 });
 
+app.use("/api/56/recover",rateLimit({windowMs:15*60000,limit:8,standardHeaders:true,legacyHeaders:false}));
+R56.install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,bcrypt,gangOf,pendingDuel48,idEq,X48,WEAPONS,DISTRICTS,levelForXP,marketQuote,weatherAt,newsFor:newsAt,requireStationary});
+let refresh56Running=false,lastMarket56=null;
+async function refresh56(){
+ if(refresh56Running)return;refresh56Running=true;
+ try{
+  await R56.awardRanks(pool,X48.dayKey(Date.now()));
+  const tick=Math.floor(Date.now()/MARKET_INTERVAL);
+  if(lastMarket56!==tick){
+   const q=await pool.query("SELECT COALESCE(SUM(amount) FILTER(WHERE event_type='collection'),0) AS collected,COALESCE(SUM(amount) FILTER(WHERE event_type='can_sale_qty56'),0) AS sold FROM game_events WHERE created_at>=to_timestamp($1) AND created_at<to_timestamp($2)",[(tick-1)*MARKET_INTERVAL/1000,tick*MARKET_INTERVAL/1000]);
+   const value=X56.quoteAdjustment(Number(q.rows[0].collected),Number(q.rows[0].sold));
+   await pool.query("INSERT INTO market_ticks56(tick,adjustment) VALUES($1,$2) ON CONFLICT DO NOTHING",[tick+1,value]);
+   const history=(await pool.query("SELECT tick,adjustment FROM market_ticks56 WHERE tick BETWEEN $1 AND $2",[tick-15,tick+1])).rows;
+   marketAdjustments56.clear();for(const row of history)marketAdjustments56.set(Number(row.tick),row.adjustment);
+   lastMarket56=tick;
+  }
+ }catch(e){console.error("56 economy",e.message)}
+ try{if(!liveWeather56||Date.now()-liveWeather56.updatedAt>15*60000){
+  const res=await fetch("https://api.open-meteo.com/v1/forecast?latitude=53.43&longitude=14.55&current=temperature_2m,weather_code,wind_speed_10m",{signal:AbortSignal.timeout(6000)});
+  if(res.ok){const w=X56.weather((await res.json()).current);if(w)liveWeather56={...w,updatedAt:Date.now()};}
+ }}catch(e){console.error("56 weather",e.message)}finally{refresh56Running=false}
+}
 app.use(express.static("public"));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Błąd serwera. Spróbuj ponownie."});});
 const port=process.env.PORT||3000;
-init().then(()=>{app.listen(port,"0.0.0.0",()=>console.log("Menel Game listening on "+port));if(typeof setInterval==="function"){sweepDuels48();setInterval(sweepDuels48,10000).unref?.()}}).catch(e=>{console.error(e);process.exit(1);});
+init().then(()=>{app.listen(port,"0.0.0.0",()=>console.log("Menel Game listening on "+port));if(typeof setInterval==="function"){sweepDuels48();setInterval(sweepDuels48,10000).unref?.();refresh56();setInterval(refresh56,60000).unref?.()}}).catch(e=>{console.error(e);process.exit(1);});
 

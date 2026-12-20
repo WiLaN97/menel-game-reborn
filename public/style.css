@@ -1564,3 +1564,11 @@ body.chat-closed #game .online-toolbar{right:7px}
 #game .panel .ranking-tabs button.selected{background:#574b37;color:#fff1ce;border-color:#c1a26d;text-shadow:none}
 #game .ranking-section[role="tabpanel"]{margin-top:5px}
 #game .ranking-section[role="tabpanel"].hidden{display:none!important}
+
+/* 0.56: compact, high-contrast panels */
+.retro56-links{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 9px}
+.retro56-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 5px;border-bottom:1px solid #5b5549}.retro56-row b{min-width:120px}.retro56-row span{flex:1}
+.table56{width:100%;border-collapse:collapse;color:#eee}.table56 th,.table56 td{padding:7px;border-bottom:1px solid #5b5549;text-align:left}.table56 tr:nth-child(even){background:rgba(0,0,0,.18)}
+#account56,#recover56{display:grid;gap:8px;max-width:520px}#account56 label,#recover56 label{display:grid;gap:4px}#account56Result{overflow-wrap:anywhere;white-space:pre-wrap}
+#streetBody56 progress{width:min(300px,100%)}#gangManage56 textarea,#profile56 input{width:100%}#gangManage56 label{display:block;margin:8px 0}#streetBody56 h2,#gangManage56 h2,#profile56 h2{margin-top:16px}
+.crest56{display:inline-block;border:1px solid currentColor;padding:3px 6px;min-width:16px;text-align:center}.crest56:empty{display:none}.crest56.gold{color:#e6c47b}.crest56.red{color:#ff9797}.crest56.blue{color:#9bc9ff}.crest56.green{color:#a7e0a1}.crest56.silver{color:#dedede}

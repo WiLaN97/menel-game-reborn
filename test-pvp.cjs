@@ -57,6 +57,8 @@ const db={release(){},async query(sql,a=[]){
  if(sql.startsWith('UPDATE players SET cash=$1,cash_grosze=$2,pvp_wins')){
   const p=find(a[13]);p.cash=a[0];p.cash_grosze=a[1];p.pvp_wins+=a[2];p.pvp_losses+=a[3];p.pvp_draws+=a[4];p.xp+=a[5];p.energy-=a[6];p.pvp_rating+=a[7];p.pvp_loot_won+=a[8];p.pvp_loot_lost+=a[9];p.pvp_streak=a[10];p.pvp_best_streak=Math.max(p.pvp_best_streak,a[10]);if(a[11])p.last_fight_at=new Date();if(a[12])p.last_targeted_at=new Date();return result([]);
  }
+ if(sql.startsWith("UPDATE players SET morale56=GREATEST")){const p=find(a[0]);p.morale56=Math.max(0,(p.morale56??75)-10);p.hospital56=new Date(Date.now()+1800000);return result([])}
+ if(sql.startsWith("UPDATE players SET morale56=LEAST")){const p=find(a[0]);p.morale56=Math.min(100,(p.morale56??75)+5);return result([])}
  if(sql.startsWith('UPDATE players SET defense_key=NULL')){find(a[0]).defense_key=null;return result([])}
  if(sql.startsWith('INSERT INTO duel_history')){const h={id:hist.length+1,created_at:new Date(),attacker_id:a[0],defender_id:a[1],winner_id:a[2],loot_cents:a[3],report:JSON.parse(a[4]),attacker:find(a[0]).username,defender:find(a[1]).username};hist.push(h);pair++;return result([h])}
  if(sql.startsWith('SELECT d.id,d.created_at'))return result(hist.filter(h=>[h.attacker_id,h.defender_id].includes(a[0])));
@@ -66,6 +68,7 @@ const db={release(){},async query(sql,a=[]){
 }};
 class Pool{async query(sql,a){return db.query(sql,a)}async connect(){return db}}
 const mocks={"./expansion-55.cjs":require("./expansion-55.cjs"),"./expansion-48.cjs":require("./expansion-48.cjs"),"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
+mocks["./expansion-56.cjs"]=require("./expansion-56.cjs");mocks["./expansion-56-routes.cjs"]=require("./expansion-56-routes.cjs");
 const context=vm.createContext({require:k=>mocks[k],process:{env:{DATABASE_URL:"test",SESSION_SECRET:"x".repeat(32)},exit(){}},console});
 vm.runInContext(fs.readFileSync('server.js','utf8'),context);
 // Isolate PvP from periodic regeneration, which is covered by economy tests.
@@ -80,7 +83,7 @@ test('real PvP route persists a shared report, conserves cash and rejects cooldo
  assert.equal((await call('POST','/api/pvp/fight',1,{id:2})).code,400);
  ps[0].last_fight_at=null;assert.equal((await call('POST','/api/pvp/fight',1,{id:2})).code,400);
  ps[1].last_targeted_at=null;pair=3;
- const limited=await call('POST','/api/pvp/fight',1,{id:2});assert.equal(limited.code,400);assert.match(limited.body.error,/limit 3/);assert.equal(hist.length,1);assert.equal(ps[0].energy,40);
+ ps.forEach(p=>p.hospital56=null);const limited=await call('POST','/api/pvp/fight',1,{id:2});assert.equal(limited.code,400);assert.match(limited.body.error,/limit 3/);assert.equal(hist.length,1);assert.equal(ps[0].energy,40);
  for(const id of [1,2]){const response=await call('GET','/api/pvp',id);assert.equal(response.code,200);assert.equal(response.body.history.length,1);assert.deepEqual(response.body.history[0].report,hist[0].report)}
 });
 test('defender can avoid a pending fight once using 5 MP and trained agility',async()=>{
