@@ -14,6 +14,7 @@ const X48=require("./expansion-48.cjs");
 const X55=require("./expansion-55.cjs");
 const X56=require("./expansion-56.cjs"), R56=require("./expansion-56-routes.cjs");
 const Email57=require("./email-auth-57.cjs");
+const X65=require("./expansion-65.cjs");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
@@ -34,6 +35,7 @@ app.use(session({
   cookie: { httpOnly: true, sameSite: "lax", secure: "auto", maxAge: 1000 * 60 * 60 * 24 * 14 }
 }));
 app.use("/api", rateLimit({ windowMs: 60 * 1000, limit: 90, standardHeaders: true, legacyHeaders: false }));
+app.use("/api",X65.guard(pool));
 
 const DISTRICTS = [
   {
@@ -923,6 +925,7 @@ async function init() {
   `);
   await R56.migrate(pool);
   await Email57.migrate(pool);
+  await X65.migrate(pool);
 }
 const laundryPrices=p=>({sponge:600+30*(levelForXP(p.xp)-1),paid:2500+75*(levelForXP(p.xp)-1)});
 const publicPlayer = p => ({ expansion56:{morale:X56.mood(p),hospital:p.hospital56||null,insured:p.insured56||null,rank:p.rank56||0,medal:X56.rankMedal(p.rank56||0)}, expansion55:{owned:p.personal_owned55||[],equipped:p.personal_equipped55||{},bonus:X55.equipmentBonus(p)}, expansion48:{bio:p.profile_bio||"",hidePet:!!p.profile_hide_pet,donationBank:p.donation_bank||0,cupCapacity:X48.cupCapacity(p),equippedRelic:p.equipped_relic||null,craftedOwned:p.crafted_owned||{},craftedEquipped:p.crafted_equipped||[],bonus:X48.bonusFor(p),vacationUntil:p.vacation_until||null,vacationLast:p.vacation_last||null,petCompetition:!!p.pet_competition,petWins:p.pet_competition_wins||0,petLosses:p.pet_competition_losses||0}, id: p.id, username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
@@ -942,7 +945,7 @@ app.post("/api/presence",auth,async(req,res)=>{
   res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
 });
 app.get("/healthz", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.57",registrationMail:email57.configured()}); }
+  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.65",registrationMail:email57.configured()}); }
   catch { res.status(503).json({ok:false}); }
 });
 const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;
@@ -1626,11 +1629,12 @@ app.post("/api/tasks/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>
 
 app.get("/api/chat",auth,async(req,res)=>{
  try{
-  const q=await pool.query("SELECT ch.id::text, p.id::text AS player_id, p.username, ch.body, ch.created_at, ch.system_event FROM street_chat ch JOIN players p ON p.id=ch.player_id WHERE ch.created_at>NOW()-INTERVAL '24 hours' ORDER BY ch.id DESC LIMIT 60");
+  const q=await pool.query("SELECT ch.id::text, p.id::text AS player_id, p.username, ch.body, ch.created_at, ch.system_event FROM street_chat ch JOIN players p ON p.id=ch.player_id WHERE NOT ch.hidden65 AND ch.created_at>NOW()-INTERVAL '24 hours' ORDER BY ch.id DESC LIMIT 60");
   res.json({messages:q.rows.reverse()});
  }catch(e){console.error(e);res.status(500).json({error:"Czat chwilowo niedostępny."});}
 });
 app.post("/api/chat",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(Date.parse(p.muted65_until)>Date.now())throw new GameError("Czat został wyciszony przez administrację.",403);
  const body=typeof req.body?.message==="string"?req.body.message.trim().replace(/\s+/g," "):"";
  if(!body||body.length>300)throw new GameError("Wpisz wiadomość (maks. 300 znaków).");
  if(p.last_chat_at&&Date.now()-new Date(p.last_chat_at).getTime()<3000)throw new GameError("Poczekaj 3 sekundy między wiadomościami.",429);
@@ -1679,6 +1683,7 @@ app.post("/api/mail/thread",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>
  return {peer:{id:peer,username:target.rows[0].username},messages:q.rows.reverse()};
 }));
 app.post("/api/mail/send",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(Date.parse(p.muted65_until)>Date.now())throw new GameError("Wiadomości zostały wyciszone przez administrację.",403);
  const body=typeof req.body?.message==="string"?req.body.message.trim():"";
  if(!body||body.length>1000)throw new GameError("Wpisz wiadomość (maks. 1000 znaków).");
  if(p.last_mail_at&&Date.now()-new Date(p.last_mail_at).getTime()<3000)throw new GameError("Poczekaj 3 sekundy między wiadomościami.",429);
@@ -1824,6 +1829,7 @@ app.get("/api/gang/chat",auth,async(req,res)=>{
  const chat=(await pool.query("SELECT p.username,x.body,x.created_at FROM gang_chat48 x JOIN players p ON p.id=x.player_id WHERE x.gang_id=$1 ORDER BY x.id DESC LIMIT 40",[g.id])).rows.reverse();res.json({chat});
 });
 app.post("/api/gang/chat",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ if(Date.parse(p.muted65_until)>Date.now())throw new GameError("Czat został wyciszony przez administrację.",403);
  const g=await requireGang48(c,p),body=String(req.body?.body||"").trim();if(!body||body.length>300)throw new GameError("Wpisz wiadomość do 300 znaków.");
  const last=(await c.query("SELECT 1 FROM gang_chat48 WHERE player_id=$1 AND created_at>NOW()-INTERVAL '3 seconds' LIMIT 1",[p.id])).rowCount;if(last)throw new GameError("Odczekaj 3 sekundy.");
  await c.query("INSERT INTO gang_chat48(gang_id,player_id,body) VALUES($1,$2,$3)",[g.id,p.id,body]);return {message:"Wysłano wiadomość do bandy."};
@@ -2068,6 +2074,7 @@ async function refresh56(){
   if(res.ok){const w=X56.weather((await res.json()).current);if(w)liveWeather56={...w,updatedAt:Date.now()};}
  }}catch(e){console.error("56 weather",e.message)}finally{refresh56Running=false}
 }
+X65.install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,pairAction48,gangOf,levelForXP,rateLimit});
 app.use(express.static("public"));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Błąd serwera. Spróbuj ponownie."});});
 const port=process.env.PORT||3000;

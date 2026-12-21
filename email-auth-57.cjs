@@ -104,6 +104,7 @@ function install({app,pool,auth,bcrypt,rateLimit,STARTER_PACK,mailer=M.createMai
    const email=M.normalizeEmail(login);
    const p=(await pool.query(email?"SELECT * FROM players WHERE email_auth57=$1 AND email_verified57 IS NOT NULL":"SELECT * FROM players WHERE login_name=$1",[email||login])).rows[0];
    if(!p||!await bcrypt.compare(password,p.password_hash))return fail(res,401,"Nieprawidłowy login lub hasło. Nowe konto wymaga potwierdzenia e-maila.");
+   if(Date.parse(p.banned65_until)>Date.now())return fail(res,403,"Konto zablokowane przez administrację.");
    await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
    req.session.playerId=p.id;res.json({ok:true});
   }catch(e){return dbError(res,e)}

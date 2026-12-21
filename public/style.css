@@ -1575,3 +1575,20 @@ body.chat-closed #game .online-toolbar{right:7px}
 /* 0.57 – email activation */
 .auth-activation57{background:#363636;color:#eee;border:2px solid #aa9566;padding:20px;max-width:min(420px,90vw);box-shadow:0 6px 30px #000b}
 .auth-activation57::backdrop{background:#000b}.auth-activation57 form,#resend57{display:grid;gap:10px}.auth-activation57 label,#resend57 label{display:grid;gap:4px}#authEmailLabel57.hidden{display:none!important}#emailStatus57{overflow-wrap:anywhere}
+
+/* 0.65 – consistent readable controls (no global hover glare). */
+#game button:hover,.auth button:hover{filter:none;opacity:1}#game button:active,.auth button:active{filter:none;transform:none}
+#game .city-ribbon button:not(.selected):hover,#game .center65-nav button:not(.selected):hover{background:#56534c;color:#fff4d8;text-shadow:none}
+#game .panel button:not(.map-marker):not(.avatar-choice):not(.scrap-window):not(.profile-text-link):not(.profile-daily-task):not(:disabled):hover{filter:none;outline:1px solid #d5bd8c;outline-offset:0}
+#game .panel button:disabled{cursor:not-allowed;filter:none;opacity:1}
+#game .panel button .small,#game .panel button small,#game .panel button strong{color:inherit}
+#game .panel .ranking-table .rank-sort{background:transparent;color:#f5e8d0;text-shadow:none;outline:0}
+#game .panel .ranking-table .rank-sort:hover{background:#494640;color:#fff4d8}
+#game .auth-card input::placeholder,#game input::placeholder{color:#c8c8c8}
+#game .page img.real-photo34,#game .center65-photo{object-fit:contain;object-position:center;background-color:#252525}
+#game .center65-nav{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 12px;border-bottom:1px solid #777;padding-bottom:7px}
+#game .center65-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 8px;margin:3px 0;background:#303030;border:1px solid #575757;overflow-wrap:anywhere}
+#game .center65-row:nth-child(even){background:#373737}#game .center65-row>div{flex:1;min-width:0}#game .center65-row p{color:#ddd}#game .center65-photo{float:left;width:64px;height:58px;margin:4px 10px 4px 0;border:1px solid #787878}
+#game .center65 progress{height:13px;width:min(260px,100%);accent-color:#91bd7c}#game .center65-kpis{display:flex;gap:10px;flex-wrap:wrap;padding:9px;background:#282828;color:#cbe9b5;margin-bottom:12px;border:1px solid #6b6b6b}#game .center65 label{display:inline-block;margin:5px 0}#game .center65 input[type=number]{width:108px}#game .center65 textarea{display:block;width:100%;margin:5px 0}#game #center65Status{color:#f3dbad}#game #center65Status:empty{display:none}
+#game .center65-nav button.selected{background:#bca786;color:#211d17}#game .center65 h2{color:#f2e7d4}#game .center65 table{min-width:430px}#game .center65 .ranking-scroll{overflow:auto}#game .center65-row button{flex-shrink:0}#game .center65-row details{clear:both}
+@media(max-width:600px){#game .center65-row{align-items:flex-start;flex-wrap:wrap}#game .center65-row>div{flex-basis:100%}#game .center65 select{max-width:100%}#game .center65 label{display:block}#game .center65-nav{gap:4px}#game .city-ribbon button{white-space:normal;max-width:100%}}
