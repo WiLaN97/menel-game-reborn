@@ -1,0 +1,80 @@
+/* 0.73 — compact, printed interface. The panorama and the city ribbon are untouched. */
+@font-face{font-family:StreetCondensed;src:url('/fonts/oswald-bold73.woff') format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:StreetSymbols;src:url('/fonts/street-symbols73.woff') format('woff');font-display:block}
+:root{
+ --paper73:radial-gradient(ellipse at 9% 9%,#f8eacaad 0%,transparent 35%),radial-gradient(ellipse at 94% 91%,#76522e65 0%,transparent 48%),linear-gradient(112deg,#c7b28c 0%,#e9dfc2 35%,#d1bf97 70%,#efdfb9 100%);
+ --brown73:linear-gradient(0deg,#503d2c,#7b6043 22%,#80654a 60%,#a28b67 98%);
+ --torn73:polygon(2% 2%,27% 0,57% 2%,88% 0,96% 3%,98% 20%,97% 33%,100% 47%,98% 66%,99% 86%,96% 97%,72% 100%,45% 98%,21% 100%,1% 97%,3% 83%,0 68%,2% 50%,0 34%);
+}
+#game .masthead{background-image:url('/images/paper-grain71.webp'),var(--paper73);background-size:230px 92px,auto;background-blend-mode:multiply,normal;box-shadow:0 2px 6px #30241bb3,inset 0 0 9px #78684c;border-color:#857153;}
+#game .brand.edition-brand{position:relative;padding-left:13px;}
+#game .edition-wordmark,#auth .edition-wordmark{font-family:StreetCondensed,'Arial Narrow',sans-serif;font-weight:700;letter-spacing:-.06em;line-height:1.04;transform:rotate(-3deg) skew(-4deg);filter:none;}
+#game .edition-wordmark .edition-menel,#game .edition-wordmark .edition-game{color:#2c2a23;text-shadow:1px 1px #bdae8b,-1px -1px #4c4434,2px 2px #928167; background-image:url('/images/paper-grain71.webp'),linear-gradient(#28251f,#393328);background-size:90px 45px,auto;background-blend-mode:multiply;-webkit-background-clip:text;background-clip:text;}
+#game .edition-subtitle{letter-spacing:.13em;font-weight:700;}
+#game .mainnav .navlink:not(:disabled){gap:0;justify-content:center;box-shadow:none!important;border-bottom:0!important;}
+#game .mainnav .navlink:not(:disabled)::before{font:400 27px/1 StreetSymbols,sans-serif;display:grid;place-items:center;color:#514532;background:none!important;box-shadow:none!important;width:34px;height:34px;flex-basis:34px;border:0!important;mix-blend-mode:multiply;text-shadow:1px 1px #f0dfb0,-1px -1px #423b2a25;filter:contrast(1.15);}
+#game .mainnav .navlink[data-page=profile]::before{content:'🕴'}
+#game .mainnav .navlink[data-page=development]::before{content:'📚';color:#8f7440}
+#game .mainnav .navlink[data-page=actions]::before{content:'☗'}
+#game .mainnav .navlink[data-page=inventory]::before{content:'▣'}
+#game .mainnav .navlink[data-page=city]::before{content:'🏘'}
+#game .mainnav .navlink[data-page=pvp]::before{content:'🗡'}
+#game .mainnav .navlink[data-page=gangs]::before{content:'♟';text-shadow:6px 0 #70604a,-6px 0 #70604a}
+#game .mainnav .navlink[data-page=settings]::before{content:'🛠'}
+#game .mainnav .navlink .nav-label{font:700 11px/1.1 StreetCondensed,Arial,sans-serif;letter-spacing:.015em;text-shadow:0 1px #e8d9ad}
+#game .mainnav .navlink:is(.active,[aria-current=page]):not(:disabled){background:linear-gradient(0deg,#5a483f42,transparent 58%)!important;box-shadow:inset 0 -2px #715237!important;}
+#game .mainnav .navlink:not(:disabled):hover{background:#f4e3b655!important}
+#game .compact-hud{background-image:url('/images/paper-grain71.webp'),var(--brown73);background-size:180px 70px,auto;background-blend-mode:multiply,normal;border-color:#70563c;border-top-color:#bd9b72;box-shadow:0 2px 3px #31271980,inset 0 1px #bc9c714a;}
+#game .hud-stats .hud-stat{position:relative;gap:4px;line-height:1.03;border-color:#aa9a7955;}
+#game .hud-stats .hud-stat::before{font:700 12px/1 Arial,sans-serif;color:#f4dfaa;text-shadow:1px 1px #423327}
+#game .hud-stats .hud-cash::before{content:'zł'}
+#game .hud-stats .hud-stat:nth-child(2)::before{content:'▤'}
+#game .hud-stats .hud-stat:nth-child(3)::before{content:'✦'}
+#game .hud-stats .hud-stat:nth-child(4)::before{content:'⚡';font-family:StreetSymbols,sans-serif}
+#game .hud-stats .hud-stat :is(small,strong){color:#f7ecd5!important;text-shadow:0 1px #423327}
+#game .condition-hud .condition-meter:not(:disabled){background:transparent!important;box-shadow:none!important;border:0!important;color:#f8ecd5!important;padding:1px 3px!important;}
+#game .condition-meter span,#game .condition-meter b{color:#f6ead0!important;font-size:10px;}
+#game .condition-meter progress{height:3px!important;opacity:.8;}
+#game .masthead>#cityPanorama.panorama-strip{justify-content:flex-start!important;align-items:stretch;gap:4px;background-image:url('/images/paper-grain71.webp'),var(--paper73);background-size:220px 106px,auto;background-blend-mode:multiply,normal;border-color:#836944;border-bottom:4px solid #806b4e;box-shadow:1px 3px 4px #3828199c,inset 0 0 13px #73513255;padding:9px 10px 6px;}
+#game #cityPanorama .street-profile{display:grid!important;grid-template-columns:58px minmax(0,1fr);grid-template-rows:auto auto;align-content:start;align-items:start;gap:3px 8px;min-height:0;}
+#game #cityPanorama .hud-identity{margin:0;gap:2px;align-items:start;text-align:left;}
+#game #cityPanorama .hud-identity strong{font:700 15px/1.1 StreetCondensed,Arial,sans-serif;color:#2d2418;}
+#game #cityPanorama .hud-identity span{font-size:10px;line-height:1.12;color:#392d20!important;}
+#game #cityPanorama .mini-combat73{display:flex;gap:7px;flex-wrap:wrap;}
+#game #cityPanorama .profile-arrow{display:block;grid-column:1/-1;width:max-content;min-width:76px;padding:3px 9px;margin:2px 0 0;font:700 10px/1.2 Arial,sans-serif;color:#2c2115!important;background:linear-gradient(#c0a475,#8f7048);border:1px solid #8e7655;box-shadow:inset 0 1px #e1c89d;text-align:center;}
+#game .street69-layout{background:linear-gradient(#373737,#373737) padding-box,url('/images/paper-grain71.webp') border-box,linear-gradient(90deg,#6a5e49,#b8aa8a 20%,#81715a 78%,#ae9b77) border-box;background-clip:padding-box,border-box,border-box;box-shadow:1px 3px 6px #1615139c,inset 0 0 0 1px #767168;}
+#game .profile-page-title h1{font-family:StreetCondensed,'Arial Narrow',Arial,sans-serif;letter-spacing:-.025em;font-weight:700;text-shadow:2px 1px #252525,-1px 0 #aaa9a1;}
+#game .profile-page-title .profile-level71{font-family:StreetCondensed,'Arial Narrow',Arial,sans-serif!important;font-weight:700!important;}
+#game #sectionRibbon .city-ribbon-row button:not(:disabled){background-image:url('/images/paper-grain71.webp'),var(--paper73)!important;background-size:170px 70px,auto!important;background-blend-mode:multiply,normal!important;clip-path:var(--torn73);color:#322619!important;text-shadow:0 1px #f1e2b9!important;box-shadow:inset 0 0 7px #8b6a3d8c!important;border-bottom-color:#977443!important;}
+#game #sectionRibbon .city-ribbon-row button:is(.selected,[aria-pressed=true],[aria-current=page]):not(:disabled){background-image:url('/images/paper-grain71.webp'),linear-gradient(108deg,#b99a61,#e2c996 60%,#ac8c55)!important;}
+#game .profile-ribbon71 button:not(:disabled){background-image:url('/images/paper-grain71.webp'),var(--paper73)!important;background-size:120px 55px,auto!important;background-blend-mode:multiply,normal!important;}
+#game .profile-ribbon71 button:is(.selected,[aria-pressed=true]):not(:disabled){background:#a58b5e!important}
+#game .profile-cleanliness progress{appearance:none;background:#242424;border:1px solid #171717;box-shadow:0 1px #565656;}
+#game .profile-cleanliness progress::-webkit-progress-bar{background:#272727;}
+#game .profile-cleanliness progress::-webkit-progress-value{background:repeating-linear-gradient(130deg,#d9d9d9 0,#e9e9e9 4px,#b8b8b8 7px,#cecece 11px);}
+#game .profile-cleanliness progress::-moz-progress-bar{background:repeating-linear-gradient(130deg,#d9d9d9 0,#e9e9e9 4px,#b8b8b8 7px,#cecece 11px);}
+#game .profile-summary-stats>div{border-bottom-color:#454545;}
+#game .profile-starter71 button:not(:disabled){background:radial-gradient(ellipse at right,#80704b40,transparent 65%),url('/images/paper-grain71.webp'),linear-gradient(90deg,#1d1b14,#352713)!important;background-blend-mode:normal,multiply,normal!important;background-size:auto,180px 75px,auto!important;}
+#game .profile-starter71 button strong{font:700 24px/1 StreetCondensed,Arial,sans-serif;text-shadow:1px 2px #231909;}
+#game .profile-starter71 button img{width:44px;height:44px;object-fit:contain;filter:saturate(.75);border:1px solid #806a45;}
+/* Old-style alternating shop/training rows; keep subjects centered and uncropped. */
+#game :is(.street-shop-card,.page .home-card.street-shop-card,.pets-panel #petCatalogue .pet-card,.page .skill-card.skill-row,.risk-row,.action-overview-card){background:#2b2b2b;border-color:#414141;box-shadow:none;border-radius:0;}
+#game :is(.street-shop-card,.page .home-card.street-shop-card,.pets-panel #petCatalogue .pet-card,.page .skill-card.skill-row,.risk-row,.action-overview-card):nth-child(even){background:#373737;}
+#game :is(.street-shop-card.current-home,.pets-panel #petCatalogue .pet-card.pet-active){border-color:#a28b5c;}
+#game :is(.street-photo,.pets-panel #petCatalogue .pet-portrait.pet-photo,.skill-thumb .skill-art){border-top:7px solid #b5a07a;border-left:4px solid #d5c7aa;border-right:4px solid #c1b292;border-bottom:11px solid #d3c4a4;object-position:center;object-fit:contain;}
+#game .panel :is(h1,h2,h3){text-shadow:0 1px #292929;}
+@container (min-width:650px){
+ #game .district-workspace:not(:has(#cityRibbon:not(.hidden))) .street69-layout:has(#sectionRibbon:not(.hidden)){grid-template-columns:minmax(0,1fr) 22%;gap:16px;}
+ #game .district-workspace:not(:has(#cityRibbon:not(.hidden))) .street69-layout .game-workbench{grid-column:1;grid-row:1;}
+ #game .district-workspace:not(:has(#cityRibbon:not(.hidden))) .street69-sidebar{grid-column:2;grid-row:1;padding:3px 0 0;}
+ #game .district-workspace:not(:has(#cityRibbon:not(.hidden))) #sectionRibbon .city-ribbon-row:not(.hidden){flex-direction:column;flex-wrap:nowrap;}
+ #game .district-workspace:not(:has(#cityRibbon:not(.hidden))) #sectionRibbon .city-ribbon-row button:not(:disabled){flex:0 0 auto;width:100%;}
+}
+@media(min-width:761px){#game .profile-page-title{min-height:74px;}#game .mainnav .navlink .nav-label{font-size:11px;}}
+@media(max-width:760px){
+ #game .mainnav .navlink:not(:disabled)::before{font-size:19px;width:22px;height:22px;flex-basis:22px;}
+ #game #cityPanorama .street-profile{grid-template-columns:45px minmax(0,1fr);gap:2px 6px;}
+ #game .masthead>#cityPanorama.panorama-strip{padding:5px;}
+ #game .profile-starter71 button:not(:disabled){flex-wrap:wrap;}
+ #game .profile-starter71 button strong{font-size:20px;}
+}

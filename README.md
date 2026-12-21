@@ -114,3 +114,7 @@ Węższy, klasyczny profil z czterema papierowymi przyciskami, kompaktowe zakła
 
 ## Aktualizacja 0.72 — kolejka szkoleń
 Jedno aktywne szkolenie postaci i jedno oczekujące. Kolejka rezerwuje koszt i czas nauki na etapie zamówienia, uruchamia następne szkolenie na końcu bieżącego także offline. Trening zwierzaka i zbieranie puszek pozostają niezależne. Usunięcie oczekującej nauki zwraca jej cały koszt; przerwanie aktywnego szkolenia zwraca 80%. Przy anulowaniu aktywnego szkolenia tego samego rodzaju oczekujący, zależny poziom jest zwracany w całości. Dotychczasowe szkolenia nie ulegają resetowi.
+
+### 0.73 – Klasyczny interfejs
+
+Postarzany nagłówek, osobne symbole nawigacji, typografia, papierowe podkategorie, karta postaci i naprzemienne ciemne listy. Zdjęcie i zasady wyświetlania panoramy oraz dwurzędowe menu miasta pozostają bez zmian. Podgląd: /preview73.html i /preview73-city.html.
