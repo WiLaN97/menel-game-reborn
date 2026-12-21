@@ -118,3 +118,7 @@ Jedno aktywne szkolenie postaci i jedno oczekujące. Kolejka rezerwuje koszt i c
 ### 0.73 – Klasyczny interfejs
 
 Postarzany nagłówek, osobne symbole nawigacji, typografia, papierowe podkategorie, karta postaci i naprzemienne ciemne listy. Zdjęcie i zasady wyświetlania panoramy oraz dwurzędowe menu miasta pozostają bez zmian. Podgląd: /preview73.html i /preview73-city.html.
+
+### 0.74 – Zwarte panele i Centrum miasta
+
+Panele dopasowane do wysokości zawartości, spokojna cienka ramka bez szarych bloków, mniej podwójnych obramowań. Naprawiono niezdefiniowaną zmienną daty przy odczycie danych Centrum miasta. Nagłówek, tło i menu miasta bez zmian.
