@@ -108,3 +108,6 @@ Jedna zbiorcza wersja, bez resetu kont, XP, pieniędzy, inwentarzy lub uprawnie�
 29. Bezpieczny wizualny komunikat przy błędzie ładowania zdjęcia.
 30. Zbiorcze statystyki działań w panelu administratora.
 31. Korekta albumów (zerowy stan nie oznacza odkrycia) i deterministycznej nagrody weekendowej.
+
+## Aktualizacja 0.71 — wygląd według grafiki właściciela
+Węższy, klasyczny profil z czterema papierowymi przyciskami, kompaktowe zakładki nad panelem, fotografia Szczecina z góry i faktura papieru, miniaturowy nagłówek, karta postaci pod nagłówkiem. Zachowano wszystkie istniejące funkcje i obydwa rzędy menu miasta. Podglądy: /preview71.html oraz /preview71-city.html.

@@ -948,7 +948,7 @@ app.post("/api/presence",auth,async(req,res)=>{
   res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
 });
 app.get("/healthz", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.70",registrationMail:email57.configured()}); }
+  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.71",registrationMail:email57.configured()}); }
   catch { res.status(503).json({ok:false}); }
 });
 const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;

@@ -1,0 +1,72 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Podgląd 0.71 – Miasto</title><link rel="stylesheet" href="/style.css?v=65-combined"><link rel="stylesheet" href="/street-theme66.css?v=66"><link rel="stylesheet" href="/retro67.css?v=67"><link rel="stylesheet" href="/street68.css?v=68"><link rel="stylesheet" href="/street69.css?v=69"><link rel="stylesheet" href="/street71.css?v=71"></head><body class="chat-closed"><div class="shell"><div style="position:fixed;left:8px;bottom:8px;z-index:100;background:#292722;color:#e8dbbd;border:1px solid #8e7757;padding:5px 8px;font-size:11px;display:flex;gap:8px;flex-wrap:wrap;max-width:90vw"><strong>Podgląd 0.71 · dane przykładowe, tryb tylko do odczytu</strong><span><a href="/preview71.html" style="color:#f5dc9e">Profil</a> · <a href="/" style="color:#f5dc9e">Zaloguj się do gry</a></span></div><main id="game" inert><header class="masthead">
+  <div class="brand edition-brand"><button type="button" class="edition-wordmark home-brand" id="homeBrand" aria-label="Menel Game – strona główna" title="Wróć na stronę główną"><span class="edition-menel">MENEL</span><span class="edition-game">GAME</span></button><span class="edition-subtitle">SZCZECIN EDITION</span></div>
+<nav class="mainnav" aria-label="Nawigacja gry">
+<button class="navlink" data-page="profile"><span class="nav-label">Przegląd</span></button>
+<button class="navlink" data-page="development"><span class="nav-label">Szkolenia</span></button>
+<button class="navlink" data-page="actions"><span class="nav-label">Akcje</span></button>
+<button class="navlink" data-page="inventory"><span class="nav-label">Inwentarz</span></button>
+<button class="navlink active" data-page="city" aria-current="page"><span class="nav-label">Miasto</span></button>
+<button class="navlink" data-page="pvp"><span class="nav-label">Walki</span></button>
+<button class="navlink" data-page="gangs"><span class="nav-label">Bandy</span></button>
+<button class="navlink" data-page="settings"><span class="nav-label">Ustawienia</span></button>
+</nav>
+  <div class="compact-hud" aria-label="Informacje o graczu">
+    <div class="hud-stats" aria-label="Statystyki postaci">
+      <div class="hud-stat hud-cash"><small>Gotówka</small><strong id="cash">127,40 zł</strong></div>
+      <div class="hud-stat"><small>Puszki</small><strong id="cans">58</strong></div>
+      <button type="button" class="hud-stat level-link" id="openLevels" title="Sprawdź poziomy i wymagane XP"><small>Poziom</small><strong id="level">4</strong></button>
+      <div class="hud-stat"><small>MenelPower</small><strong id="energy">172 / 500</strong><small id="energyNext" class="energy-next"></small></div>
+    </div>
+    <div class="condition-hud" id="conditionHud" aria-label="Kondycja postaci"><div class="condition-meter"><span>Sytość<b>88%</b></span><progress value="88" max="100"></progress></div><div class="condition-meter"><span>Upojenie<b>4%</b></span><progress value="4" max="100"></progress></div><div class="condition-meter"><span>Nikotyna<b>67%</b></span><progress value="67" max="100"></progress></div><div class="condition-meter"><span>Higiena<b>92%</b></span><progress value="92" max="100"></progress></div></div>
+  </div>
+<div class="panorama-strip" id="cityPanorama"><div class="panorama-city-title" id="panoramaCityTitle"><strong>Szczecin</strong><span>Moja dzielnica · <b id="panoramaDistrict">Stołczyn</b></span></div>
+  <button type="button" class="street-profile" id="headerProfile" aria-label="Otwórz profil postaci">
+    <span class="avatar-art avatar-1 header-avatar" id="headerAvatar" aria-hidden="true"></span>
+    <div class="hud-identity"><strong id="username">Przykładowy gracz</strong><span>Szczecin · <b id="headerDistrict">Stołczyn</b></span><span id="headerXP">350 XP</span></div>
+    <span class="profile-arrow" aria-hidden="true">›</span>
+  </button>
+</div>
+</header><div class="district-workspace"><nav id="cityRibbon" class="city-tabs city-ribbon" aria-label="Miasto – dzielnice i miejsca">
+  <div class="city-ribbon-row">
+    <button data-city-view="yard" class="selected" aria-current="page">Moja dzielnica</button>
+    <button data-city-view="map">Mapa miasta</button>
+    <button data-city-view="districts">Lista dzielnic</button>
+    <button data-city-destination="equipment">Wyposażenie</button>
+    <button data-city-view="supplies">Supermarket</button>
+    <button data-city-destination="petshop">Sklep zoologiczny</button>
+  </div>
+  <div class="city-ribbon-row city-ribbon-row-secondary">
+    <button data-city-view="collect">Zbieranie puszek</button>
+    <button data-city-view="scrap">Skup puszek</button>
+    <button data-city-view="lombard">Lombard</button>
+    <button data-city-view="weapons">Sklep z bronią</button>
+    <button data-city-destination="laundry">Pralnia</button>
+    <button data-city-view="beg">Miejsce żebrania</button>
+    <button data-city-view="music">Sklep muzyczny</button>
+    <button data-city-destination="homes">Mieszkania</button>
+    <button data-city-destination="workshops">Fuchy</button><button data-city-view="market55">Targ graczy</button><button data-city-view="center65">Centrum miasta</button><button data-city-view="events55">Wydarzenia</button><button data-city-view="equipment55">Odzież i sprzęt</button>
+  </div>
+</nav>
+<div class="street69-layout"><aside class="street69-sidebar" hidden></aside><div class="game-workbench"><section class="page active" id="page-city"><div class="retro56-links"><button data-open56="newspaper">Gazeta miejska</button><button data-open56="health">Szpital i morale</button><button data-open56="raffle">Darmowe losowanie</button></div>
+  <div class="district-bar">
+    <div class="district-copy"><strong id="districtName">Stołczyn</strong><span id="districtDescription">Twoja baza wypadowa na północy Szczecina.</span><small id="cityWeather" class="weather-pill">Pogoda: 4°C</small></div>
+
+  </div>
+  <div id="jobBanner" class="job-banner hidden"><strong id="jobBannerText"></strong><button data-city-view="collect">Zobacz zbieranie</button></div>
+  <div id="city-yard" class="city-view">
+  <section class="panel starter-panel hidden" id="starterPanel"><div><h2>Twój pierwszy dzień na ulicy</h2><p>Masz trochę gotówki i zapasów. Zacznij od zbierania puszek albo poproś o datki.</p></div><div class="starter-actions"><button data-city-view="collect">Zbieraj puszki</button><button data-city-view="beg">Poproś o datki</button><button data-city-view="supplies" class="secondary">Sprawdź zapasy</button></div></section>
+  <div class="yard-grid"><div class="yard-main"><div class="city-scene scene-stolczyn" id="cityScene" role="img" aria-label="Ilustrowane podwórko Stołczyna"></div>
+  <section class="panel street-event"><div><h2>Coś się dzieje w dzielnicy</h2><p id="streetEventHint">Rozejrzyj się za drobną okazją. Wynik jest losowy.</p><p id="streetEventResult" aria-live="polite"></p></div><button id="streetEventButton" type="button">Rozejrzyj się · 4 MP</button></section></div>
+  <aside class="yard-actions" aria-label="Szybkie akcje"><h2>Co robisz?</h2>
+    <button data-city-view="collect">Zbieraj puszki</button>
+    <button data-city-view="beg">Poproś o datki</button>
+    <button data-city-view="scrap">Sprzedaj puszki</button>
+    <button data-city-view="supplies">Odwiedź sklep</button>
+    <button data-city-view="map">Jedź do innej dzielnicy</button>
+  </aside></div>
+  <section class="neighborhood-news" aria-labelledby="newsHeading">
+    <div class="news-head"><div><h2 id="newsHeading">Wieści z podwórka</h2><span class="news-subtitle">Szczeciński biuletyn satyryczny</span></div></div>
+    <div id="newsStories" class="news-stories"><p>Na północy miasta rozpoczął się zwykły dzień. W skupie puszek znów zmieniły się ceny.</p></div>
+  </section>
+  </div>
+  </section></div></div></div><footer>Menel Game Szczecin Edition · podgląd</footer></main></div></body></html>
