@@ -1,0 +1,145 @@
+/* 0.75 — the district noticeboard. The main header, city ribbon, backdrop,
+   all original navigation handlers, photographs and news logic are unchanged. */
+#game #page-city:has(#city-yard:not(.hidden)) > .retro56-links{
+  display:flex;flex-wrap:wrap;gap:6px 17px;
+  padding:0 2px 6px;margin:0 0 7px;
+  border-bottom:1px solid #6e6555;
+}
+#game #page-city:has(#city-yard:not(.hidden)) > .retro56-links button:not(:disabled){
+  flex:0 0 auto;min-height:23px;padding:2px 0;
+  background:none!important;border:0!important;box-shadow:none!important;
+  color:#e7d5ae!important;text-shadow:none!important;
+  text-decoration:underline;text-underline-offset:2px;
+}
+#game #page-city:has(#city-yard:not(.hidden)) > .retro56-links button::before{
+  width:5px;height:5px;border-radius:50%;background:#c9ae76;margin-right:5px;
+}
+#game #page-city:has(#city-yard:not(.hidden)) > .retro56-links button:hover:not(:disabled){color:#fff3d4!important}
+#game #page-city:has(#city-yard:not(.hidden)) > .district-bar{
+  padding:1px 3px 8px;border:0;margin:0 0 3px;background:transparent;
+}
+#game #page-city:has(#city-yard:not(.hidden)) .district-copy{column-gap:12px;row-gap:4px;}
+#game #page-city:has(#city-yard:not(.hidden)) .district-copy strong{
+  font:700 clamp(21px,2.4cqw,29px)/1.13 StreetCondensed,Arial,sans-serif;
+  color:#f0e2c6;text-shadow:1px 1px #171715;
+}
+#game #page-city:has(#city-yard:not(.hidden)) .district-copy span{color:#d9d4c8;}
+#game #page-city:has(#city-yard:not(.hidden)) .weather-pill{
+  color:#d5c6a9;background:transparent;border:0;padding:0;
+  font-weight:normal;
+}
+#game #page-city:has(#city-yard:not(.hidden)) > #jobBanner{
+  background:linear-gradient(90deg,#4d4031,#36332b 72%,#343433);
+  border:0;border-left:3px solid #b09869;
+  padding:5px 8px;margin:0 0 13px;
+}
+#game #page-city:has(#city-yard:not(.hidden)) #jobBanner button:not(:disabled){
+  min-height:24px;
+  background:transparent!important;color:#eedab2!important;text-decoration:underline;
+  border:0!important;box-shadow:none!important;
+}
+#game #city-yard .yard-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(160px,24%);
+  align-items:start;gap:clamp(12px,2.4cqw,26px);
+  margin:4px 0 13px;
+}
+#game #city-yard .yard-main{
+  display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;
+}
+#game #city-yard .yard-main .city-scene{
+  position:relative;
+  width:100%;height:auto;min-height:165px;aspect-ratio:3.05/1;
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  background-clip:padding-box;
+  border:6px solid #d5c8ac;border-top-width:8px;border-bottom-width:13px;
+  outline:0;box-shadow:1px 2px 5px #171610b8;
+  clip-path:polygon(.3% .8%,18% 0,36% .7%,57% .1%,80% .6%,99.6% 0,100% 97.4%,77% 100%,56% 99.3%,36% 100%,19% 99.1%,0 100%);
+}
+#game #city-yard .yard-main .street-event{
+  display:flex;flex-direction:row;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:8px;
+  border:0;border-bottom:1px solid #625a4c;
+  background:transparent;padding:4px 2px 8px;margin:0;box-shadow:none;
+}
+#game #city-yard .yard-main .street-event>div{flex:1 1 200px;min-width:0;}
+#game #city-yard .yard-main .street-event h2{color:#ebdfc6;font-size:14px;margin:0 0 4px;}
+#game #city-yard .yard-main .street-event p{margin:0 0 3px;line-height:1.35;}
+#game #city-yard .yard-main .street-event p:empty{display:none;}
+#game #city-yard .yard-main .street-event button:not(:disabled){
+  align-self:center;
+  font-size:12px;
+  background:linear-gradient(#c8b68d,#a89062)!important;
+  color:#31271b!important;border:1px solid #917954!important;
+  border-radius:1px!important;box-shadow:inset 0 1px #e9d9b4!important;min-height:27px;
+}
+#game #city-yard .yard-actions{
+  display:flex;flex-direction:column;align-items:stretch;gap:3px;
+  border:0;background:transparent;box-shadow:none;
+  padding:0 0 2px;margin:0;min-width:0;
+}
+#game #city-yard .yard-actions h2{
+  padding:2px 4px 6px;margin:0 0 2px;background:none;border:0;
+  color:#f1dfbd;font:700 17px/1.1 StreetCondensed,Arial,sans-serif;
+}
+#game #city-yard .yard-actions button:not(:disabled){
+  min-height:38px;display:flex;align-items:center;gap:8px;
+  padding:7px 12px;white-space:normal;
+  background-image:var(--wash73),url('/images/paper-grain71.webp')!important;
+  background-size:auto,170px 70px!important;background-blend-mode:normal!important;
+  color:#392c1b!important;text-shadow:none!important;
+  font:700 13px/1.18 Georgia,'Times New Roman',serif;
+  border:0!important;border-bottom:2px solid #9a8158!important;
+  box-shadow:inset 0 0 8px #8b6a3d70!important;border-radius:0!important;
+  clip-path:var(--torn73);
+}
+#game #city-yard .yard-actions button:not(:disabled)::before{
+  content:'›';font:700 17px/1 Georgia,serif;color:#765a31;flex:0 0 9px;
+}
+#game #city-yard .yard-actions button:hover:not(:disabled),
+#game #city-yard .yard-actions button:focus-visible:not(:disabled){
+  background-image:linear-gradient(115deg,#f3e5bdec,#e8d4a3f0),url('/images/paper-grain71.webp')!important;
+  color:#261b10!important;
+}
+#game #city-yard .yard-actions button:focus-visible{outline:2px solid #f5dfac;outline-offset:-4px;}
+#game #city-yard .neighborhood-news{
+  background:transparent;border:0;padding:0 2px 4px;margin:0;box-shadow:none;
+}
+#game #city-yard .news-head{
+  background:transparent;border:0;border-bottom:1px solid #827253;
+  padding:1px 0 5px;margin:0 0 5px;
+}
+#game #city-yard .news-head h2{
+  color:#e6d3ad;font:700 21px/1.1 StreetCondensed,Arial,sans-serif;
+  letter-spacing:.015em;text-shadow:1px 1px #1d1b17;margin:0 0 3px;
+}
+#game #city-yard .news-subtitle{color:#c8c0b0;font-size:11px;}
+#game #city-yard .news-stories{display:flex;flex-direction:column;gap:0;}
+#game #city-yard .news-stories .news-story{
+  display:grid;grid-template-columns:minmax(145px,26%) minmax(0,1fr);
+  grid-template-areas:'meta copy' 'title copy';
+  gap:2px 16px;align-items:start;align-content:center;
+  padding:8px 4px;margin:0;
+  border:0;border-bottom:1px dashed #5e594d;background:transparent;
+}
+#game #city-yard .news-stories .news-story:last-child{border-bottom:0;}
+#game #city-yard .news-meta{grid-area:meta;color:#c3b9a5;font-size:10px;font-weight:400;}
+#game #city-yard .news-story.latest .news-meta{color:#daba79;}
+#game #city-yard .news-story h3{
+  grid-area:title;color:#eee3c9;font:700 13px/1.25 Georgia,Arial,sans-serif;
+  margin:0;overflow-wrap:anywhere;
+}
+#game #city-yard .news-story p{
+  grid-area:copy;color:#d9d7d1;line-height:1.4;margin:0;font-size:12px;
+}
+@container(max-width:630px){
+  #game #city-yard .yard-grid{grid-template-columns:minmax(0,1fr);gap:10px;}
+  #game #city-yard .yard-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;}
+  #game #city-yard .yard-actions h2{grid-column:1/-1;}
+  #game #city-yard .yard-main .city-scene{min-height:125px;aspect-ratio:2.55/1;}
+  #game #city-yard .news-stories .news-story{grid-template-columns:minmax(0,1fr);grid-template-areas:'meta' 'title' 'copy';gap:4px;}
+}
+@media(max-width:520px){
+  #game #city-yard .yard-actions button:not(:disabled){min-height:34px;padding:5px 10px;font-size:12px;}
+  #game #city-yard .yard-main .city-scene{min-height:130px;}
+}

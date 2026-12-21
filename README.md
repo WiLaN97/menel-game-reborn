@@ -122,3 +122,7 @@ Postarzany nagłówek, osobne symbole nawigacji, typografia, papierowe podkatego
 ### 0.74 – Zwarte panele i Centrum miasta
 
 Panele dopasowane do wysokości zawartości, spokojna cienka ramka bez szarych bloków, mniej podwójnych obramowań. Naprawiono niezdefiniowaną zmienną daty przy odczycie danych Centrum miasta. Nagłówek, tło i menu miasta bez zmian.
+
+### 0.75 – Podwórko i wieści
+
+Widok dzielnicy bez siatki szarych kafli: fotografia z papierowym brzegiem, boczne papierowe akcje, zwięzłe zdarzenie i wiadomości w układzie wierszy. Istniejące menu, panorama i logika gry bez zmian.
