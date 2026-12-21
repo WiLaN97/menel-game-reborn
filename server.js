@@ -8,7 +8,7 @@ const { createHmac, randomInt } = require("node:crypto");
 const { rateLimit } = require("express-rate-limit");
 const {xpForLevel,levelForXP,progressForXP,STARTER_PACK,SUPPLIES,condition,efficiency,showerPrice,decay,loot,mergeSupplies}=require("./supplies.cjs");
 
-const {COLLECTIBLES,getCollectible,rollCollectible}=require("./collectibles.cjs");
+const {COLLECTIBLES,getCollectible,rollCollectible,rollDonationCollectible}=require("./collectibles.cjs");
 const {PVP,resolveDuel,duelRewards}=require("./pvp.cjs");
 const X48=require("./expansion-48.cjs");
 const X55=require("./expansion-55.cjs");
@@ -958,7 +958,7 @@ app.post("/api/presence",auth,async(req,res)=>{
   res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
 });
 app.get("/healthz", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.78",registrationMail:email57.configured()}); }
+  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.79",registrationMail:email57.configured()}); }
   catch { res.status(503).json({ok:false}); }
 });
 const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;
@@ -1319,24 +1319,23 @@ app.post("/api/action/:type",auth,async(req,res)=>{
     beg:{cans:0,energy:5},music:{cans:0,energy:5}
   };
   const a=Object.hasOwn(actions,req.params.type)?actions[req.params.type]:null; if(!a) return res.status(404).json({error:"Nieznana akcja."});
-  const client=await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const q=await client.query("SELECT * FROM players WHERE id=$1 FOR UPDATE",[req.session.playerId]);
-    const p=await settlePlayer(client,q.rows[0]);
+  return withPlayer(req,res,async(client,p)=>{
     const actionDistrict=districtById(req.body?.district || p.district);
-    if(p.travel_destination||!actionDistrict||actionDistrict.id!==p.district){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw dojedź do wybranej dzielnicy."});}
-    if(p.work_key||await getJob(client,p.id)){await client.query("ROLLBACK");return res.status(400).json({error:"Najpierw zakończ zbieranie puszek."});}
-    if(p.last_action_at && Date.now()-new Date(p.last_action_at).getTime()<8000) { await client.query("ROLLBACK"); return res.status(429).json({error:"Złap oddech. Spróbuj za kilka sekund."}); }
-    if(p.energy<a.energy) { await client.query("ROLLBACK"); return res.status(400).json({error:"Brakuje MenelPower. Odzyskujesz 4–5 MP co 5 minut."}); }
+    if(p.travel_destination||!actionDistrict||actionDistrict.id!==p.district)throw new GameError("Najpierw dojedź do wybranej dzielnicy.");
+    if(p.work_key||await getJob(client,p.id))throw new GameError("Najpierw zakończ zbieranie puszek.");
+    if(p.last_action_at && Date.now()-new Date(p.last_action_at).getTime()<8000)throw new GameError("Złap oddech. Spróbuj za kilka sekund.",429);
+    if(p.energy<a.energy)throw new GameError("Brakuje MenelPower. Odzyskujesz 4–5 MP co 5 minut.");
     const gang56=await gangOf(client,p.id);
     const rewardCents=music?Math.round(randomInt(25,75)*(100+skillLevels(p).music*5)/100):Math.round(donationCents(actionDistrict,p)*(1+X56.assetLevel(gang56,"income")*.02)),rewardXP=randomInt(4,7),total=(p.cash_grosze||0)+rewardCents;
-    await client.query("UPDATE players SET cash=cash+$1,cash_grosze=$7,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6 WHERE id=$5",[Math.floor(total/100),a.cans,rewardXP,a.energy,p.id,actionDistrict.id,total%100]);
-    await client.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,$2,$3)",[p.id,music?"music_cents":"beg_cents",rewardCents]);
-    await client.query("COMMIT");
-    const updated=await pool.query("SELECT * FROM players WHERE id=$1",[p.id]);
-    res.json({message:"Otrzymano "+(rewardCents/100).toFixed(2).replace(".",",")+" zł i "+rewardXP+" XP"+(!music&&totalDonationBonus(p)?" (z bonusem +"+totalDonationBonus(p)+"%)":"")+".",player:publicPlayer(updated.rows[0])});
-  } catch(e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
+    const item=music?null:rollDonationCollectible(efficiency(p)),collectibles={...(p.collectibles||{})};
+    if(item)collectibles[item.id]=(collectibles[item.id]||0)+1;
+    const label=item?item.name+" ("+item.label+")":"";
+    const updated=await client.query("UPDATE players SET cash=cash+$1,cash_grosze=$7,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6,collectibles=$8,last_find=COALESCE(NULLIF($9,''),last_find) WHERE id=$5 RETURNING *",[Math.floor(total/100),a.cans,rewardXP,a.energy,p.id,actionDistrict.id,total%100,JSON.stringify(collectibles),label]);
+    await client.query("INSERT INTO game_events(player_id,event_type,amount,details) VALUES($1,$2,$3,$4)",[p.id,music?"music_cents":"beg_cents",rewardCents,JSON.stringify({district:actionDistrict.id,collectible:item?.id||null})]);
+    if(item?.rarity==="super")await client.query("INSERT INTO street_chat(player_id,body,system_event) VALUES($1,$2,true)",[p.id,"Gracz "+p.username+" dostał super rzadki przedmiot w datkach: "+item.name+"!"]);
+    return {message:"Otrzymano "+(rewardCents/100).toFixed(2).replace(".",",")+" zł i "+rewardXP+" XP"+(!music&&totalDonationBonus(p)?" (z bonusem +"+totalDonationBonus(p)+"%)":"")+"."+(item?" W datkach otrzymano także: "+label+". Trafił do inwentarza.":""),reward:{cashCents:rewardCents,xp:rewardXP,collectible:item},player:publicPlayer(updated.rows[0])};
+  });
+
 });
 app.get("/api/profile/overview",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const events=await c.query("SELECT event_type,COUNT(*)::int AS count,COALESCE(SUM(amount),0)::bigint AS total FROM game_events WHERE player_id=$1 GROUP BY event_type",[p.id]);

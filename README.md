@@ -138,3 +138,9 @@ Lewostronne logowanie z odsłoniętym kadrem panoramy, ikonki kondycji, fotograf
 ### 0.78 – Gazeta Miejska
 
 Gazeta w układzie starego druku, fotografia dzielnicy, główna wiadomość, siedem kolejnych lokalnych doniesień, wiadomości ze wszystkich pozostałych dzielnic i wybór wydania. Odświeżanie co minutę. Kursy puszek usunięte z gazety i jej API; w skupie dane pozostałych dzielnic nadal wymagają ukończenia szkolenia „Wszechwiedzący”.
+
+### 0.79 – Rupiecie z datków
+
+Żebranie może dać jeden z 50 przedmiotów lombardu obok gotówki i XP. Szansa do 4% zależy od kondycji, a proporcje rzadkości pozostają takie jak podczas zbierania puszek. Znalezisko zapisuje się w inwentarzu, albumie i historii; bardzo rzadki przedmiot zostaje ogłoszony na czacie. Muzyka, datki od graczy i ceny lombardu pozostają bez zmian.
+
+Darmowe koło fortuny 0.79: 10 różnych pól, 9 rodzajów nagrody, ważone szanse, animacja do wyniku wybranego przez serwer, odnowienie o północy czasu warszawskiego. Wynik i nagroda są zapisywane atomowo.

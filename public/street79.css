@@ -1,0 +1,19 @@
+#game .raffle79{display:grid;grid-template-columns:minmax(0,420px) minmax(200px,1fr);align-items:start;gap:24px;padding:22px 14px}
+#game .raffle79-wheelbox{position:relative;width:min(100%,390px);aspect-ratio:1;margin:8px auto 0}
+#game .raffle79-rotor{width:100%;height:100%;border:10px solid #ae9063;border-radius:50%;position:relative;box-shadow:0 0 0 3px #44351e,0 6px 12px #100b08b0,inset 0 0 25px #21170d80;transition:transform 4.2s cubic-bezier(.12,.75,.13,1);will-change:transform}
+#game .raffle79-rotor::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from -18deg,#23190d80 0deg 1deg,transparent 1deg 36deg);pointer-events:none}
+#game .raffle79-field{position:absolute;transform:translate(-50%,-50%);font:bold clamp(11px,1.3vw,16px)/1.1 Arial,sans-serif;color:#fff4d9!important;text-shadow:1px 1px 2px #1e160e;max-width:22%;text-align:center;z-index:1;white-space:nowrap}
+#game .raffle79-pointer{position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:32px;height:42px;background:linear-gradient(#f6d794,#986130);clip-path:polygon(0 0,100% 0,50% 100%);z-index:5;filter:drop-shadow(0 2px 2px #21150b)}
+#game .raffle79-hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:20%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:4px solid #b89a65;background:radial-gradient(#5f4b2e,#252018);color:#e6d3aa;font:bold 20px Georgia,serif;box-shadow:0 2px 5px #1a120c;z-index:2}
+#game .raffle79-copy h2{font:700 29px/1.1 StreetCondensed,Arial,sans-serif;color:#e5cfa5;margin:0 0 9px!important}
+#game .raffle79-copy p{line-height:1.5}
+#game .raffle79-result{min-height:44px;background:#211e18;border:1px solid #8e7650;padding:12px;margin:12px 0;color:#ffebbe;font-weight:bold}
+#game #raffle79Spin{padding:9px 20px;min-width:170px;font-weight:bold}
+#game #raffle79Spin:not(:disabled){background:linear-gradient(#d5bd85,#a8854e)!important;color:#261d10!important;border:1px solid #8f6e3d!important}
+#game .raffle79-time strong{font:700 28px/1.2 Arial,sans-serif;letter-spacing:1px;color:#edce8f;font-variant-numeric:tabular-nums;display:block;margin:4px 0}
+#game .raffle79-time small{display:block;color:#b9ae98}
+#game .raffle79-odds{border-top:1px solid #817252;padding-top:8px}
+#game .raffle79-odds ul{margin:8px 0;padding:0;list-style:none}
+#game .raffle79-odds li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dotted #817252}
+@media(max-width:720px){#game .raffle79{grid-template-columns:1fr;padding:12px 5px;gap:16px}#game .raffle79-wheelbox{width:min(94%,360px)}}
+@media(prefers-reduced-motion:reduce){#game .raffle79-rotor{transition:none!important}}

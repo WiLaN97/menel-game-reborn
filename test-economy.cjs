@@ -5,7 +5,8 @@ const stub={set(){},use(){},get(){},post(path,...hs){routes[path]=hs.at(-1)},lis
 const express=()=>stub;express.json=express.static=()=>()=>{};
 class Pool{async query(){return {rows:[],rowCount:0}}}
 const mocks={"./expansion-70.cjs":require("./expansion-70.cjs"),"./expansion-65.cjs":require("./expansion-65.cjs"),"./expansion-55.cjs":require("./expansion-55.cjs"),"./expansion-48.cjs":require("./expansion-48.cjs"),"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
-let player,job,chatEvents=[],saleEvents=[];
+let player,job,chatEvents=[],saleEvents=[],forcedDonationItem=null;
+mocks["./collectibles.cjs"]={...mocks["./collectibles.cjs"],rollDonationCollectible:()=>forcedDonationItem};
 const db={async query(sql,args){
  if(sql.startsWith("UPDATE players SET username=$1")){if(args[0]==="Taken"){const e=new Error("duplicate");e.code="23505";throw e}player.username=args[0];return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,melina_owned=array_append")){Object.assign(player,{cash:args[0],cash_grosze:args[1],melina_owned:[...(player.melina_owned||[]),args[2]],melina_equipped:args[3]});return {rows:[player]}}
@@ -33,6 +34,7 @@ const db={async query(sql,args){
  if(sql.startsWith("UPDATE players SET cans=cans-$1,cash=cash+$2")){Object.assign(player,{cans:player.cans-args[0],cash:player.cash+args[1],cash_grosze:args[2]});return {rows:[player]}}
  if(sql.startsWith("SELECT * FROM collection_jobs"))return {rows:job?[job]:[]};
  if(sql.startsWith("DELETE FROM collection_jobs")){job=null;return {rows:[]}}
+ if(sql.startsWith("UPDATE players SET cash=cash+$1,cash_grosze=$7")){Object.assign(player,{cash:player.cash+args[0],cash_grosze:args[6],cans:player.cans+args[1],xp:player.xp+args[2],energy:player.energy-args[3],district:args[5],hunger:Math.max(0,player.hunger-2),last_action_at:new Date(),collectibles:JSON.parse(args[7]),last_find:args[8]||player.last_find});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cans=cans+$1")){Object.assign(player,{cans:player.cans+args[0],xp:player.xp+args[1],supplies:JSON.parse(args[3]),last_find:args[4],collectibles:JSON.parse(args[5])});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,collectibles=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],collectibles:JSON.parse(args[2])});return {rows:[player]}}
  if(sql.startsWith("INSERT INTO street_chat")){chatEvents.push(args);return {rows:[]}}
@@ -295,4 +297,19 @@ test("cancelling paid training promotes a different lesson or refunds a dependen
  let c=await routes["/api/skills/cancel"]({body:{endsAt:a.player.skills.training.endsAt}},{});assert.equal(c.player.skills.training.id,"defense");assert.equal(c.player.skills.queue,null);assert.equal(c.player.cashCents,b.player.cashCents+16);
  a=await routes["/api/skills/start"]({body:{id:"defense"}},{}); assert.equal(a.player.skills.queue.level,2);
  c=await routes["/api/skills/cancel"]({body:{endsAt:c.player.skills.training.endsAt}},{});assert.equal(c.player.skills.training,null);assert.equal(c.player.skills.queue,null);assert.equal(c.player.cashCents,a.player.cashCents+16+20);
+});
+
+test("datki grant a collectible alongside cash and XP, apply cost, preserve cooldown and sell via lombard",async()=>{
+ player={id:1,username:"Tester",district:"stolczyn",cash:10,cash_grosze:0,xp:500,energy:50,cans:12,hunger:100,collectibles:{},supplies:{}};job=null;
+ forcedDonationItem=require("./collectibles.cjs").getCollectible("find-50");
+ const oldChat=chatEvents.length,oldEvent=saleEvents.length;
+ const got=await routes["/api/action/:type"]({params:{type:"beg"},body:{district:"stolczyn"}},{});
+ assert.equal(got.reward.collectible.id,"find-50");assert.equal(got.player.collectibles["find-50"],1);assert.equal(got.player.energy,45);assert.ok(got.player.cashCents>1000);
+ assert.equal(chatEvents.length,oldChat+1);assert.equal(JSON.parse(saleEvents[oldEvent][3]).collectible,"find-50");
+ await assert.rejects(routes["/api/action/:type"]({params:{type:"beg"},body:{district:"stolczyn"}},{}),/Złap oddech/);
+ assert.equal(player.collectibles["find-50"],1);
+ player.last_action_at=null;const music=await routes["/api/action/:type"]({params:{type:"music"},body:{district:"stolczyn"}},{});
+ assert.equal(music.reward.collectible,null);assert.equal(player.collectibles["find-50"],1);
+ player.last_action_at=null;forcedDonationItem=null;const none=await routes["/api/action/:type"]({params:{type:"beg"},body:{district:"stolczyn"}},{});assert.equal(none.reward.collectible,null);assert.equal(player.collectibles["find-50"],1);
+ const sold=await routes["/api/lombard/sell"]({body:{id:"find-50",quantity:1}},{});assert.equal(sold.player.collectibles["find-50"],undefined);
 });

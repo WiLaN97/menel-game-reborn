@@ -15,3 +15,11 @@ test("8% drop rate scales with conditions; rarity boundaries are exact",()=>{
  assert.equal(rollCollectible(0,roll(0)),null);
  for(const [n,r] of [[0,"common"],[799,"common"],[800,"uncommon"],[969,"uncommon"],[970,"rare"],[998,"rare"],[999,"super"]])assert.equal(rollCollectible(1,roll(7999,n,0)).rarity,r);
 });
+test("datki have up to 4% drop probability, preserve the existing rarity distribution",()=>{
+ const {rollDonationCollectible}=require("./collectibles.cjs");
+ const seq=(...values)=>n=>{const x=values.shift();assert(x>=0&&x<n);return x};
+ assert.equal(rollDonationCollectible(1,seq(4000)),null);
+ assert.equal(rollDonationCollectible(.5,seq(2000)),null);
+ assert.equal(rollDonationCollectible(1,seq(3999,999,0)).rarity,"super");
+ assert.equal(rollDonationCollectible(0,seq(0)),null);
+});

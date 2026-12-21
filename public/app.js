@@ -103,7 +103,7 @@ function renderCollection(){
 }
 function renderBeg(){
  if(!player)return;$("#begLocation").textContent="Aktualna dzielnica: "+player.district.name;$("#begSpotName").textContent=player.begSpot?.name||"Okolice przedszkola";const currentPhoto=$("#begCurrentPhoto");currentPhoto.src="/images/photos-v36/spot-"+(player.begSpot?.id||1)+".webp";currentPhoto.alt=player.begSpot?.name||"Aktualne miejsce żebrania";renderBegSpots();
- $("#begReward").textContent="Losowe datki · koszt 5 MP · miejsce +"+money(player.begSpot?.bonusCents||0)+(donationBonus()?" · bonus +"+donationBonus()+"%":"");$("#begClean").textContent="Czystość: "+player.cleanliness+"%"+(player.journey?" · Jesteś w drodze":job||player.work?" · Masz już zajęcie":"");
+ $("#begReward").textContent="Losowe datki · szansa na rupieć do lombardu (do 4%) · koszt 5 MP · miejsce +"+money(player.begSpot?.bonusCents||0)+(donationBonus()?" · bonus +"+donationBonus()+"%":"");$("#begClean").textContent="Czystość: "+player.cleanliness+"%"+(player.journey?" · Jesteś w drodze":job||player.work?" · Masz już zajęcie":"");
  $("#begDistrict").disabled=busy||!!job||!!player.work||!!player.journey||player.energy<5;
  const current=player.begContainer?.id||1;
  $("#begContainers").innerHTML=(player.begContainers||[]).map(c=>'<article class="beg-container">'+photo34('beg-'+c.id,c.name,'beg-art','<div class="beg-art beg-art-'+c.id+'" role="img" aria-label="'+esc(c.name)+'"></div>')+'<div><h3>'+esc(c.name)+'</h3><p>Datki +'+c.bonus+'% · '+money(c.priceCents)+'</p><small>'+c.minXP+' XP</small><button data-container-buy="'+c.id+'" '+(c.id!==current+1||player.xp<c.minXP||player.cashCents<c.priceCents||busy||featureBusy?'disabled':'')+'>'+(c.id===current?'Aktualny':c.id<current?'Kupiono':c.id>current+1?'Najpierw poprzedni':player.xp<c.minXP?'Brakuje XP':player.cashCents<c.priceCents?'Brakuje gotówki':'Kup')+'</button></div></article>').join("");
@@ -1049,12 +1049,53 @@ async function openStreet56(view,refresh=false){
   }else if(view==="health"){
    const h=d.health;root.innerHTML=feature77Row('/images/photos-v34/blanket-bed.webp','Samopoczucie','<progress max="100" value="'+h.morale+'"></progress><p>Morale: '+h.morale+'/100 · wpływa na szkolenia i statystyki walk.</p>'+button56("Odpocznij · 10 MP","rest",{},h.morale>=100||player.energy<10))+feature77Row('/images/features-v77/hospital.webp','Szpital','<p>'+(active56(h.hospital)?"Ochrona przed walkami do "+date56(h.hospital):"Nie wymagasz leczenia.")+'</p>'+button56("Zakończ leczenie · "+money(h.cost),"treatment",{},!active56(h.hospital)))+feature77Row('/images/features-v77/insurance.webp','Ubezpieczenie','<p>'+(active56(h.insured)?"Aktywne do "+date56(h.insured):"75% zniżki na leczenie przez 7 dni.")+'</p>'+button56("Kup ubezpieczenie · 15,00 zł","insurance",{},active56(h.insured)))+'<p class="notice">Przegrana walka powoduje 30 minut przerwy od pojedynków. Szpital nie blokuje innych zajęć.</p>';
   }else{
-   root.innerHTML=feature77Row('/images/features-v77/raffle.webp','Los dnia','<p>Jedno bezpłatne losowanie dziennie. Wygrane w wirtualnych złotych: 2,50 zł (30%), 10 zł (9%), 50 zł (1%). Brak wygranej: 60%.</p>'+button56("Losuj za darmo","raffle",{},d.raffle!==null)+(d.raffle!==null?'<p>Dzisiejszy wynik: '+money(d.raffle.prize)+'</p>':''));
+   renderRaffle79(d,root);
+
   }
   bind56(root,()=>openStreet56(view));
  }catch(e){if(request===streetRequest56&&!refresh)root.textContent=e.message}finally{if(view==="newspaper"&&(request===streetRequest56||street56!=="newspaper"))news78Loading=false}
 }
 setInterval(()=>{if(player&&street56==="newspaper"&&$("#page-street56").classList.contains("active")&&!news78Loading&&news78Next<=Date.now()+clockOffset&&Date.now()-news78Attempt>10000){const control=$("#news78District");if(!control||document.activeElement!==control)openStreet56("newspaper",true)}},5000);
+let raffle79Data=null,raffle79Busy=false,raffle79Retry=0;
+function renderRaffle79(d,root){
+ raffle79Data=d;root.innerHTML=raffle79Markup(d);
+ const button=$("#raffle79Spin");button.disabled=button.disabled||raffle79Busy;button.onclick=spinRaffle79;
+ raffle79Tick();
+}
+function raffle79Tick(){
+ if(!player||street56!=="raffle"||!$("#page-street56").classList.contains("active")||!raffle79Data)return;
+ const left=raffle79Data.raffleNextAt-(Date.now()+clockOffset),clock=$("#raffle79Clock");
+ if(clock)clock.textContent=raffle79Time(left);
+ if(left<=0&&!raffle79Busy&&Date.now()-raffle79Retry>5000){raffle79Retry=Date.now();openStreet56("raffle",true)}
+}
+async function spinRaffle79(){
+ if(!player||raffle79Busy||raffle79Data?.raffle)return;
+ const owner=player.id,button=$("#raffle79Spin"),rotor=$("#raffle79Rotor"),output=$("#raffle79Result");
+ raffle79Busy=true;button.disabled=true;button.textContent="Losowanie…";output.textContent="Koło wybiera nagrodę…";
+ try{
+  const d=await api("/api/56/raffle",{method:"POST",body:"{}"});
+  if(player?.id!==owner)return;
+  // No reward is chosen on the client. The server result determines the final sector.
+  const slot=d.raffle.reward79.slot;
+  raffle79Data={...raffle79Data,raffle:d.raffle,raffleNextAt:d.raffleNextAt};
+  if(d.player)renderPlayer(d.player);
+  const stillHere=()=>player?.id===owner&&street56==="raffle"&&$("#page-street56").classList.contains("active")&&$("#raffle79Rotor")===rotor;
+  if(stillHere()){
+   rotor.style.transform="rotate("+raffle79Angle(slot,5)+"deg)";
+   const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+   await new Promise(resolve=>setTimeout(resolve,reduced?50:4300));
+  }
+  if(stillHere()){output.textContent=raffle79Message(d.raffle);button.textContent="Losowanie wykorzystane";raffle79Tick();}
+ }catch(e){
+  if(player?.id===owner&&$("#raffle79Rotor")===rotor){output.textContent=e.message;button.textContent="Zakręć kołem";button.disabled=false;}
+  // Reload status after a lost response so an awarded prize cannot appear available twice.
+  if(player?.id===owner&&street56==="raffle"&&$("#page-street56").classList.contains("active")){raffle79Busy=false;await openStreet56("raffle",true);const current=$("#raffle79Result");if(current)current.textContent=e.message;}
+ }finally{
+  raffle79Busy=false;
+  if(player?.id===owner&&street56==="raffle"&&$("#page-street56").classList.contains("active")&&$("#raffle79Rotor")!==rotor)openStreet56("raffle",true);
+ }
+}
+setInterval(raffle79Tick,1000);
 document.querySelectorAll("[data-open56]").forEach(b=>b.onclick=()=>openStreet56(b.dataset.open56));
 async function loadProfile56(){
  const root=$("#profile56");if(!player)return;const id=player.id;root.textContent="Wczytywanie…";

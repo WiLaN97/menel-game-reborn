@@ -17,4 +17,6 @@ function rollCollectible(eff,roll=n=>randomInt(n)){
  const items=COLLECTIBLES.filter(x=>x.rarity===rarity);
  return items[roll(items.length)];
 }
-module.exports={COLLECTIBLES,getCollectible,rollCollectible};
+// Datki are immediate, so their drop rate is half the can-collection rate.
+const rollDonationCollectible=(eff,roll)=>rollCollectible(eff*.5,roll);
+module.exports={COLLECTIBLES,getCollectible,rollCollectible,rollDonationCollectible};

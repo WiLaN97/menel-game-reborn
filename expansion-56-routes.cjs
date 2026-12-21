@@ -1,5 +1,7 @@
-const {randomBytes,createHmac}=require("node:crypto");
+const {randomBytes,createHmac,randomInt}=require("node:crypto");
 const X=require("./expansion-56.cjs");
+const {COLLECTIBLES}=require("./collectibles.cjs");
+const {mergeSupplies}=require("./supplies.cjs");
 const DAY=86400000;
 async function migrate(pool){
  await pool.query(`
@@ -21,6 +23,7 @@ async function migrate(pool){
  CREATE TABLE IF NOT EXISTS market_ticks56 (tick BIGINT PRIMARY KEY, adjustment INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS rank_days56 (day DATE PRIMARY KEY);
  CREATE TABLE IF NOT EXISTS raffle56 (player_id BIGINT REFERENCES players(id) ON DELETE CASCADE, day DATE, prize INTEGER NOT NULL, PRIMARY KEY(player_id,day));
+ ALTER TABLE raffle56 ADD COLUMN IF NOT EXISTS reward79 JSONB;
  CREATE TABLE IF NOT EXISTS visitor_gifts56 (recipient BIGINT REFERENCES players(id) ON DELETE CASCADE, day DATE, fingerprint TEXT, PRIMARY KEY(day,fingerprint));
  `);
 }
@@ -35,10 +38,11 @@ function install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,bcrypt,
  const validId=v=>/^\d{1,15}$/.test(String(v));
  const isAdmin=g=>g&&["leader","deputy"].includes(g.role);
  get("/api/56/status",async(c,p)=>{
-  const raffle=(await c.query("SELECT prize FROM raffle56 WHERE player_id=$1 AND day=$2",[p.id,day()])).rows[0];
+  const now=Date.now();
+  const raffle=(await c.query("SELECT prize,reward79 FROM raffle56 WHERE player_id=$1 AND day=$2",[p.id,X48.dayKey(now)])).rows[0];
   const refs=(await c.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE xp>=100 AND NOT referral_paid56)::int AS ready FROM players WHERE referred56=$1",[p.id])).rows[0];
   const leaders=(await c.query("SELECT id,username,rank56,pvp_wins FROM players WHERE rank56>0 ORDER BY rank56 DESC,id LIMIT 30")).rows;
-  return {raffle:raffle??null,refs,leaders,health:{morale:X.mood(p),hospital:p.hospital56,insured:p.insured56,cost:Math.ceil(X.treatmentCost(p))},medals:{rank:X.rankMedal(p.rank56),fight:X.fightMedal(p.pvp_wins)},rank:p.rank56,email:p.email56||"",recovery:!!p.recovery56};
+  return {raffle:raffle??null,raffleSlots:X.RAFFLE79,raffleNextAt:X.raffleNext79(now,X48.dayKey),refs,leaders,health:{morale:X.mood(p),hospital:p.hospital56,insured:p.insured56,cost:Math.ceil(X.treatmentCost(p))},medals:{rank:X.rankMedal(p.rank56),fight:X.fightMedal(p.pvp_wins)},rank:p.rank56,email:p.email56||"",recovery:!!p.recovery56};
  });
  get("/api/56/newspaper",async(c,p,req)=>{
   const now=Date.now(),requested=String(req.query?.district||"all");
@@ -72,8 +76,20 @@ function install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,bcrypt,
  });
  post("/api/56/raffle",async(c,p)=>{
   if(X48.activeVacation(p))fail("Najpierw zakończ urlop.");
-  const prize=X.rafflePrize();const q=await c.query("INSERT INTO raffle56(player_id,day,prize) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING prize",[p.id,day(),prize]);if(!q.rowCount)fail("Dzisiejsze darmowe losowanie już wykorzystane.");
-  return result(await cash(c,p,prize),prize?"Wygrana: "+(prize/100).toFixed(2)+" zł.":"Dzisiaj bez wygranej.");
+  const now=Date.now(),reward=X.raffleDraw79(),prize=reward.kind==="cash"?reward.amount:0;
+  let next=p,detail=reward.label;
+  if(reward.kind==="energy"){reward.actual=Math.min(reward.amount,Math.max(0,publicPlayer(p).powerMax-p.energy));detail="MenelPower +"+reward.actual+" MP (do limitu)";}
+  if(reward.kind==="collectible"){const rarity=randomInt(100)<80?"common":"uncommon",items=COLLECTIBLES.filter(x=>x.rarity===rarity),item=items[randomInt(items.length)];reward.item=item.id;detail=item.name+" ("+item.label+")";}
+  if(reward.kind==="supplies"){reward.supplies={roll:2,bread:1};detail="2 bułki i chleb";}
+  reward.detail=detail;
+  const q=await c.query("INSERT INTO raffle56(player_id,day,prize,reward79) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING prize",[p.id,X48.dayKey(now),prize,JSON.stringify(reward)]);
+  if(!q.rowCount)fail("Dzisiejsze darmowe losowanie już wykorzystane.");
+  if(prize)next=await cash(c,p,prize);
+  else if(reward.kind==="energy")next=(await c.query("UPDATE players SET energy=energy+$1 WHERE id=$2 RETURNING *",[reward.actual,p.id])).rows[0];
+  else if(reward.kind==="cans")next=(await c.query("UPDATE players SET cans=cans+$1 WHERE id=$2 RETURNING *",[reward.amount,p.id])).rows[0];
+  else if(reward.kind==="supplies")next=(await c.query("UPDATE players SET supplies=$1 WHERE id=$2 RETURNING *",[JSON.stringify(mergeSupplies(p.supplies,reward.supplies)),p.id])).rows[0];
+  else if(reward.kind==="collectible"){const owned={...(p.collectibles||{})};owned[reward.item]=(owned[reward.item]||0)+1;next=(await c.query("UPDATE players SET collectibles=$1,last_find=$2 WHERE id=$3 RETURNING *",[JSON.stringify(owned),detail,p.id])).rows[0];await c.query("INSERT INTO game_events(player_id,event_type,amount,details) VALUES($1,'raffle_collectible79',1,$2)",[p.id,JSON.stringify({collectible:reward.item})]);}
+  return {...result(next,reward.kind==="none"?"Dzisiaj bez wygranej.":"Wygrana: "+detail+"!"),raffle:{prize,reward79:reward},raffleNextAt:X.raffleNext79(now,X48.dayKey)};
  });
  post("/api/56/referrals",async(c,p)=>{
   const q=await c.query("UPDATE players SET referral_paid56=TRUE WHERE referred56=$1 AND xp>=100 AND NOT referral_paid56 RETURNING id",[p.id]);if(!q.rowCount)fail("Nie masz nagród do odbioru.");
