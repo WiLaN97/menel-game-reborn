@@ -1,0 +1,138 @@
+/* 0.80 — readable illustrated lists. Keep the existing scenery, navigation,
+   avatar sizes and newspaper composition. Only item/service cards change. */
+#game .page {
+  --catalog-photo80: min(34%, 210px);
+  --catalog-gap80: 16px;
+}
+#game .page :is(.melina-homes,.street-shop-list,.pet-catalogue,.melina-catalogue,.supply-grid,.inventory-items,.lombard-items,.beg-containers),
+#game .page .pets-panel :is(#petCatalogue,#ownedPetList) {
+  grid-template-columns: minmax(0,1fr);
+}
+/* Explicit grid overrides the old vertical flex direction on housing cards. */
+#game .page :is(.street-shop-card,.home-card.street-shop-card,.melina-card,.pet-card,.beg-container,.supply-card,.inventory-item,.collectible-card,.feature77-row,.hygiene-overview),
+#game .page .pets-panel :is(#petCatalogue,#ownedPetList) .pet-card,
+#game .page .pets-panel .active-pet:has(>img),
+#game .page .expansion-row:has(>.expansion-thumb),
+#game .page .center65-row:has(>.center65-photo) {
+  display:grid;
+  grid-template-columns:var(--catalog-photo80) minmax(0,1fr);
+  grid-auto-rows:auto;
+  align-items:start;
+  align-content:start;
+  gap:6px var(--catalog-gap80);
+  min-width:0;
+  padding:12px;
+}
+#game .page :is(.street-shop-card,.home-card.street-shop-card,.melina-card,.pet-card,.beg-container,.supply-card,.inventory-item,.collectible-card,.feature77-row,.hygiene-overview,.active-pet,.expansion-row,.center65-row) > :is(img,.melina-art,.beg-art,.collectible-art,.supply-icon,.pet-portrait),
+#game .page .pets-panel :is(#petCatalogue,#ownedPetList) .pet-card > .pet-portrait.pet-photo,
+#game .page .pets-panel .active-pet > .pet-portrait.pet-photo,
+#game .page .hygiene-overview > img.hygiene-art {
+  grid-column:1;
+  grid-row:1 / span 2;
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio: 1.12 / 1;
+  min-width:0;
+  min-height:0;
+  max-width:100%;
+  box-sizing:border-box;
+  object-fit:contain;
+  object-position:center;
+  align-self:start;
+  float:none;
+  margin:0;
+  border:5px solid #c1ae8d;
+  border-bottom-width:9px;
+  background-color:#26241f;
+}
+#game .page .home-card.street-shop-card > .street-photo {
+  aspect-ratio:1 / 1;
+}
+#game .page :is(.street-shop-card,.melina-card,.pet-card,.beg-container,.supply-card,.inventory-item,.collectible-card,.feature77-row,.hygiene-overview,.active-pet,.expansion-row:has(>.expansion-thumb),.center65-row:has(>.center65-photo)) > :not(img,.melina-art,.beg-art,.collectible-art,.supply-icon,.pet-portrait) {
+  grid-column:2;
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+#game .page .home-card .home-copy {padding:0;gap:4px;}
+#game .page :is(.home-copy,.pet-copy,.melina-card-copy,.street-shop-card,.beg-container) button {
+  width:fit-content;
+  max-width:100%;
+  min-width:0;
+  white-space:normal;
+  justify-self:start;
+  align-self:flex-start;
+  padding:6px 12px;
+  margin-top:5px;
+}
+#game .page :is(.supply-actions,.collectible-buttons) {
+  grid-column:2;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:start;
+  justify-content:flex-start;
+  gap:6px;
+}
+#game .page :is(.inventory-item,.collectible-card,.expansion-row,.center65-row) > button {
+  justify-self:start;
+  max-width:100%;
+  white-space:normal;
+}
+/* Heading and controls stay to the right in actions and personal training. */
+#game .page :is(.risk-row,.action-overview-card,.skill-card.skill-row) {
+  display:grid;
+  grid-template-columns:var(--catalog-photo80) minmax(0,1fr);
+  grid-template-rows:auto 1fr;
+  align-items:start;
+  gap:6px var(--catalog-gap80);
+  padding:12px;
+}
+#game .page :is(.risk-row,.action-overview-card) > :is(h2,h3) {
+  grid-row:1;grid-column:2;
+}
+#game .page :is(.risk-row,.action-overview-card) > :is(img,.risk-thumb) {
+  grid-row:1 / span 2;grid-column:1;
+  width:100%;height:auto;aspect-ratio:1.12 / 1;min-width:0;max-width:100%;
+  object-fit:contain;object-position:center;
+  border:5px solid #c1ae8d;border-bottom-width:9px;
+  background-color:#26241f;
+}
+#game .page :is(.risk-row,.action-overview-card) > div {grid-row:2;grid-column:2;min-width:0;}
+#game .page .skill-card.skill-row .skill-thumb {grid-column:1;grid-row:1 / span 2;min-width:0;}
+#game .page .skill-card.skill-row .skill-thumb .skill-art{
+  display:block;width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:1.12 / 1;
+  max-width:100%;object-fit:contain;object-position:center;
+}
+#game .page .skill-card.skill-row .skill-row-detail {grid-row:1;grid-column:2;min-width:0;}
+#game .page .skill-card.skill-row .skill-row-control {
+  grid-row:2;grid-column:2;flex-direction:row;align-items:center;
+  justify-content:flex-start;flex-wrap:wrap; text-align:left;padding-top:0;
+}
+#game .page .skill-card.skill-row details {grid-row:3;grid-column:2;}
+#game .page .skill-row-detail h2 {font-size:15px;margin:0 0 7px;}
+#game .page .skill-row-control button {width:auto;max-width:100%;}
+/* A little more breathing room in compact service and possession panels. */
+#game .page #begCurrentPhoto {width:var(--catalog-photo80);height:auto;aspect-ratio:1.12 / 1;min-width:0;}
+#game .page .profile-possession .street-photo {width:105px;height:110px;min-width:105px;flex-basis:105px;}
+#game .page .feature77-lead {width:min(34%,210px);height:auto;aspect-ratio:1.12 / 1;}
+#game .page .j70-album-photo {width:88px;height:76px;object-fit:contain;}
+@media(max-width:600px){
+  #game .page {--catalog-photo80:min(37%,150px);--catalog-gap80:10px;}
+  #game .page .skill-card.skill-row details{grid-column:1/-1;}
+  #game .page .profile-possession .street-photo{width:85px;height:90px;min-width:85px;flex-basis:85px;}
+}
+#game .page .beg-action {
+  display:grid;grid-template-columns:var(--catalog-photo80) minmax(0,1fr);
+  align-items:start;gap:var(--catalog-gap80);padding:12px;
+}
+#game .page .beg-action #begCurrentPhoto {
+  width:100%;height:auto;aspect-ratio:1.12 / 1;min-width:0;max-width:100%;
+  margin:0;float:none;object-fit:contain;object-position:center;
+}
+#game .page .beg-action > div {min-width:0;}
+#game .page .beg-action button {max-width:100%;white-space:normal;}
+#game .page .melina-room {grid-template-columns:1fr;}
+#game .page .melina-slot {display:grid;grid-template-columns:var(--catalog-photo80) minmax(0,1fr);text-align:left;align-items:start;gap:5px var(--catalog-gap80);}
+#game .page .melina-slot > :is(img,.melina-art,.melina-empty) {grid-column:1;grid-row:1/span 3;width:100%;height:auto;aspect-ratio:1.12 / 1;object-fit:contain;min-width:0;}
+#game .page .melina-slot > :not(img,.melina-art,.melina-empty) {grid-column:2;min-width:0;}

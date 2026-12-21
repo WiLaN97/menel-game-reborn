@@ -144,3 +144,7 @@ Gazeta w układzie starego druku, fotografia dzielnicy, główna wiadomość, si
 Żebranie może dać jeden z 50 przedmiotów lombardu obok gotówki i XP. Szansa do 4% zależy od kondycji, a proporcje rzadkości pozostają takie jak podczas zbierania puszek. Znalezisko zapisuje się w inwentarzu, albumie i historii; bardzo rzadki przedmiot zostaje ogłoszony na czacie. Muzyka, datki od graczy i ceny lombardu pozostają bez zmian.
 
 Darmowe koło fortuny 0.79: 10 różnych pól, 9 rodzajów nagrody, ważone szanse, animacja do wyniku wybranego przez serwer, odnowienie o północy czasu warszawskiego. Wynik i nagroda są zapisywane atomowo.
+
+### 0.80 – Większe fotografie
+
+Katalogi z większymi zdjęciami po lewej, opisami i przyciskami po prawej. Zachowano tło, menu, ceny oraz mechaniki.
