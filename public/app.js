@@ -271,14 +271,15 @@ function skillEffect(id,lvl){
 function renderSkills(){
  if(!player)return;
  $("#skillCash").textContent=money(player.cashCents);$("#powerOverview").textContent=player.energy+" / "+player.powerMax+" MP";$("#powerBar").max=player.powerMax;$("#powerBar").value=player.energy;$("#powerDaily").textContent="+"+player.comfort+" MP";
- const training=player.skills?.training;$("#skillTraining").classList.toggle("hidden",!training);
+ const training=player.skills?.training,queue=player.skills?.queue;$("#skillTraining").classList.toggle("hidden",!training);
+ $("#skillQueue72").classList.toggle("hidden",!queue);if(queue){$("#skillQueueLabel72").textContent="W kolejce: "+(skillCatalog.find(s=>s.id===queue.id)?.name||queue.id)+" · poziom "+queue.level;$("#skillQueueClock72").textContent="Czas: "+fullDuration(queue.durationSeconds)+" · opłacono "+money(queue.priceCents)+" · start po poprzednim szkoleniu";$("#cancelQueue72").disabled=skillBusy;}
  if(!skillCatalog.length)return;
  const opened=new Set([...document.querySelectorAll("#skillCards details[open]")].map(x=>x.dataset.skill));
  const groups=[["Atak i sprawność",["attack","defense","dexterity"]],["Edukacja",["resourceful","education"]],["Zdolności",["music","focus","pickpocket","contacts"]],["Specjalizacje",["eagle","wise"]]], filters={economy:["eagle","resourceful","dexterity","music","pickpocket"],knowledge:["wise","contacts","focus","education"],combat:["attack","defense","dexterity"]};
  const selected=skillView==="all"?groups:[[null,filters[skillView]||[]]];
  const row=s=>{
  const lvl=player.skills?.levels?.[s.id]||0,next=player.skills?.quotes?.[s.id],active=training?.id===s.id,bonus=skillEffect(s.id,lvl),pct=s.unlimited?0:Math.min(100,Math.round(lvl/s.levels.length*100));
- const button=next?'<button data-learn="'+esc(s.id)+'" '+(training||skillBusy||player.cashCents<next.priceCents?'disabled':'')+'>'+(active?'Nauka trwa':training?'Zajęte':player.cashCents<next.priceCents?'Brak gotówki':'Zacznij szkolenie')+'</button>':'<b class="skill-max">Maksymalny poziom</b>';
+ const button=next?'<button data-learn="'+esc(s.id)+'" '+(queue||skillBusy||player.cashCents<next.priceCents?'disabled':'')+'>'+(queue?.id===s.id?'W kolejce':queue?'Kolejka pełna':player.cashCents<next.priceCents?'Brak gotówki':training?'Dodaj do kolejki':'Zacznij szkolenie')+'</button>':'<b class="skill-max">Maksymalny poziom</b>';
  const bar=s.unlimited?'<div class="skill-progress unlimited" aria-label="Bez limitu poziomów"><b>∞</b></div>':'<div class="skill-progress '+(pct===100?'full':'')+'" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+pct+'%"></span><b>'+pct+'%</b></div>';
  return '<article class="skill-card skill-row"><div class="skill-thumb"><h2>'+esc(s.name)+'</h2>'+photo34('skill-'+s.id,s.name,'skill-art','<span class="skill-art skill-'+s.id+'" role="img" aria-label="'+esc(s.name)+'"></span>')+'</div><div class="skill-row-detail">'+bar+'<p>'+esc(s.description)+'</p><strong>'+esc(bonus)+'</strong>'+(next?'<p>Następny poziom: <b>'+money(next.priceCents)+'</b><br>Czas trwania: '+fullDuration(next.durationSeconds)+'<br><small>Premia nauki bandy doliczana na starcie.</small></p>':'<p>Najwyższy poziom osiągnięty.'+(lvl>s.levels.length?' Zachowano wcześniejszy poziom.':'')+'</p>')+'</div><div class="skill-row-control"><b>'+lvl+' / '+(s.unlimited?'∞':s.levels.length)+'</b>'+button+'</div>'+(s.unlimited?'':'<details data-skill="'+s.id+'" '+(opened.has(s.id)?'open':'')+'><summary>Przegląd poziomów</summary><div class="skill-levels">'+s.levels.map(l=>'<div class="'+(l.level<=lvl?'learned':'')+'"><b>Poz. '+l.level+'</b><span>'+money(l.priceCents)+' · '+l.minutes+' min</span><span>'+skillEffect(s.id,l.level)+'</span></div>').join("")+'</div></details>')+'</article>';
  };
@@ -296,7 +297,8 @@ function renderPowerClock(now=Date.now()+clockOffset){
 }
 function skillTick(){
  if(!player)return;
- const training=player.skills?.training,now=Date.now()+clockOffset;
+ const training=player.skills?.training,queue=player.skills?.queue,now=Date.now()+clockOffset;
+ if(queue&&training){$("#skillQueueClock72").textContent="Start za "+fullDuration(Math.max(0,Date.parse(training.endsAt)-now)/1000)+" · czas nauki "+fullDuration(queue.durationSeconds)+" · opłacono "+money(queue.priceCents);}
  renderPowerClock(now);
  if(training){const remain=Date.parse(training.endsAt)-now;const name=skillCatalog.find(x=>x.id===training.id)?.name||(training.id==="eagle"?"Sokole Oko":"Wszechwiedzący");$("#skillTrainingClock").textContent="Nauka: "+name+" · "+(remain>0?fullDuration(remain/1000):"Ukończono, zapisuję…");$("#focusTraining").disabled=skillBusy||!!training.focused||player.energy<5||remain<60000;$("#focusTraining").textContent=training.focused?"Koncentracja wykorzystana":"Koncentracja · 5 MP";$("#cancelTraining").disabled=skillBusy||remain<=0;$("#trainingHelp").textContent="Koncentracja skraca pozostały czas o 20% (raz na szkolenie). Przerwanie: zwrot "+money(training.refundCents||0)+". ";}
  const due=(player.energy<player.powerMax&&player.powerNextAt&&player.powerNextAt<=now)||(player.activeDefense?.endsAt&&Date.parse(player.activeDefense.endsAt)<=now)||(player.petTraining?.active&&player.petTraining.active.endsAt<=now)||(training&&Date.parse(training.endsAt)<=now)||(player.journey&&Date.parse(player.journey.endsAt)<=now);
@@ -305,9 +307,10 @@ function skillTick(){
   api("/api/me").then(d=>{if(player?.id===id&&d.player&&!busy&&!skillBusy&&!melinaBusy&&!petBusy&&!featureBusy){const wise=player.skills?.levels?.wise;setJob(d);renderPlayer(d.player);if(wise!==player.skills?.levels?.wise)loadMarket()}}).catch(()=>{}).finally(()=>{statePolling=false});
  }
 }
-async function trainingAction(action){if(skillBusy||!player)return;skillBusy=true;renderSkills();try{const d=await api("/api/skills/"+action,{method:"POST",body:JSON.stringify(action==="focus"?{activity:$("#focusActivity56")?.value||"none"}:{})});renderPlayer(d.player);$("#gameMsg").textContent=d.message}catch(e){$("#gameMsg").textContent=e.message}finally{skillBusy=false;renderSkills()}}
+async function trainingAction(action){if(skillBusy||!player)return;skillBusy=true;renderSkills();try{const d=await api("/api/skills/"+action,{method:"POST",body:JSON.stringify(action==="focus"?{activity:$("#focusActivity56")?.value||"none"}:action==="cancel-queue"?{id:player.skills.queue?.id,level:player.skills.queue?.level}:{endsAt:player.skills.training?.endsAt})});renderPlayer(d.player);$("#gameMsg").textContent=d.message}catch(e){$("#gameMsg").textContent=e.message}finally{skillBusy=false;renderSkills()}}
 $("#focusTraining").onclick=()=>trainingAction("focus");
-$("#cancelTraining").onclick=()=>{if(confirm("Przerwać naukę? Odzyskasz 80% kosztu, ale stracisz postęp."))trainingAction("cancel")};
+$("#cancelTraining").onclick=()=>{if(confirm("Przerwać naukę? Odzyskasz 80% kosztu. Oczekująca nauka tej samej umiejętności zostanie również anulowana z pełnym zwrotem."))trainingAction("cancel")};
+$("#cancelQueue72").onclick=()=>{if(confirm("Usunąć szkolenie z kolejki? Otrzymasz pełny zwrot kosztu."))trainingAction("cancel-queue")};
 $("#begSpotsLink").onclick=()=>{$("#begSpotHeading").scrollIntoView?.({behavior:"smooth",block:"start"})};
 function openScrapSale(){ $("#scrapSale").classList.remove("hidden");$("#scrapWindow").setAttribute("aria-expanded","true");}
 function closeScrapSale(){ $("#scrapSale").classList.add("hidden");$("#scrapWindow").setAttribute("aria-expanded","false");if($("#scrapSale").contains?.(document.activeElement))document.activeElement.blur?.();}

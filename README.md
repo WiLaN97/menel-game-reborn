@@ -111,3 +111,6 @@ Jedna zbiorcza wersja, bez resetu kont, XP, pieniędzy, inwentarzy lub uprawnie�
 
 ## Aktualizacja 0.71 — wygląd według grafiki właściciela
 Węższy, klasyczny profil z czterema papierowymi przyciskami, kompaktowe zakładki nad panelem, fotografia Szczecina z góry i faktura papieru, miniaturowy nagłówek, karta postaci pod nagłówkiem. Zachowano wszystkie istniejące funkcje i obydwa rzędy menu miasta. Podglądy: /preview71.html oraz /preview71-city.html.
+
+## Aktualizacja 0.72 — kolejka szkoleń
+Jedno aktywne szkolenie postaci i jedno oczekujące. Kolejka rezerwuje koszt i czas nauki na etapie zamówienia, uruchamia następne szkolenie na końcu bieżącego także offline. Trening zwierzaka i zbieranie puszek pozostają niezależne. Usunięcie oczekującej nauki zwraca jej cały koszt; przerwanie aktywnego szkolenia zwraca 80%. Przy anulowaniu aktywnego szkolenia tego samego rodzaju oczekujący, zależny poziom jest zwracany w całości. Dotychczasowe szkolenia nie ulegają resetowi.

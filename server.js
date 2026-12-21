@@ -493,9 +493,15 @@ function skillNext(skill,level){
  return {level:level+1,priceCents:20*n*n,seconds:Math.ceil(152*n*n/5),bonus:level+1};
 }
 const trainingSeconds=(next,p)=>Math.max(10,Math.ceil((next.seconds??next.minutes*60)*Math.max(20,100-skillLevels(p).focus*5-skillLevels(p).education-X48.bonusFor(p).study+Math.round((75-X56.mood(p))/5))/100));
+const pendingSkill72=p=>{
+ const q=p.training_queue72;
+ return q&&SKILLS.some(s=>s.id===q.id)&&Number.isSafeInteger(q.priceCents)&&q.priceCents>=0&&Number.isSafeInteger(q.durationSeconds)&&q.durationSeconds>0&&Number.isSafeInteger(q.level)?q:null;
+};
+const projectedSkillLevel72=(p,id)=>skillLevels(p)[id]+(p.training_skill===id?(Number(p.training_points)||1):0);
 function publicSkills(p){
- const levels=skillLevels(p),quotes=Object.fromEntries(SKILLS.map(s=>{const next=skillNext(s,levels[s.id]);return [s.id,next?{...next,durationSeconds:trainingSeconds(next,p)}:null]}));
- return {levels,quotes,training:p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString(),focused:!!p.training_focused,refundCents:Math.floor((p.training_paid_cents??quotes[p.training_skill]?.priceCents??0)*.8)}:null};
+ const levels=skillLevels(p),queued=pendingSkill72(p),quotes=Object.fromEntries(SKILLS.map(s=>{const next=skillNext(s,projectedSkillLevel72(p,s.id));return [s.id,next?{...next,durationSeconds:trainingSeconds(next,p)}:null]}));
+ const training=p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString(),focused:!!p.training_focused,refundCents:Math.floor(Number(p.training_paid_cents??skillNext(SKILLS.find(s=>s.id===p.training_skill),levels[p.training_skill])?.priceCents??0)*.8)}:null;
+ return {levels,quotes,training,queue:queued?{...queued,startsAt:training?.endsAt||null,endsAt:training?new Date(Date.parse(training.endsAt)+queued.durationSeconds*1000).toISOString():null}:null};
 }
 const warsawDate=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"});
 function dailyPeriod(now){
@@ -535,14 +541,17 @@ async function settlePlayer(c,p,now=Date.now()){
   p=q.rows[0];
  }
  const power=powerState(p,now),levels=skillLevels(p);
- let training=p.training_skill||null,ends=p.training_ends_at||null;
- if(training&&ends&&new Date(ends).getTime()<=now){
-  const skill=SKILLS.find(x=>x.id===training);
-  if(skill){levels[training]+=Number(p.training_points)||1;await X70.record(c,p.id,"skill_training70",1,{district:p.district,skill:training},new Date(ends).getTime());}
-  training=null;ends=null;
+ let training=p.training_skill||null,ends=p.training_ends_at||null,points=Number(p.training_points)||1,paid=p.training_paid_cents??null,focused=!!p.training_focused,queued=pendingSkill72(p),changed=false;
+ // A paid waiting lesson begins at the exact end of the previous lesson, even offline.
+ if(!training&&queued){training=queued.id;ends=new Date(now+queued.durationSeconds*1000);paid=queued.priceCents;points=1;focused=false;queued=null;changed=true;}
+ while(training&&ends&&new Date(ends).getTime()<=now){
+  const at=new Date(ends).getTime(),skill=SKILLS.find(x=>x.id===training);
+  if(skill){levels[training]+=points;await X70.record(c,p.id,"skill_training70",1,{district:p.district,skill:training},at);}
+  training=null;ends=null;paid=null;points=1;focused=false;changed=true;
+  if(queued){training=queued.id;ends=new Date(at+queued.durationSeconds*1000);paid=queued.priceCents;queued=null;}
  }
- if(p.energy!==power.energy||Number(p.power_day)!==power.day||!p.power_updated_at||new Date(p.power_updated_at).getTime()!==power.anchor||p.training_skill!==training||SKILLS.some(s=>p["skill_"+s.id]!==levels[s.id]-legacySkillBonus(p,s.id))){
-  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7,skill_contacts=$8,skill_focus=$9,skill_resourceful=$10,skill_attack=$11,skill_defense=$12,skill_dexterity=$14,skill_education=$15,skill_music=$16,skill_pickpocket=$17 WHERE id=$13 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,levels.contacts,levels.focus,levels.resourceful,levels.attack-legacySkillBonus(p,"attack"),levels.defense-legacySkillBonus(p,"defense"),p.id,levels.dexterity,levels.education,levels.music,levels.pickpocket]);
+ if(changed||p.energy!==power.energy||Number(p.power_day)!==power.day||!p.power_updated_at||new Date(p.power_updated_at).getTime()!==power.anchor||p.training_skill!==training||SKILLS.some(s=>p["skill_"+s.id]!==levels[s.id]-legacySkillBonus(p,s.id))){
+  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7,skill_contacts=$8,skill_focus=$9,skill_resourceful=$10,skill_attack=$11,skill_defense=$12,skill_dexterity=$14,skill_education=$15,skill_music=$16,skill_pickpocket=$17,training_points=$18,training_paid_cents=$19,training_focused=$20,training_queue72=$21 WHERE id=$13 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,levels.contacts,levels.focus,levels.resourceful,levels.attack-legacySkillBonus(p,"attack"),levels.defense-legacySkillBonus(p,"defense"),p.id,levels.dexterity,levels.education,levels.music,levels.pickpocket,points,paid,focused,queued?JSON.stringify(queued):null]);
   return q.rows[0];
  }
  return p;
@@ -688,6 +697,7 @@ async function init() {
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_paid_cents BIGINT;
     ALTER TABLE players ALTER COLUMN training_paid_cents TYPE BIGINT;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_points INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS training_queue72 JSONB;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS training_v35_migrated BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS legacy_skill_attack INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE players ADD COLUMN IF NOT EXISTS legacy_skill_defense INTEGER NOT NULL DEFAULT 0;
@@ -948,7 +958,7 @@ app.post("/api/presence",auth,async(req,res)=>{
   res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
 });
 app.get("/healthz", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.71",registrationMail:email57.configured()}); }
+  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.72",registrationMail:email57.configured()}); }
   catch { res.status(503).json({ok:false}); }
 });
 const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;
@@ -977,13 +987,18 @@ app.get("/api/skills",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({cata
 app.post("/api/skills/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const skill=SKILLS.find(x=>x.id===req.body?.id);
  if(!skill)throw new GameError("Nieznana umiejętność.");
- if(p.training_skill)throw new GameError("Najpierw ukończ rozpoczętą naukę.");
- const next=skillNext(skill,skillLevels(p)[skill.id]);
+ if(pendingSkill72(p))throw new GameError("Kolejka jest pełna.");
+ const next=skillNext(skill,projectedSkillLevel72(p,skill.id));
  if(!next)throw new GameError("Masz już maksymalny poziom.");
  const balance=p.cash*100+(p.cash_grosze||0);
  if(balance<next.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
  const gang=await gangOf(c,p.id);
- const left=balance-next.priceCents,ends=new Date(Date.now()+Math.ceil(trainingSeconds(next,p)*(100-X48.trainingBonus(gang,"study"))/100)*1000);
+ const durationSeconds=Math.ceil(trainingSeconds(next,p)*(100-X48.trainingBonus(gang,"study"))/100),left=balance-next.priceCents,ends=new Date(Date.now()+durationSeconds*1000);
+ if(p.training_skill){
+  const queued={id:skill.id,level:next.level,priceCents:next.priceCents,durationSeconds};
+  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_queue72=$3 WHERE id=$4 RETURNING *",[Math.floor(left/100),left%100,JSON.stringify(queued),p.id]);
+  return {player:publicPlayer(q.rows[0]),message:"Dodano do kolejki: "+skill.name+" — poziom "+next.level+"."};
+ }
  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4,training_focused=false,training_paid_cents=$6,training_points=1 WHERE id=$5 RETURNING *",[Math.floor(left/100),left%100,skill.id,ends,p.id,next.priceCents]);
  return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto naukę: "+skill.name+" — poziom "+next.level+"."};
 }));
@@ -998,11 +1013,22 @@ app.post("/api/skills/focus",auth,async(req,res)=>withPlayer(req,res,async(c,p)=
  const q=await c.query("UPDATE players SET training_focused=true,training_ends_at=$1,energy=energy-5 WHERE id=$2 RETURNING *",[ends,p.id]);
  return {player:publicPlayer(q.rows[0]),message:"Koncentracja skróciła pozostały czas nauki o "+Math.round((1-focusBonus)*100)+"%."};
 }));
+app.post("/api/skills/cancel-queue",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const queued=pendingSkill72(p);if(!queued)throw new GameError("Kolejka jest pusta.");
+ if(req.body?.id!==queued.id||req.body?.level!==queued.level)throw new GameError("Kolejka się zmieniła. Odśwież szkolenia.");
+ const balance=wallet(p)+queued.priceCents;if(balance>X48.CAP)throw new GameError("Portfel jest pełny.");
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_queue72=NULL WHERE id=$3 RETURNING *",[Math.floor(balance/100),balance%100,p.id]);
+ return {player:publicPlayer(q.rows[0]),message:"Usunięto szkolenie z kolejki. Zwrócono pełny koszt."};
+}));
 app.post("/api/skills/cancel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  if(!p.training_skill)throw new GameError("Nie trwa żadna nauka.");
- const refund=publicSkills(p).training.refundCents,balance=wallet(p)+refund;
- const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=NULL,training_ends_at=NULL,training_focused=false,training_paid_cents=NULL WHERE id=$3 RETURNING *",[Math.floor(balance/100),balance%100,p.id]);
- return {player:publicPlayer(q.rows[0]),message:"Nauka przerwana. Odzyskano "+(refund/100).toFixed(2)+" zł."};
+ if(req.body?.endsAt&&req.body.endsAt!==new Date(p.training_ends_at).toISOString())throw new GameError("Szkolenie się zmieniło. Odśwież zakładkę.");
+ const queued=pendingSkill72(p),same=queued?.id===p.training_skill;
+ const refund=publicSkills(p).training.refundCents+(same?queued.priceCents:0),balance=wallet(p)+refund;
+ if(balance>X48.CAP)throw new GameError("Portfel jest pełny.");
+ const next=queued&&!same?queued:null;
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4,training_focused=false,training_paid_cents=$6,training_points=1,training_queue72=NULL WHERE id=$5 RETURNING *",[Math.floor(balance/100),balance%100,next?.id||null,next?new Date(Date.now()+next.durationSeconds*1000):null,p.id,next?.priceCents??null]);
+ return {player:publicPlayer(q.rows[0]),message:"Nauka przerwana. Odzyskano "+(refund/100).toFixed(2)+" zł."+(same?" Anulowano również zależne szkolenie z kolejki.":next?" Uruchomiono kolejne szkolenie.":"")};
 }));
 app.post("/api/beg-container/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const next=BEG_CONTAINERS[begContainer(p).id];
