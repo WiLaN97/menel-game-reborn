@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const html=fs.readFileSync('public/index.html','utf8');
+const css=fs.readFileSync('public/retro67.css','utf8');
+const lum=h=>h.slice(1).match(/../g).reduce((sum,b,i)=>{const a=parseInt(b,16)/255;return sum+(a<=.04045?a/12.92:((a+.055)/1.055)**2.4)*[.2126,.7152,.0722][i]},0);
+const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+test('the 0.67 theme loads after the contrast and legacy layouts',()=>assert.match(html,/street-theme66\.css\?v=66"><link rel="stylesheet" href="\/retro67\.css\?v=67"/));
+test('city navigation remains separate from the adaptive right-hand category menu',()=>{assert.match(html,/<nav id="cityRibbon"[\s\S]*?<\/nav>\s*<div class="retro67-layout"><nav id="sectionRibbon"/);assert.match(html,/<\/div><!-- game-workbench --><\/div><!-- retro67-layout -->/);assert.match(css,/@container \(min-width: 800px\)/);assert.match(css,/grid-template-columns:minmax\(0,1fr\) 156px/);});
+test('menu swatches have readable text at both gradient endpoints, including hover and selected',()=>{for(const [fg,bg] of [['#26251f','#d4c7a7'],['#26251f','#b9a784'],['#26251f','#e4d8bc'],['#fff0d3','#505447'],['#f2f0e9','#535952'],['#f2f0e9','#343832'],['#24251e','#b8a98a'],['#d5d7cf','#393b38']])assert.ok(ratio(fg,bg)>=4.5,[fg,bg].join('/'));});

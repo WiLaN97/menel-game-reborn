@@ -1,0 +1,134 @@
+/* 0.67: original Szczecin desktop skin inspired by early browser games.
+   No borrowed interface images or artwork; existing local photographs remain. */
+:root {
+  --street-ground:#222321;
+  --street-workbench:#373936;
+  --street-panel:#393b38;
+  --street-card:#292c29;
+  --street-card-alt:#323531;
+  --street-line:#62665d;
+  --street-text:#f2f0e9;
+  --street-muted:#d1d2c9;
+  --street-metal:#424640;
+  --street-metal-hover:#555a51;
+  --street-accent:#d9c6a0;
+  --street-accent-ink:#25251e;
+  --street-money:#c2dfa8;
+  --street-rust:#8a7455;
+  --paper-light:#e4d8bc;
+  --paper-dark:#b5a381;
+  --paper-ink:#27251f;
+}
+body:not(.auth-screen) { background-image:url('/images/szczecin-dzwigozaury-fog.webp'); background-position:center center; background-size:cover; }
+body:not(.auth-screen)::before { background:linear-gradient(90deg,#181b18ad,#1719168c 50%,#181b18ad); }
+body:not(.auth-screen):not(.chat-closed) .shell,
+body:not(.auth-screen).chat-closed .shell { max-width:960px; }
+#game { font:13px/1.35 Arial,Helvetica,sans-serif; }
+#game .masthead { display:grid; grid-template-columns:1fr; grid-template-areas:"brand" "nav" "hud"; border:1px solid #878376; background:#282b27; padding:0; }
+#game .brand.edition-brand {
+  width:100%; min-height:114px; padding:15px 19px; gap:5px;
+  align-items:flex-start; flex-direction:column; justify-content:center;
+  background:linear-gradient(90deg,#1d211be0 0%,#272b2188 48%,#23251b15 100%),url('/images/szczecin-dzwigozaury-fog.webp') center 52%/cover;
+  border-bottom:3px solid #9a8b6a; 
+}
+#game .edition-wordmark { font-size:clamp(34px,5vw,47px); letter-spacing:-.06em; transform:skew(-6deg); }
+#game .edition-wordmark .edition-menel,.auth-head .edition-wordmark .edition-menel { color:#e4d7b6; }
+#game .edition-wordmark .edition-game,.auth-head .edition-wordmark .edition-game { color:#bf9b6b; }
+#game .edition-subtitle { color:#f1e4c4; padding-left:2px; font-size:10px; }
+#game .mainnav {
+  display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:2px; margin:0; padding:3px;
+  background:#262824; border-bottom:1px solid #777a72;
+}
+#game .mainnav .navlink {
+  min-height:28px; padding:5px 3px; border-radius:0!important;
+  background:linear-gradient(#535952,#343832)!important; color:#f2f0e9!important;
+  border:1px solid #858a7f!important; border-right-color:#262a25!important; border-bottom-color:#222520!important;
+  box-shadow:inset 0 1px #b1b2a338!important; font:bold 12px/1.2 Arial,sans-serif;
+}
+#game .mainnav .navlink:hover:not(.active) { background:linear-gradient(#656b60,#494f45)!important; color:#fff!important; }
+#game .mainnav .navlink:is(.active,[aria-current="page"]) { color:#24251e!important; background:linear-gradient(#dfd0af,#b8a98a)!important; border:1px solid #d5c7a6!important; box-shadow:inset 0 -2px #76694f!important; }
+#game .mainnav .navlink span { color:inherit!important; }
+#game .compact-hud { background:#30342f; padding:4px 7px; border-top:1px solid #4f534b; gap:5px; }
+#game .hud-stat { border-color:#5b6058; }
+#game .condition-meter progress { height:8px; border:1px solid #777b70; accent-color:#87a874; }
+#game .panorama-strip,#game .panorama-strip.city-context { margin:4px 0; padding:3px 6px; background:#323630; border-color:#686f61; }
+#game .panorama-city-title strong { color:#e0d4b8; font-size:17px; }
+#game .street-profile { background:#292d28; border-color:#74786d; }
+#game .street-profile .hud-identity strong { color:#f0ede3; }
+#game .header-avatar { border:2px solid #b5a889; }
+#game .city-ribbon,#game .classic-layout .city-ribbon {
+  background:#30332e; border:1px solid #6f7267; padding:4px; margin:4px 0; gap:3px;
+}
+#game .city-ribbon-row,#game .city-ribbon-row-secondary { gap:3px; margin:0; width:100%; flex-wrap:wrap; }
+/* Paper-like labels with deliberate contrast, not the original game's artwork. */
+#game .city-ribbon button:not(:disabled),#game .center65-nav button:not(:disabled) {
+  background:linear-gradient(105deg,#d4c7a7,#b9a784)!important; color:#26251f!important;
+  border:1px solid #928365!important; border-bottom-color:#6e624d!important;
+  box-shadow:inset 0 1px #f4e9cd70!important; text-shadow:none!important;
+  border-radius:0!important; font:600 12px/1.2 Arial,sans-serif; min-height:25px; padding:4px 8px; white-space:normal;
+}
+#game .city-ribbon button:hover:not(:disabled),#game .center65-nav button:hover:not(:disabled) {
+  color:#26251f!important; background:#e4d8bc!important; border-color:#dccdae!important;
+}
+#game .city-ribbon button:is(.selected,[aria-current="page"],[aria-pressed="true"]):not(:disabled),
+#game .center65-nav button:is(.selected,[aria-pressed="true"]):not(:disabled) {
+  background:#505447!important; color:#fff0d3!important; border:1px solid #b9a677!important; box-shadow:inset 3px 0 #ceb888!important;
+}
+#game .retro67-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; align-items:start; }
+#game .retro67-layout .game-workbench { grid-column:1; min-width:0; padding:6px; margin:0; background:#383b36; border:1px solid #797b6f; border-left:3px solid #8e856e; box-shadow:0 3px 12px #1117; }
+#game .retro67-layout #sectionRibbon { margin:0; min-width:0; }
+/* Use a secondary service list only where the game actually has subcategories.
+   City service ribbon stays horizontal, and mobile keeps the existing horizontal order. */
+@container (min-width: 800px) {
+  #game .retro67-layout:has(#sectionRibbon:not(.hidden)) { grid-template-columns:minmax(0,1fr) 156px; }
+  #game .retro67-layout:has(#sectionRibbon:not(.hidden)) .game-workbench { grid-column:1; grid-row:1; }
+  #game .retro67-layout #sectionRibbon:not(.hidden) { grid-column:2; grid-row:1; display:flex; flex-direction:column; align-items:stretch; padding:4px; }
+  #game #sectionRibbon .city-ribbon-row:not(.hidden) { display:flex; flex-direction:column; align-items:stretch; width:100%; gap:3px; }
+  #game #sectionRibbon .city-ribbon-row button { width:100%; text-align:left; padding:5px 7px; min-height:26px; }
+}
+#game .panel,#game .district-bar,#game .neighborhood-news { background:var(--street-panel); border:1px solid #555a51; padding:8px; margin-bottom:5px; }
+#game .district-bar { background:#31352f; border-left:3px solid #a48f68; }
+#game .district-copy strong,#game .news-head h2 { color:#e9dfc7; }
+#game h1 { font-size:17px; color:#f0e7d2; }
+#game h2,#game h3 { font-size:13px; color:#f1e9d8; }
+#game .page-heading { padding-bottom:5px; margin-bottom:6px; border-color:#777a70; }
+#game .page-heading p,#game .panel p { color:#d5d7cf; font-size:12px; }
+#game .panel p b,#game .panel p strong { color:#f2f0e9; }
+#game .panel h2,#game .news-head { border-color:#666d60; }
+#game .retro56-links { margin:0 0 5px; padding:4px; gap:4px; background:#292d27; border:1px solid #6b7064; border-left:3px solid #a79268; }
+#game .retro56-links button { min-height:25px; padding:4px 9px; font-size:12px; }
+#game .retro56-links button::before { background:#d5bf92; }
+#game .page :is(.street-shop-card,.pet-card,.skill-row,.risk-row,.action-overview-card,.career-grid article,.achievement-grid article,.home-card,.inventory-item,.center65-row,.fight-row,.expansion-card) {
+  background:#292c29; border:1px solid #474d44; color:#e9e9e0; padding:8px; margin-bottom:3px;
+}
+#game .page :is(.street-shop-card,.pet-card,.skill-row,.risk-row,.career-grid article,.achievement-grid article,.center65-row,.fight-row):nth-child(even) { background:#363a35; }
+#game .page :is(.current-home,.pet-active,.city-district-entry.here,.current-price) { background:#3a4434; border-color:#9caa85; }
+/* Small photo prints, with the original photographs from the project and a distinct matte frame. */
+#game .page :is(.street-photo,.pet-portrait.pet-photo,.skill-art) {
+  background-color:#d6cbb0; border:4px solid #c9bca1; border-bottom-width:8px;
+  outline:1px solid #8e826a; box-shadow:2px 3px #1d211c; object-fit:contain; object-position:center;
+}
+#game .page .profile-possession .street-photo { border-width:3px; border-bottom-width:6px; }
+#game .page :is(.street-shop-card,.pet-card,.skill-row) h3 { color:#f1eadd; }
+#game .page :is(.street-shop-card,.pet-card,.skill-row,.risk-row) p { color:#d8dbd2; line-height:1.35; }
+#game .skill-section { background:linear-gradient(#454a42,#252a24); border-color:#6f766b; color:#eeede4; }
+#game .yard-grid { gap:5px; }
+#game .city-scene { border:1px solid #9d8d71; margin-bottom:5px; box-shadow:0 2px 5px #1c201c88; }
+#game .yard-actions { background:#2b3029; padding:5px; border:1px solid #6c7165; }
+#game .yard-actions button { min-height:27px; padding:4px 6px; }
+#game .yard-actions h2 { color:#e8dfc8; }
+#game .news-stories { border-color:#5c6457; }
+#game .weather-pill { background:#353c31; color:#e0d7b8; border-color:#737d65; }
+#game .panel a:not(.map-credit a),#game .profile-text-link,#game .chat-nick { color:#e3cda5; }
+#game .street-chat,#game .chat-channel,#game #chatForm,#game .chat-messages { background:#2b302a; color:#eee; }
+#game .chat-head,#game .chat-tabs,#game .online-indicator { background:#3c4339; color:#eee; border-color:#74806d; }
+#game .online-indicator strong { color:#c2dfa8; }
+.auth .auth-card,.auth .auth-intro,.auth-activation57 { background:#30352e; border-color:#8c8f7e; border-top:3px solid #a38e68; }
+.auth-head .brand.edition-brand { background:linear-gradient(90deg,#1d211be0,#23251b40),url('/images/szczecin-dzwigozaury-fog.webp') center 52%/cover; }
+@media(max-width:760px) {
+  #game .brand.edition-brand { min-height:74px; padding:10px 12px; }
+  #game .edition-wordmark { font-size:32px; }
+  #game .mainnav { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  #game .city-ribbon button { flex:1 1 auto; }
+  #game .retro67-layout .game-workbench { padding:4px; border-left-width:1px; }
+}
