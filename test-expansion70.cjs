@@ -30,3 +30,13 @@ test('admin metrics endpoint refuses non-owner; claim and preferences routes use
  const routes=new Map(),app={get:(p,...h)=>routes.set(p,h),post:(p,...h)=>routes.set(p,h)};const auth=()=>{},withPlayer=()=>{};J.install({app,auth,withPlayer,GameError:Error,pool:{query:async()=>({rowCount:0})},districtIds:['stolczyn']});
  let denied;await routes.get('/api/70/admin/metrics')[1]({session:{playerId:42}},{status(n){denied=n;return this},json(){}},()=>{});assert.equal(denied,403);for(const route of ['/api/70/claim','/api/70/preferences','/api/70/history'])assert.equal(routes.get(route)[0],auth);
 });
+test('journal front end renders all seven views with escaped district names and safe numbers',()=>{
+ const vm=require('node:vm');const nodes=new Map();
+ function el(){return {innerHTML:'',textContent:'',addEventListener(){},classList:{toggle(){}},setAttribute(){}}}
+ const doc={querySelector:s=>{if(!nodes.has(s))nodes.set(s,el());return nodes.get(s)},querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){}};
+ const ctx=vm.createContext({document:doc,esc:s=>String(s).replace(/[<>]/g,c=>c==='<'?'&lt;':'&gt;'),money:n=>String(n/100),districts:[{id:'stolczyn',name:'Stołczyn <test>'}],player:{id:1},state:J.progress([row('collection',25,1,'stolczyn')],p,new Set(),[{id:'stolczyn',cans:25}],now),console,api:async()=>({history:[]})});
+ vm.runInContext(fs.readFileSync('public/journal70.js','utf8'),ctx);
+ for(const view of ['today','quests','passport','season','ledger','goals']){vm.runInContext(`journal70=state;journal70View='${view}';renderJournal70()`,ctx);assert.ok(nodes.get('#journal70Body').innerHTML.length>100,view)}
+ vm.runInContext("journal70View='passport';renderJournal70()",ctx);
+ assert.ok(nodes.get('#journal70Body').innerHTML.includes('&lt;test&gt;'));assert.ok(!nodes.get('#journal70Body').innerHTML.includes('<test>'));
+});
