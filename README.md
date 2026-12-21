@@ -130,3 +130,7 @@ Widok dzielnicy bez siatki szarych kafli: fotografia z papierowym brzegiem, bocz
 ### 0.76 – Postarzane wnętrze
 
 Ciemna brązowo-grafitowa faktura i nieregularny brzeg wspólnego panelu, fotografia w papierowej oprawie z taśmą, wieści w swobodnym układzie. Nagłówek, tło, menu, akcje i zdjęcia bez zmian.
+
+### 0.77 – Dźwigozaury i fotografie
+
+Lewostronne logowanie z odsłoniętym kadrem panoramy, ikonki kondycji, fotografie szpitala, ubezpieczenia, gazety, banku i losowania. Bez zmian mechaniki gry i menu.

@@ -1,0 +1,35 @@
+/* Login only: leave room for the original Szczecin harbour panorama. */
+@media(min-width:1051px){
+ body.auth-screen{
+  background-position:left 68%;
+  background-size:max(125vw,178vh) auto;
+ }
+ body.auth-screen .auth{
+  width:clamp(340px,24vw,440px);
+  margin:0 auto 0 clamp(32px,3.8vw,82px);
+ }
+ body.auth-screen::before{
+  background:linear-gradient(90deg,#18161380,transparent 37%,transparent 78%,#18161333),linear-gradient(0deg,#18161330,transparent 25%);
+ }
+}
+@media(min-width:761px) and (max-width:1050px){
+ body.auth-screen .auth{width:min(330px,calc(100% - 32px));margin:0 auto 0 24px;}
+ body.auth-screen{background-position:35% center;}
+}
+@media(max-width:760px){body.auth-screen .auth{margin:auto;}}
+/* Small condition pictograms; keep button hit areas and progress bars intact. */
+#game .condition-meter .condition-caption77{display:flex;align-items:center;justify-content:flex-start;gap:4px;}
+#game .condition-meter .condition-icon77{font:15px/1 "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;flex:0 0 auto;display:inline-block;}
+#game .condition-meter .condition-caption77 b{margin-left:auto;font-variant-numeric:tabular-nums;}
+#game .condition-meter .condition-name77{overflow:hidden;text-overflow:ellipsis;display:block;min-width:0;}
+@media(max-width:600px){#game .condition-hud{grid-template-columns:repeat(2,minmax(0,1fr));}}
+/* Actual photographs, framed in the same paper as the other shop cards. */
+#game .feature77-row{display:grid;grid-template-columns:118px minmax(0,1fr);align-items:start;gap:15px;padding:12px 0;border-bottom:1px solid #9a88623b;}
+#game .feature77-photo{display:block;width:118px;height:94px;object-fit:contain;object-position:center;background:#29251f;border:5px solid #bca986;box-shadow:1px 2px 3px #15130f88;}
+#game .feature77-row h2{margin:0 0 7px;font-size:16px;}
+#game .feature77-row p{margin:6px 0;}
+#game .feature77-row progress{max-width:240px;width:100%;}
+#game .feature77-lead{float:left;margin:0 15px 10px 0;}
+#game #center65Body{display:flow-root;}
+@media(max-width:420px){#game .feature77-row{grid-template-columns:80px minmax(0,1fr);gap:10px;}#game .feature77-photo{width:80px;height:74px;}}
+#game .condition-meter .condition-icon77{font-size:15px!important;}
