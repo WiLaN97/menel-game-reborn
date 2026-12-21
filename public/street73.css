@@ -78,3 +78,12 @@
  #game .profile-starter71 button:not(:disabled){flex-wrap:wrap;}
  #game .profile-starter71 button strong{font-size:20px;}
 }
+/* Keep the original dark grain behind a translucent cream wash, not multiplied
+   over the labels. This guarantees dark ink on light paper in every state. */
+:root{--wash73:linear-gradient(112deg,#ddcba2f2,#f4e9cbdf 32%,#e0cba2eb 65%,#f0dfb8e6 88%,#cab38dec);}
+#game .masthead,#game .masthead>#cityPanorama.panorama-strip{background-image:var(--wash73),url('/images/paper-grain71.webp');background-size:auto,230px 92px;background-blend-mode:normal;}
+#game .compact-hud{background-image:linear-gradient(0deg,#59422ce6,#957450dd 68%,#9f825be6),url('/images/paper-grain71.webp');background-size:auto,180px 70px;background-blend-mode:normal;}
+#game #sectionRibbon .city-ribbon-row button:not(:disabled),#game .profile-ribbon71 button:not(:disabled){background-image:var(--wash73),url('/images/paper-grain71.webp')!important;background-size:auto,170px 70px!important;background-blend-mode:normal!important;text-shadow:none!important;}
+#game #sectionRibbon .city-ribbon-row button:is(.selected,[aria-pressed=true],[aria-current=page]):not(:disabled){background-image:linear-gradient(108deg,#bb9b64ee,#e2c996ed 60%,#ac8c55ee),url('/images/paper-grain71.webp')!important;}
+#game .edition-wordmark .edition-menel,#game .edition-wordmark .edition-game{background:none;color:#302c22!important;text-shadow:1px 1px #bbae89,-1px -1px #51462e; -webkit-text-fill-color:#302c22;}
+#game .hud-stats .hud-stat.level-link{flex-wrap:nowrap;white-space:nowrap;justify-content:center;align-items:center;}
