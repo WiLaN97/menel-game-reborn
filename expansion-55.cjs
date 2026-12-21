@@ -10,10 +10,11 @@ const EQUIPMENT=[
  {id:"shopping-crate",name:"Skrzynka transportowa",slot:"bag",price:26000,photo:"crate",bonus:{collection:12}},
  {id:"collection-trolley",name:"Wózek transportowy",slot:"bag",price:190000,photo:"metal-trolley",bonus:{collection:20}}
 ];
+EQUIPMENT.push(...require("./premium82.cjs").personal);
 const equipmentById=id=>EQUIPMENT.find(e=>e.id===id);
 function equipmentBonus(p){
  const out={attack:0,defense:0,dexterity:0,collection:0,donation:0,study:0};
- for(const [slot,id] of Object.entries(p.personal_equipped55||{})){const item=equipmentById(id);if(item?.slot===slot&&(p.personal_owned55||[]).includes(id))for(const [k,v] of Object.entries(item.bonus))out[k]+=v;}
+ for(const [slot,id] of Object.entries(p.personal_equipped55||{})){const item=equipmentById(id);if(item?.slot===slot&&(p.personal_owned55||[]).includes(id))for(const [k,v] of Object.entries(item.bonus))out[k]=(out[k]||0)+v;}
  return out;
 }
 const DISCIPLINES=[

@@ -4,7 +4,7 @@ const routes={};
 const stub={set(){},use(){},get(){},post(path,...hs){routes[path]=hs.at(-1)},listen(){}};
 const express=()=>stub;express.json=express.static=()=>()=>{};
 class Pool{async query(){return {rows:[],rowCount:0}}}
-const mocks={"./premium81.cjs":require("./premium81.cjs"),"./expansion-70.cjs":require("./expansion-70.cjs"),"./expansion-65.cjs":require("./expansion-65.cjs"),"./expansion-55.cjs":require("./expansion-55.cjs"),"./expansion-48.cjs":require("./expansion-48.cjs"),"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
+const mocks={"./premium82.cjs":require("./premium82.cjs"),"./premium81.cjs":require("./premium81.cjs"),"./expansion-70.cjs":require("./expansion-70.cjs"),"./expansion-65.cjs":require("./expansion-65.cjs"),"./expansion-55.cjs":require("./expansion-55.cjs"),"./expansion-48.cjs":require("./expansion-48.cjs"),"./neighborhood-news.cjs":require("./neighborhood-news.cjs"),"./pvp.cjs":require("./pvp.cjs"),"./music-training.cjs":require("./music-training.cjs"),"./street-catalog.cjs":require("./street-catalog.cjs"),"./pets.cjs":require("./pets.cjs"),"./collectibles.cjs":require("./collectibles.cjs"),"./supplies.cjs":require("./supplies.cjs"),"./public/map-data":require("./public/map-data"),"node:crypto":crypto,express,"express-session":()=>()=>{},"connect-pg-simple":()=>class{},pg:{Pool},bcryptjs:{},helmet:()=>()=>{},"express-rate-limit":{rateLimit:()=>()=>{}}};
 let player,job,chatEvents=[],saleEvents=[],forcedDonationItem=null;
 mocks["./collectibles.cjs"]={...mocks["./collectibles.cjs"],rollDonationCollectible:()=>forcedDonationItem};
 const db={async query(sql,args){
@@ -265,7 +265,7 @@ test("all seven new districts accept travel, collection and local sale at 0 XP",
 
 test("equip any priced home item at zero XP and preserve cash checks",async()=>{
  const items=vm.runInContext("MELINA_ITEMS",context);assert(items.every(i=>!("minXP" in i)));
- for(const item of items){
+ for(const item of items.filter(x=>!x.zkPrice)){
   player={id:1,username:"Tester",district:"stolczyn",cash:10000000,cash_grosze:0,xp:0,energy:100,cans:0,melina_owned:[],melina_equipped:[]};
   const r=await routes["/api/melina/buy"]({body:{id:item.id}},{});assert.equal(r.player.xp,0);assert(player.melina_owned.includes(item.id));assert.equal(r.player.cashCents,1000000000-item.priceCents);
   await assert.rejects(routes["/api/melina/buy"]({body:{id:item.id}},{}),/Masz już/);

@@ -1,0 +1,20 @@
+#game .premium81-cap{object-fit:contain;clip-path:none;border-radius:50%;background:#c9a45c;width:62px;height:62px;flex:none;}
+#game .premium-hud81::before{content:"";width:20px;height:20px;background:#cda555 url("https://upload.wikimedia.org/wikipedia/commons/b/b6/Cap_of_Klosterbier-Vertriebs_GmbH_-_Kloster_Scheyern_-_Kloster-Gold_hell.jpg") center/cover no-repeat;border-radius:50%;}
+#game .zk-tabs82{display:flex;flex-wrap:wrap;gap:4px;padding:12px 0;border-bottom:1px solid #827356;}
+#game .zk-tabs82 button{background:#d6c39b;color:#302719;border:1px solid #9a7e4f;padding:7px 12px;font-weight:bold;}
+#game .zk-tabs82 button.selected{background:#584730;color:#ffe8b2;}
+#game .zk-row82{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:13px;border-bottom:1px solid #70634c;background:#302d27;margin:6px 0;}
+#game .zk-row82:nth-of-type(even){background:#38352e;}
+#game .zk-photo82{width:150px;height:126px;object-fit:contain;background:#272622;border:5px solid #c5b28a;box-sizing:border-box;}
+#game .zk-row82 h3{margin:0 0 7px;color:#eddfbd;font-size:16px;}
+#game .zk-row82 p{margin:0 0 9px;color:#e3ddcf;}
+#game .zk-actions82,.zk-deposit82{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+#game .zk-buy82{background:#c8ad74;color:#2e2518;font-weight:bold;border:1px solid #917343;padding:6px 10px;}
+#game .zk-buy82:disabled{background:#524b40;color:#d9d0be;opacity:1;cursor:not-allowed;}
+#game .zk-goldnick82{color:#ffdc81!important;text-shadow:0 1px #201b11;}
+.zk-frame82 #characterAvatar,.zk-frame82 #headerAvatar{outline:3px ridge #e9c26e;}
+.zk-badge82 #characterAvatar::after{content:"ZK";position:absolute;bottom:2px;right:2px;border-radius:50%;padding:4px;background:#d1ad55;color:#30271b;font-size:11px;font-weight:bold;}
+.zk-badge82 #characterAvatar{position:relative;}
+#game #zkStatus82{color:#ffda8b;font-weight:bold;}
+#game [hidden]{display:none!important;}
+@media(max-width:600px){#game .zk-row82{grid-template-columns:95px minmax(0,1fr);gap:10px;padding:9px;}#game .zk-photo82{width:95px;height:100px;border-width:3px;}}

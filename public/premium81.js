@@ -4,7 +4,7 @@ const premiumRoot81=()=>document.getElementById("premiumPackages81");
 function renderPremium81(d){
   document.getElementById("premiumWallet81").textContent=Number(d.balance||0).toLocaleString("pl-PL")+" ZK";
   document.getElementById("premiumBalance81").textContent=Number(d.balance||0).toLocaleString("pl-PL");
-  premiumRoot81().innerHTML=(d.packages||[]).map(p=>'<article class="premium81-package"><span class="premium81-cap" aria-hidden="true">ZK</span><strong>'+esc(String(p.amount))+' ZK</strong><b>'+money(p.price)+'</b><button type="button" data-premium81="'+esc(p.id)+'" '+(!d.enabled||premiumBusy81?'disabled':'')+'>'+(d.enabled?'Przejdź do płatności':'Niedostępne')+'</button></article>').join("");
+  premiumRoot81().innerHTML=(d.packages||[]).map(p=>'<article class="premium81-package"><img class="premium81-cap" src="https://upload.wikimedia.org/wikipedia/commons/b/b6/Cap_of_Klosterbier-Vertriebs_GmbH_-_Kloster_Scheyern_-_Kloster-Gold_hell.jpg" data-fallback82="/images/photos-v34/find-43.webp" alt="Złoty kapsel"><strong>'+esc(String(p.amount))+' ZK</strong><b>'+money(p.price)+'</b><button type="button" data-premium81="'+esc(p.id)+'" '+(!d.enabled||premiumBusy81?'disabled':'')+'>'+(d.enabled?'Przejdź do płatności':'Niedostępne')+'</button></article>').join("");
   const note=document.getElementById("premiumPayments81");
   note.textContent=d.enabled?"Płatność jednorazowa BLIK lub kartą na stronie Stripe. Kapsle pojawią się po potwierdzeniu płatności.":"Pakiety i ceny są wstępne. Płatności nie zostały jeszcze uruchomione.";
   const statuses={pending:"Oczekuje na płatność",paid:"Opłacono",refunded:"Zwrócono",failed:"Nieudana"};
@@ -19,10 +19,10 @@ async function loadPremium81(message){
     status.textContent=message||(d.enabled?"Wybierz pakiet.":"Sklep premium w przygotowaniu — zakup wyłączony.");
   }catch(e){status.textContent=e.message;}finally{premiumBusy81=false;}
 }
-function openPremium81(message){navigate("premium81");loadPremium81(message);}
+function openPremium81(message){navigate("premium81");loadPremium81(message);if(typeof loadZk82==="function")loadZk82();}
 document.getElementById("premiumHud81").onclick=()=>openPremium81();
 document.getElementById("premiumBack81").onclick=()=>openCityView("yard");
-document.getElementById("premiumRefresh81").onclick=()=>loadPremium81();
+document.getElementById("premiumRefresh81").onclick=()=>{loadPremium81();if(typeof loadZk82==="function")loadZk82();};
 premiumRoot81().addEventListener("click",async e=>{
   const b=e.target.closest("[data-premium81]");
   if(!b||premiumBusy81||!premiumData81?.enabled||!player)return;

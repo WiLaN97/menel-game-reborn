@@ -154,3 +154,11 @@ Katalogi z większymi zdjęciami po lewej, opisami i przyciskami po prawej. Zach
 Przywrócono cztery kwadratowe pola posiadanego wyposażenia meliny. Portfel ZK, historia zamówień i proponowane pakiety PLN są przygotowane. Sklep jest **nieaktywny**: domyślnie nie można rozpocząć prawdziwej płatności. ZK nie mają wymiany na PLN, transferów ani użycia w losowaniach.
 
 Operator: Stripe Checkout (BLIK, karta, płatność jednorazowa). Przed uruchomieniem: zweryfikować konto sprzedawcy, warunki operatora i wymagania konsumenckie gry, przygotować regulamin sprzedaży i zwrotów, określić zastosowania ZK oraz wykonać pełny test w odrębnym środowisku testowym; rozstrzygnąć obsługę częściowych zwrotów i sporów. Po akceptacji w Render ustawić STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET i dopiero potem PREMIUM81_LIVE=1. Nie wysyłać sekretów w czacie. Webhook: https://menel-game-reborn.onrender.com/api/premium81/webhook (checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded). Serwer sprawdza podpis, odczytuje sesję z API Stripe, weryfikuje zapisane zamówienie, kwotę, walutę i jednorazowo dopisuje saldo w transakcji. Wyłączenie sklepu nie wyłącza podpisanych webhooków. Tylko środowisko live może zasilić produkcyjny portfel; do testów użyć odrębnej bazy i testowego adaptera.
+
+### 0.82 — wydawanie Złotych Kapsli
+- Sklep ZK: 5 mebli premium, 10 przedmiotów osobistych, 7 rozbudów bandy (do 10 poziomów), zmiana nazwy, 6 skróceń oraz zakończenie czynności wg pozostałego czasu, 5 usług.
+- Dobrowolne bezzwrotne wpłaty ZK do skarbca bandy (bez wypłat); lider wydaje kapsle skarbca. Bonusy mają rzeczywisty wpływ na miejsca, skarbiec, walkę, puszki i szkolenia.
+- Nagrody 2 ZK za nowo odebrane osiągnięcie i 3 ZK za zadanie tygodniowe. Nie przyznajemy kapsli za już odebrane nagrody.
+- Transakcje w blokadzie gracza/bandy; zapis kosztu w ledgerze, ceny wyłącznie serwerowe, bez opłat realnych. Płatności 0.81 nadal wyłączone.
+- Fotografie pochodzą z dotychczasowych lokalnych zasobów oraz wskazanych plików Wikimedia Commons (licencje w premium82-photo-credits.html); przy błędzie ładowania nowe fotografie mają lokalny zamiennik.
+- Limit MP zależy nadal od mieszkania; dodatkowe kolejki czasowe i limit ekwipunku pozostają do zaprojektowania.
