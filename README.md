@@ -72,3 +72,39 @@ Centrum miasta: bank, zlecenia dzielnicowe, albumy, rotacyjny czarny rynek, licy
 
 ## Aktualizacja 0.69
 Niski nagłówek z ilustracjami, panorama Szczecina i karta postaci nad ciemnym panelem. Przywrócono dwie poziome grupy menu miasta; podkategorie innych zakładek pozostają z prawej na większym ekranie. Podglądy statyczne: `/preview69.html` i `/preview69-city.html`. Bez zmian w ekonomii, kontach ani bazie danych.
+
+## Aktualizacja 0.70 — Dziennik ulicy
+Jedna zbiorcza wersja, bez resetu kont, XP, pieniędzy, inwentarzy lub uprawnień. Zachowano dwurzędowe menu miasta 0.69. Punkty dziennika są wyłącznie kosmetyczne, nie zmieniają ekonomii ani statystyk walki. Wyzwania rotują według czasu Europe/Warsaw; odebranie następuje w transakcji i tylko raz na dany okres. Paszport korzysta z istniejących zapisów zbiórek i wydarzeń oraz nowych zapisów podróży; nie odtwarza niezapisanej historii.
+
+### Zmiany
+1. Dziennik ulicy w profilu.
+2. Widok dzisiejszego postępu.
+3. Rotujące zadania dzienne.
+4. Rotujące zadania tygodniowe.
+5. Zbieranie puszek w trzech dzielnicach jako osobne wyzwanie.
+6. Pasek postępu wyzwań.
+7. Bezpieczne odbieranie punktów.
+8. Licznik punktów dziennika.
+9. Miesięczny sezon aktywności.
+10. Cztery progi sezonowe.
+11. Licznik kolejnych aktywnych dni.
+12. Paszport 21 dzielnic.
+13. Licznik puszek według dzielnicy.
+14. Historia odwiedzin nowych dzielnic.
+15. Filtr odwiedzonych dzielnic.
+16. Ulubione dzielnice zapisywane na koncie.
+17. Szybkie przejście z paszportu do mapy.
+18. Cztery tytuły odkrywcy.
+19. Wybrany tytuł w profilu prywatnym i publicznym.
+20. Własny cel dziennej zbiórki.
+21. Własny cel oszczędności.
+22. Bilans udokumentowanych wpływów i wydatków za 7 lub 30 dni.
+23. Historia zdarzeń z filtrowaniem i stronicowaniem.
+24. Zapis zakończonych szkoleń postaci i zwierzaka.
+25. 14 lokalnych zdjęć starszych dzielnic.
+26. Miniatury wszystkich 21 dzielnic w katalogu i podglądzie trasy.
+27. Fotografie 50 rupieci w albumach.
+28. Wyszukiwarki i filtr dostępności w pięciu katalogach.
+29. Bezpieczny wizualny komunikat przy błędzie ładowania zdjęcia.
+30. Zbiorcze statystyki działań w panelu administratora.
+31. Korekta albumów (zerowy stan nie oznacza odkrycia) i deterministycznej nagrody weekendowej.

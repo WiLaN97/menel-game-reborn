@@ -65,7 +65,7 @@ function renderDistrictDirectory(){
  $("#cityDistrictDirectory").replaceChildren(...sorted.map(d=>{
   const row=document.createElement("article"),info=document.createElement("div"),name=document.createElement("strong"),desc=document.createElement("small"),button=document.createElement("button"),here=d.id===player.district.id,route=player.district.routes?.[d.id];
   row.className="city-district-entry"+(here?" here":"");name.textContent=d.name;desc.textContent=here?"Tu przebywasz · "+districtQuality(d):route?route.minutes+" min · "+money(route.fareCents)+" · potencjał: "+districtQuality(d):"Zobacz na mapie";
-  info.append(name,desc);button.type="button";button.textContent=here?"Na mapie":"Zobacz trasę";button.onclick=()=>{openCityView("map");selectDistrict(d.id)};row.append(info,button);return row;
+  info.append(name,desc);button.type="button";button.textContent=here?"Na mapie":"Zobacz trasę";button.onclick=()=>{openCityView("map");selectDistrict(d.id)};const img=document.createElement("img");img.className="district70-thumb";img.loading="lazy";img.alt="";img.src="/images/"+(["arkonskie","gumience","osow","plonia","podjuchy","zalom","zdroje"].includes(d.id)?"districts-v45":"districts-v70")+"/"+d.id+".webp";row.append(img,info,button);return row;
  }));
 }
 
@@ -80,7 +80,7 @@ function renderMap(){
  const remote=d.id!==player.district.id,t=player.journey;
  const make=x=>{const b=document.createElement("button");b.type="button";b.className="district-row"+(x.id===selectedId?" chosen":"");const r=player.district.routes?.[x.id];b.textContent=x.name+(x.id===player.district.id?" · tutaj":r?" · "+r.minutes+" min":"")+" · "+(currentDistrictPotential(x).potential??100)+"%";b.setAttribute("aria-pressed",String(x.id===selectedId));b.onclick=()=>selectDistrict(x.id);return b};
  $("#districtList").replaceChildren(...[...districts].sort((a,b)=>a.name.localeCompare(b.name,"pl")).map(make));renderDistrictDirectory();updateMapSelection();
- $("#selectedName").textContent=d.name;$("#selectedPotential").textContent=districtQuality(d);$("#travelOrigin").textContent="Początek trasy: "+player.district.name;$("#selectedRequirement").textContent=remote?"Cel podróży":"Jesteś tutaj";
+ $("#selectedName").textContent=d.name;if(typeof mapPhoto70==="function")mapPhoto70(d);$("#selectedPotential").textContent=districtQuality(d);$("#travelOrigin").textContent="Początek trasy: "+player.district.name;$("#selectedRequirement").textContent=remote?"Cel podróży":"Jesteś tutaj";
  $("#travelSetup").classList.toggle("hidden",!remote||!!job||!!t||!!player.work);
  $("#journeyActive").classList.toggle("hidden",!t);
  const blocked=job?"Najpierw zakończ zbieranie puszek.":player.work?"Najpierw zakończ fuchę.":"";
@@ -482,7 +482,7 @@ function renderProfileActivity(){
 function renderProfile(){
   if(!player)return;
   const p=player,pet=p.pet;
-  $("#characterName").textContent=p.username;$("#characterDistrict").textContent=p.district?.name||"Szczecin";
+  $("#characterName").textContent=p.username;$("#characterJournalTitle").textContent=p.journalTitle||"";$("#characterJournalTitle").hidden=!p.journalTitle;$("#characterDistrict").textContent=p.district?.name||"Szczecin";
   $("#characterLevel").textContent=p.level;$("#characterXP").textContent=p.xp+" XP";
   const progress=LevelProgression.progressForXP(p.xp);$("#characterXPBar").max=progress.required;$("#characterXPBar").value=progress.earned;$("#characterNextXP").textContent=progress.remaining+" XP do kolejnego poziomu";
   $("#characterCash").textContent=money(p.cashCents);$("#characterCans").textContent=p.cans;
@@ -740,6 +740,7 @@ function chooseSub(group,key){
  if(group==="skill"){skillView=key;renderSkills()}
  if(group==="gangs"){gangView=key;$("#gangOwnPane").classList.toggle("hidden",key!=="own");$("#gangRankPane").classList.toggle("hidden",key!=="ranking");$("#gangExpandPanel").classList.toggle("hidden",key==="ranking"||key==="manage56");if(key==="manage56")loadGangManage56();$("#gang48Body").dataset.view=key;}
  if(group==="pets"&&key==="contests")loadPet48();
+ if(group==="profile"&&key==="journal70"&&typeof loadJournal70==="function")loadJournal70();
  if(group==="profile"&&key==="ranking")loadRanking().catch(()=>{});
  if(group==="profile"&&key==="street56")loadProfile56();if(group==="profile"&&key==="ach")loadAchievements();if(group==="profile"&&["balance","donations","stats"].includes(key))loadOverview();if(group==="profile"&&key==="stats")loadCareer();if(group==="profile"&&key==="social")loadRelations();
  const cityServiceTab={melina:{home:"homes",furn:"equipment",stash:"homes",hygiene:"laundry"},pets:{active:"petshop",adopt:"petshop",walk:"petshop",training:"petshop",contests:"petshop"},career:{work:"workshops",spots:"beg",daily:"workshops",week:"workshops"}}[group]?.[key];
@@ -882,7 +883,7 @@ async function openPublic48(id,preview=false,backTab=null){
  if(preview)root.classList.remove("hidden");else navigate("public-profile");
  root.textContent="Wczytywanie profilu…";
  try{const {profile:p}=await api("/api/players/"+id);if(!preview&&String(publicProfileId)!==String(id))return;
- root.innerHTML='<div class="public-menel"><div class="avatar-art avatar-1 character-avatar"></div><div class="profile-social-data"><h2>'+e48(p.name)+'</h2><p>Poziom '+p.level+' · '+p.xp+' XP · '+e48(p.district||"")+'</p><p>Banda: '+e48(p.gang||"—")+' · Wygrane: '+p.wins+'</p><p>Zwierzak: '+e48(p.pet?.name||"Nie pokazano")+'</p>'+(p.bio?'<p>'+e48(p.bio)+'</p>':"")+'</div></div>'+
+ root.innerHTML='<div class="public-menel"><div class="avatar-art avatar-1 character-avatar"></div><div class="profile-social-data"><h2>'+e48(p.name)+'</h2>'+(p.journalTitle?'<p class="j70-title">'+e48(p.journalTitle)+'</p>':'')+'<p>Poziom '+p.level+' · '+p.xp+' XP · '+e48(p.district||"")+'</p><p>Banda: '+e48(p.gang||"—")+' · Wygrane: '+p.wins+'</p><p>Zwierzak: '+e48(p.pet?.name||"Nie pokazano")+'</p>'+(p.bio?'<p>'+e48(p.bio)+'</p>':"")+'</div></div>'+
  (preview?'<button id="guest56">Przekaż darmowy datek 0,10 zł</button><p id="guestStatus56"></p>':String(player?.id)===String(id)?'<p>To Twój profil. Link do datków: <input readonly value="'+e48(donationLink48())+'"></p>':'<div class="inline"><input id="publicAmount48" type="number" min=".01" max="10" step=".01" value="1" aria-label="Kwota datku"><button id="publicDonate48">Przekaż datek</button></div><p>Od 0,01 do 10 zł z Twojego portfela. Jeden datek dziennie dla tego gracza.</p>');
  root.insertAdjacentHTML("beforeend",'<p>Punkty rankingu: '+(p.rank||0)+' · Medal rankingu: '+e48(p.medal||"—")+' · Medal walk: '+e48(p.fightMedal||"—")+'</p><label>Sygnatura <input readonly value="'+e48(p.name+" | lvl "+p.level+" | "+p.xp+" XP | "+(p.rank||0)+" pkt")+'"></label>');if($("#guest56"))$("#guest56").onclick=async()=>{try{const d=await api("/api/56/guest",{method:"POST",body:JSON.stringify({id})});$("#guestStatus56").textContent=d.message;$("#guest56").disabled=true}catch(e){$("#guestStatus56").textContent=e.message}};
  if($("#publicDonate48"))$("#publicDonate48").onclick=()=>featureAction("/api/donations/send",{id,amountCents:cashInput("#publicAmount48")});

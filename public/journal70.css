@@ -1,0 +1,41 @@
+#game .journal70-tabs,#game .j70-tabs,#game .j70-shop-tools{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px;align-items:center}
+#game .journal70-tabs button,#game .j70-tabs button{background:#292827;color:#eee0c7;border:1px solid #85775e;padding:5px 8px;font-size:12px}
+#game .journal70-tabs button.selected,#game .j70-tabs button.selected{background:#cbb789;color:#24211a}
+#game #journal70Status{color:#ecd59e;min-height:1em}
+#game .j70-card{display:grid;gap:4px;background:#282727;border:1px solid #4d4942;padding:9px;margin:5px 0;color:#e5e0d8;min-width:0}
+#game .j70-card b,#game .j70-card strong{color:#f2e7d0}
+#game .j70-card small,#game .j70-note{color:#c6c1b6}
+#game .j70-card progress{width:100%;height:13px;accent-color:#66815b}
+#game .j70-card button{justify-self:start}
+#game .j70-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:5px}
+#game .j70-grid strong{font-size:19px}
+#game .j70-districts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:5px}
+#game .j70-district{grid-template-columns:76px 1fr;align-items:center}
+#game .j70-district img,#game .district70-thumb{width:76px;height:53px;object-fit:cover;flex-shrink:0;border:1px solid #746753}
+#game .map70-photo{width:100%;max-height:100px;object-fit:cover;display:block;margin:6px 0}
+#game .j70-event{grid-template-columns:1fr auto}#game .j70-event small{grid-column:1/-1}
+#game .j70-table{width:100%;border-collapse:collapse;color:#e5e0d8}#game .j70-table td{padding:5px;border-bottom:1px solid #53504a}#game .j70-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#game .j70-shop-tools{background:#282727;border:1px solid #555045;padding:6px;color:#ddd5c5}
+#game .j70-shop-tools input[type=search],#game #j70Goals input{background:#242321;color:#f1e7d3;border:1px solid #8a795c;padding:5px;max-width:100%}
+#game .j70-shop-tools input::placeholder{color:#bfb5a4}
+#game .j70-filtered,#game .j70-image-failed{display:none!important}
+#game .j70-photo-fallback{display:inline-flex;min-width:55px;min-height:35px;align-items:center;color:#e1ceaa;font-size:11px;background:#282827;padding:4px}
+#game #j70Goals{display:grid;gap:8px}#game #j70Goals label{display:grid;gap:4px}
+
+#game .city-scene.scene-skolwin{background-image:url("/images/districts-v70/skolwin.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-warszewo{background-image:url("/images/districts-v70/warszewo.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-stare-miasto{background-image:url("/images/districts-v70/stare-miasto.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-pomorzany{background-image:url("/images/districts-v70/pomorzany.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-krzekowo{background-image:url("/images/districts-v70/krzekowo.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-niebuszewo{background-image:url("/images/districts-v70/niebuszewo.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-centrum{background-image:url("/images/districts-v70/centrum.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-dabie{background-image:url("/images/districts-v70/dabie.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-sloneczne{background-image:url("/images/districts-v70/sloneczne.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-stolczyn{background-image:url("/images/districts-v70/stolczyn.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-bukowe{background-image:url("/images/districts-v70/bukowe.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-pogodno{background-image:url("/images/districts-v70/pogodno.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-zelechowa{background-image:url("/images/districts-v70/zelechowa.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .city-scene.scene-golecino-goclaw{background-image:url("/images/districts-v70/golecino-goclaw.webp");background-size:cover;background-position:center;background-repeat:no-repeat}
+#game .j70-album{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:4px}#game .j70-album li{display:flex;align-items:center;gap:6px;background:#282727;padding:4px;color:#eadfca}#game .j70-album img{width:42px;height:42px;object-fit:contain;background:#38342d}#game .j70-album .unknown img{filter:grayscale(1);opacity:.55}
+
+#game .j70-title{color:#e6cf99;font-size:12px;font-style:italic}

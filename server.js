@@ -15,6 +15,7 @@ const X55=require("./expansion-55.cjs");
 const X56=require("./expansion-56.cjs"), R56=require("./expansion-56-routes.cjs");
 const Email57=require("./email-auth-57.cjs");
 const X65=require("./expansion-65.cjs");
+const X70=require("./expansion-70.cjs");
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
@@ -524,11 +525,12 @@ function powerState(p,now=Date.now()){
 }
 async function settlePlayer(c,p,now=Date.now()){
  const finished=finishedTraining(p,now);
- if(finished){const q=await c.query("UPDATE players SET pet_training_levels=$1,pet_training=NULL WHERE id=$2 RETURNING *",[JSON.stringify(finished),p.id]);p=q.rows[0];}
+ if(finished){await X70.record(c,p.id,"pet_training70",1,{district:p.district},now);const q=await c.query("UPDATE players SET pet_training_levels=$1,pet_training=NULL WHERE id=$2 RETURNING *",[JSON.stringify(finished),p.id]);p=q.rows[0];}
  if(p.travel_destination&&p.travel_ends_at&&new Date(p.travel_ends_at).getTime()<=now){
   const destination=districtById(p.travel_destination),caught=p.travel_mode==="free"&&p.travel_caught;
   const fine=caught?Math.min(wallet(p),TRAVEL_FINE_CENTS):0,left=wallet(p)-fine;
   const note=caught?"Kanar Cię złapał. Kara: "+(fine/100).toFixed(2).replace(".",",")+" zł i do 5 MP. Dotarłeś do "+destination.name+".":"Dotarłeś do "+destination.name+(p.travel_mode==="free"?" bez kontroli.":".");
+  await X70.record(c,p.id,"travel70",1,{district:destination.id,origin:p.district,mode:p.travel_mode,caught},new Date(p.travel_ends_at).getTime());
   const q=await c.query("UPDATE players SET district=$1,cash=$2,cash_grosze=$3,energy=GREATEST(0,energy-$4),travel_destination=NULL,travel_mode=NULL,travel_started_at=NULL,travel_ends_at=NULL,travel_caught=false,travel_note=$5 WHERE id=$6 RETURNING *",[destination.id,Math.floor(left/100),left%100,caught?5:0,note,p.id]);
   p=q.rows[0];
  }
@@ -536,7 +538,7 @@ async function settlePlayer(c,p,now=Date.now()){
  let training=p.training_skill||null,ends=p.training_ends_at||null;
  if(training&&ends&&new Date(ends).getTime()<=now){
   const skill=SKILLS.find(x=>x.id===training);
-  if(skill)levels[training]+=Number(p.training_points)||1;
+  if(skill){levels[training]+=Number(p.training_points)||1;await X70.record(c,p.id,"skill_training70",1,{district:p.district,skill:training},new Date(ends).getTime());}
   training=null;ends=null;
  }
  if(p.energy!==power.energy||Number(p.power_day)!==power.day||!p.power_updated_at||new Date(p.power_updated_at).getTime()!==power.anchor||p.training_skill!==training||SKILLS.some(s=>p["skill_"+s.id]!==levels[s.id]-legacySkillBonus(p,s.id))){
@@ -926,9 +928,10 @@ async function init() {
   await R56.migrate(pool);
   await Email57.migrate(pool);
   await X65.migrate(pool);
+  await X70.migrate(pool);
 }
 const laundryPrices=p=>({sponge:600+30*(levelForXP(p.xp)-1),paid:2500+75*(levelForXP(p.xp)-1)});
-const publicPlayer = p => ({ expansion56:{morale:X56.mood(p),hospital:p.hospital56||null,insured:p.insured56||null,rank:p.rank56||0,medal:X56.rankMedal(p.rank56||0)}, expansion55:{owned:p.personal_owned55||[],equipped:p.personal_equipped55||{},bonus:X55.equipmentBonus(p)}, expansion48:{bio:p.profile_bio||"",hidePet:!!p.profile_hide_pet,donationBank:p.donation_bank||0,cupCapacity:X48.cupCapacity(p),equippedRelic:p.equipped_relic||null,craftedOwned:p.crafted_owned||{},craftedEquipped:p.crafted_equipped||[],bonus:X48.bonusFor(p),vacationUntil:p.vacation_until||null,vacationLast:p.vacation_last||null,petCompetition:!!p.pet_competition,petWins:p.pet_competition_wins||0,petLosses:p.pet_competition_losses||0}, id: p.id, username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
+const publicPlayer = p => ({ expansion56:{morale:X56.mood(p),hospital:p.hospital56||null,insured:p.insured56||null,rank:p.rank56||0,medal:X56.rankMedal(p.rank56||0)}, expansion55:{owned:p.personal_owned55||[],equipped:p.personal_equipped55||{},bonus:X55.equipmentBonus(p)}, expansion48:{bio:p.profile_bio||"",hidePet:!!p.profile_hide_pet,donationBank:p.donation_bank||0,cupCapacity:X48.cupCapacity(p),equippedRelic:p.equipped_relic||null,craftedOwned:p.crafted_owned||{},craftedEquipped:p.crafted_equipped||[],bonus:X48.bonusFor(p),vacationUntil:p.vacation_until||null,vacationLast:p.vacation_last||null,petCompetition:!!p.pet_competition,petWins:p.pet_competition_wins||0,petLosses:p.pet_competition_losses||0}, id: p.id, journalTitle:X70.titles.find(t=>t.id===p.journal_title70)?.name||"", username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -945,7 +948,7 @@ app.post("/api/presence",auth,async(req,res)=>{
   res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
 });
 app.get("/healthz", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.69",registrationMail:email57.configured()}); }
+  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.70",registrationMail:email57.configured()}); }
   catch { res.status(503).json({ok:false}); }
 });
 const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;
@@ -1771,10 +1774,10 @@ app.get("/api/players/search",auth,async(req,res)=>{
 });
 app.get("/api/players/:id",async(req,res)=>{
  if(!numericId(req.params.id))return res.status(404).json({error:"Nie znaleziono gracza."});
- const p=(await pool.query("SELECT id,username,xp,district,profile_bio,profile_hide_pet,pet_key,pet_nicknames,created_at,pvp_wins,rank56 FROM players WHERE id=$1",[req.params.id])).rows[0];
+ const p=(await pool.query("SELECT id,username,xp,district,profile_bio,profile_hide_pet,pet_key,pet_nicknames,created_at,pvp_wins,rank56,journal_title70 FROM players WHERE id=$1",[req.params.id])).rows[0];
  if(!p)return res.status(404).json({error:"Nie znaleziono gracza."});
  const g=await gangOf(pool,p.id),pet=!p.profile_hide_pet&&petById(p.pet_key);
- res.set("Cache-Control","no-store").json({profile:{id:String(p.id),name:p.username,level:levelForXP(p.xp),xp:p.xp,district:districtById(p.district)?.name, bio:p.profile_bio||"",pet:pet?{id:pet.id,name:p.pet_nicknames?.[pet.id]||pet.name}:null,gang:g?.name||null,wins:p.pvp_wins||0,rank:p.rank56||0,medal:X56.rankMedal(p.rank56),fightMedal:X56.fightMedal(p.pvp_wins),createdAt:p.created_at}});
+ res.set("Cache-Control","no-store").json({profile:{id:String(p.id),name:p.username,journalTitle:X70.titles.find(t=>t.id===p.journal_title70)?.name||"",level:levelForXP(p.xp),xp:p.xp,district:districtById(p.district)?.name, bio:p.profile_bio||"",pet:pet?{id:pet.id,name:p.pet_nicknames?.[pet.id]||pet.name}:null,gang:g?.name||null,wins:p.pvp_wins||0,rank:p.rank56||0,medal:X56.rankMedal(p.rank56),fightMedal:X56.fightMedal(p.pvp_wins),createdAt:p.created_at}});
 });
 app.post("/api/profile/edit",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const bio=String(req.body?.bio||"").trim();if(bio.length>500||typeof req.body?.hidePet!=="boolean")throw new GameError("Opis do 500 znaków.");
@@ -2075,6 +2078,7 @@ async function refresh56(){
  }}catch(e){console.error("56 weather",e.message)}finally{refresh56Running=false}
 }
 X65.install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,pairAction48,gangOf,levelForXP,rateLimit});
+X70.install({app,pool,auth,withPlayer,GameError,districtIds:DISTRICTS.map(d=>d.id)});
 app.use(express.static("public"));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Błąd serwera. Spróbuj ponownie."});});
 const port=process.env.PORT||3000;
