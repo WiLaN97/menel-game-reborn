@@ -250,7 +250,7 @@ $("#resend57").onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.
 async function logout(){setRankingTab("players",false);for(const [kind,state] of Object.entries(rankingState)){state.page=0;state.sort=kind==="players"?"xp":"points";state.dir="desc";state.request++}equipment55=null;market55=null;events55=null;crafting48=null;gang48=null;pet48=null;profileEditId=null;publicProfileId=null;potentialNextAt=0;potentialPollAt=0;districts=[];inventoryFilter=shopFilter="all";inventorySection="items";gangView="own";careerData=null;pvpData=null;selectedPvpReport=null;pvpView="fight";gangData=null;achievementData=[];gearCatalog=[];inventoryData=[];skillCatalog=[];market=null;melinaCatalog=[];melinaHomes=[];melinaSlots=[];melinaView="bed";petCatalog=[];presencePaused=true;await presenceRequest;try{await api("/api/logout",{method:"POST"})}catch(e){presencePaused=false;loadPresence();$("#gameMsg").textContent=e.message;return}$("#onlineCount").textContent="—";player=null;job=null;chatSignature=null;mailData=null;mailPeer=null;threadSignature="";mailView="overview";$("#mailOverview").classList.remove("hidden");$("#mailConversation").classList.add("hidden");$("#mailCompose").classList.add("hidden");selectMailFilter("threads");selectChat("public");$("#mailBadge").classList.add("hidden");$("#mailThreadList").replaceChildren();$("#mailInvites").replaceChildren();$("#mailThreadMessages").replaceChildren();$("#mailInput").value="";$("#mailReplyInput").value="";$("#chatMessages").replaceChildren();cityView="yard";showAuth()}$("#settingsLogout").onclick=logout;
 function renderDistrictPrices(){
  const el=$("#districtPrices");if(!player)return;
- if(!player.skills?.levels?.wise){el.innerHTML='<p class="skill-note">Naucz się Wszechwiedzącego w zakładce Rozwój, aby porównać kursy wszystkich dzielnic.</p>';return;}
+ if(!player.skills?.levels?.wise){el.innerHTML='<p class="skill-note">Naucz się Wszechwiedzącego w zakładce Szkolenia, aby porównać kursy wszystkich dzielnic.</p>';return;}
  if(!market?.districtPrices){el.textContent="Wczytywanie kursów dzielnic…";return;}
  el.innerHTML='<h2>Kursy w całym Szczecinie</h2><div class="remote-price-grid">'+[...market.districtPrices].sort((a,b)=>b.priceCents-a.priceCents).map(d=>'<div class="'+(d.id===player.district.id?'current-price':'')+'"><span>'+esc(d.name)+(d.minLevel>player.level?' (poz. '+d.minLevel+')':'')+'</span><b>'+d.priceCents+' gr</b></div>').join("")+'</div><p class="skill-note">Sprzedawać możesz w skupie dzielnicy, w której aktualnie przebywasz.</p>';
 }
@@ -1023,31 +1023,38 @@ refresh().catch(e=>{console.error(e);showAuth()});
 
 
 // 0.56 — new services, kept in the same compact retro navigation.
-let street56="newspaper",streetRequest56=0;
+let street56="newspaper",streetRequest56=0,news78District="all",news78Next=0,news78Loading=false,news78Attempt=0;
 const e56=v=>esc(String(v??""));
 const date56=v=>v?new Date(v).toLocaleString("pl-PL"):"—";
 const active56=v=>Date.parse(v)>Date.now()+clockOffset;
 function button56(label,action,payload={},disabled=false){return '<button data-action56="'+e56(action)+'" data-payload56="'+e56(JSON.stringify(payload))+'" '+(disabled?'disabled':'')+'>'+e56(label)+'</button>'}
 function bind56(root,after){root.querySelectorAll("[data-action56]").forEach(b=>b.onclick=()=>featureAction("/api/56/"+b.dataset.action56,JSON.parse(b.dataset.payload56),after))}
 function feature77Row(photo,title,body){return '<article class="feature77-row"><img class="feature77-photo" src="'+photo+'" alt=""><div><h2>'+e56(title)+'</h2>'+body+'</div></article>'}
-async function openStreet56(view){
+async function openStreet56(view,refresh=false){
  if(view==="back"){openCityView("yard");return}
- street56=view;const request=++streetRequest56; navigate("street56");const root=$("#streetBody56");
+ street56=view;const request=++streetRequest56; if(!refresh)navigate("street56");const root=$("#streetBody56");
+ if(view==="newspaper"){if(!refresh)news78District="all";news78Loading=true;news78Attempt=Date.now();}
  $("#streetTitle56").textContent=({newspaper:"Gazeta miejska",health:"Szpital i morale",raffle:"Darmowe losowanie"})[view];
- root.textContent="Wczytywanie…";
+ if(!refresh)root.textContent="Wczytywanie…";
  try{
-  const d=await api(view==="newspaper"?"/api/56/newspaper":"/api/56/status");
-  if(request!==streetRequest56||!player)return;
+  const d=await api(view==="newspaper"?"/api/56/newspaper?district="+encodeURIComponent(news78District):"/api/56/status");
+  if(request!==streetRequest56||!player||!$("#page-street56").classList.contains("active"))return;
   if(view==="newspaper"){
-   root.innerHTML=feature77Row('/images/features-v77/newspaper.webp','Wieści z dzielnicy','<p><b>Pogoda:</b> '+e56(d.weather.name)+' · '+e56(d.weather.source||"symulacja")+'</p>'+ (d.stories||[]).map(x=>'<p>'+e56(x.title||x.text||x.body||'')+'</p>').join(''))+'<h2>Dzielnice i aktualne kursy</h2><table class="table56"><thead><tr><th>Dzielnica</th><th>Gracze</th><th>Online</th><th>Kurs</th></tr></thead><tbody>'+d.districts.map(x=>'<tr><td>'+e56(x.name)+'</td><td>'+x.population+'</td><td>'+x.online+'</td><td>'+money(x.rate)+'</td></tr>').join("")+'</tbody></table><h2>Najlepsi gracze</h2>'+d.leaders.map((x,i)=>'<p>'+(i+1)+'. '+e56(x.username)+' — '+x.rank56+' pkt</p>').join("");
+   news78District=d.selected;news78Next=d.nextAt;
+   root.innerHTML=newspaper78Markup(d);
+   const choose=id=>{news78District=id;openStreet56("newspaper",true)};
+   $("#news78District").onchange=e=>choose(e.target.value);
+   $("#news78Refresh").onclick=()=>openStreet56("newspaper",true);
+   root.querySelectorAll("[data-news78-district]").forEach(b=>b.onclick=()=>{choose(b.dataset.news78District);root.scrollIntoView?.({behavior:"smooth",block:"start"})});
   }else if(view==="health"){
    const h=d.health;root.innerHTML=feature77Row('/images/photos-v34/blanket-bed.webp','Samopoczucie','<progress max="100" value="'+h.morale+'"></progress><p>Morale: '+h.morale+'/100 · wpływa na szkolenia i statystyki walk.</p>'+button56("Odpocznij · 10 MP","rest",{},h.morale>=100||player.energy<10))+feature77Row('/images/features-v77/hospital.webp','Szpital','<p>'+(active56(h.hospital)?"Ochrona przed walkami do "+date56(h.hospital):"Nie wymagasz leczenia.")+'</p>'+button56("Zakończ leczenie · "+money(h.cost),"treatment",{},!active56(h.hospital)))+feature77Row('/images/features-v77/insurance.webp','Ubezpieczenie','<p>'+(active56(h.insured)?"Aktywne do "+date56(h.insured):"75% zniżki na leczenie przez 7 dni.")+'</p>'+button56("Kup ubezpieczenie · 15,00 zł","insurance",{},active56(h.insured)))+'<p class="notice">Przegrana walka powoduje 30 minut przerwy od pojedynków. Szpital nie blokuje innych zajęć.</p>';
   }else{
    root.innerHTML=feature77Row('/images/features-v77/raffle.webp','Los dnia','<p>Jedno bezpłatne losowanie dziennie. Wygrane w wirtualnych złotych: 2,50 zł (30%), 10 zł (9%), 50 zł (1%). Brak wygranej: 60%.</p>'+button56("Losuj za darmo","raffle",{},d.raffle!==null)+(d.raffle!==null?'<p>Dzisiejszy wynik: '+money(d.raffle.prize)+'</p>':''));
   }
   bind56(root,()=>openStreet56(view));
- }catch(e){if(request===streetRequest56)root.textContent=e.message}
+ }catch(e){if(request===streetRequest56&&!refresh)root.textContent=e.message}finally{if(view==="newspaper"&&(request===streetRequest56||street56!=="newspaper"))news78Loading=false}
 }
+setInterval(()=>{if(player&&street56==="newspaper"&&$("#page-street56").classList.contains("active")&&!news78Loading&&news78Next<=Date.now()+clockOffset&&Date.now()-news78Attempt>10000){const control=$("#news78District");if(!control||document.activeElement!==control)openStreet56("newspaper",true)}},5000);
 document.querySelectorAll("[data-open56]").forEach(b=>b.onclick=()=>openStreet56(b.dataset.open56));
 async function loadProfile56(){
  const root=$("#profile56");if(!player)return;const id=player.id;root.textContent="Wczytywanie…";

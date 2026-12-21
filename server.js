@@ -462,7 +462,7 @@ for(const [metric,targets,unit] of [
 ])for(const [i,target] of targets.entries())ACHIEVEMENTS.push({id:metric+"-"+target,name:({collected:"Złomiarz",donations:"Znajoma twarz",events:"Osiedlowy tropiciel",skills:"Samouk",wins:"Uliczna legenda",home:"Własny dach",jobs:"Złota rączka",petTrips:"Wierny kompan"}[metric])+" "+(i+1),description:"Cel: "+target.toLocaleString("pl-PL")+" "+unit+".",metric,target,rewardCents:Math.round(1000*(i+1)**2*(metric==="collected"?3:1)),xp:10*(i+1)});
 const SKILLS=[
  {id:"eagle",name:"Sokole Oko",description:"Wyłapujesz puszki szybciej i lepiej znasz okolice.",levels:[15,50,100,200,400,500,750,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000].map((price,i)=>({level:i+1,priceCents:price*100,minutes:[1,2,30,60,120][i]||300,bonus:(i+1)*5}))},
- {id:"wise",name:"Wszechwiedzący",description:"Sprawdzaj ceny skupu we wszystkich dzielnicach bez podróży.",levels:[{level:1,priceCents:30000,minutes:360,bonus:0}]},
+ {id:"wise",name:"Wszechwiedzący",description:"Po ukończeniu szkolenia sprawdzaj w skupie ceny wszystkich dzielnic bez podróży.",levels:[{level:1,priceCents:30000,minutes:360,bonus:0}]},
  {id:"contacts",name:"Kontakty towarzyskie",description:"Poznawaj ludzi, którzy wiedzą, gdzie znaleźć lepszy dach nad głową.",levels:makeLevels([20,50,100,180,300],[5,30,60,120,240],1)},
  {id:"focus",name:"Koncentracja",description:"Wypracuj rytm nauki. Każdy stopień skraca kolejne szkolenia o 5%.",levels:makeLevels([25,60,120,250,450],[10,30,60,120,240],5)},
  {id:"resourceful",name:"Mowa",description:"Naucz się lepiej rozmawiać z przechodniami i zdobywać datki.",levels:makeLevels([20,45,75,120,180,250,350,450,600,800],[5,15,30,60,90,120,180,240,300,300],3)},
@@ -958,7 +958,7 @@ app.post("/api/presence",auth,async(req,res)=>{
   res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
 });
 app.get("/healthz", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.77",registrationMail:email57.configured()}); }
+  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.78",registrationMail:email57.configured()}); }
   catch { res.status(503).json({ok:false}); }
 });
 const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;
@@ -2082,7 +2082,7 @@ app.get("/api/ranking-table",auth,async(req,res)=>{
 });
 
 app.use("/api/56/recover",rateLimit({windowMs:15*60000,limit:8,standardHeaders:true,legacyHeaders:false}));
-R56.install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,bcrypt,gangOf,pendingDuel48,idEq,X48,WEAPONS,DISTRICTS,levelForXP,marketQuote,weatherAt,newsFor:newsAt,requireStationary});
+R56.install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,bcrypt,gangOf,pendingDuel48,idEq,X48,WEAPONS,DISTRICTS,levelForXP,weatherAt,newsFor:newsAt,requireStationary});
 let refresh56Running=false,lastMarket56=null;
 async function refresh56(){
  if(refresh56Running)return;refresh56Running=true;

@@ -134,3 +134,7 @@ Ciemna brązowo-grafitowa faktura i nieregularny brzeg wspólnego panelu, fotogr
 ### 0.77 – Dźwigozaury i fotografie
 
 Lewostronne logowanie z odsłoniętym kadrem panoramy, ikonki kondycji, fotografie szpitala, ubezpieczenia, gazety, banku i losowania. Bez zmian mechaniki gry i menu.
+
+### 0.78 – Gazeta Miejska
+
+Gazeta w układzie starego druku, fotografia dzielnicy, główna wiadomość, siedem kolejnych lokalnych doniesień, wiadomości ze wszystkich pozostałych dzielnic i wybór wydania. Odświeżanie co minutę. Kursy puszek usunięte z gazety i jej API; w skupie dane pozostałych dzielnic nadal wymagają ukończenia szkolenia „Wszechwiedzący”.

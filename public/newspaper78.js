@@ -1,0 +1,19 @@
+/* Server-fed editorial page. All story and player fields escaped before rendering. */
+function newspaper78Markup(d){
+ const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const time=v=>new Date(Number(v)).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Warsaw'});
+ const date=new Date(Number(d.publishedAt)).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Warsaw'});
+ const districts=d.districts||[],stories=d.stories||[],selected=d.selected||'all';
+ const main=districts.find(x=>x.id===(selected==='all'?d.local:selected)),lead=stories[0];
+ const image=id=>'/images/'+(['arkonskie','gumience','osow','plonia','podjuchy','zalom','zdroje'].includes(id)?'districts-v45':'districts-v70')+'/'+encodeURIComponent(id)+'.webp';
+ const note=x=>'<article class="news78-brief"><div class="news78-meta">'+e(x.place)+' · '+time(x.publishedAt)+'</div><h3>'+e(x.title)+'</h3><p>'+e(x.body)+'</p></article>';
+ const city=districts.filter(x=>x.id!==main?.id);
+ return '<article class="newspaper78"><header class="news78-masthead"><div class="news78-edition"><span>Wydanie szczecińskie</span><time>'+e(date)+'</time><span>Godz. '+time(d.publishedAt)+'</span></div><div class="news78-brand"><img src="/images/features-v77/newspaper.webp" alt=""><div><h2>Gazeta Miejska</h2><p>Wieści z podwórek Szczecina</p></div></div></header>'+
+ '<div class="news78-toolbar"><label for="news78District">Wiadomości z dzielnicy</label><select id="news78District"><option value="all" '+(selected==='all'?'selected':'')+'>Cały Szczecin</option>'+districts.map(x=>'<option value="'+e(x.id)+'" '+(selected===x.id?'selected':'')+'>'+e(x.name)+'</option>').join('')+'</select><button id="news78Refresh" type="button">Odśwież gazetę</button></div>'+
+ '<div class="news78-front"><div class="news78-main"><div class="news78-section">Na pierwszej stronie · '+e(main?.name||'Szczecin')+'</div>'+
+ (lead&&main?'<section class="news78-headline"><h2>'+e(lead.title)+'</h2><div class="news78-meta">'+e(lead.place)+' · '+time(lead.publishedAt)+'</div><figure><img src="'+image(main.id)+'" alt="'+e(main.name)+'"><figcaption>'+e(main.name)+' – fotografia dzielnicy</figcaption></figure><p>'+e(lead.body)+'</p></section>':'<p>Brak wiadomości.</p>')+
+ '<h2 class="news78-section">Z ostatniej chwili</h2><div class="news78-briefs">'+stories.slice(1).map(note).join('')+'</div></div>'+
+ '<aside class="news78-side"><section class="news78-weather"><h2>Pogoda</h2><strong>'+e(d.weather?.name||'Brak danych')+'</strong><p>'+(d.weather?.source==='Open-Meteo'?'Pogoda rzeczywista':'Pogoda w grze')+'</p></section><section><h2>Życie miasta</h2><dl><div><dt>Graczy w Szczecinie</dt><dd>'+districts.reduce((n,x)=>n+Number(x.population||0),0)+'</dd></div><div><dt>Online</dt><dd>'+districts.reduce((n,x)=>n+Number(x.online||0),0)+'</dd></div><div><dt>Graczy w '+e(main?.name||'dzielnicy')+'</dt><dd>'+Number(main?.population||0)+'</dd></div></dl></section><section><h2>Na ustach miasta</h2><ol>'+(d.leaders||[]).map(x=>'<li><b>'+e(x.username)+'</b><span>'+Number(x.rank56||0)+' pkt</span></li>').join('')+'</ol>'+(!(d.leaders||[]).length?'<p>Jeszcze nie przyznano punktów rankingu ulicy.</p>':'')+'</section></aside></div>'+
+ '<section class="news78-city"><h2 class="news78-section">Dookoła Szczecina</h2><div class="news78-city-list">'+city.map(x=>'<article><img src="'+image(x.id)+'" alt="" loading="lazy"><div><div class="news78-meta">'+e(x.name)+' · '+time(x.headline.publishedAt)+'</div><h3>'+e(x.headline.title)+'</h3><p>'+e(x.headline.body)+'</p><button type="button" class="news78-district-link" data-news78-district="'+e(x.id)+'">Więcej z dzielnicy »</button></div></article>').join('')+'</div></section><footer>Gazeta aktualizowana co minutę.</footer></article>';
+}
+if(typeof module!=='undefined')module.exports={newspaper78Markup};

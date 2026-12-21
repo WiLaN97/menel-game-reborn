@@ -1,0 +1,41 @@
+/* Local newspaper: worn newsprint, original district photographs, compact editorial hierarchy. */
+#game #streetBody56 .newspaper78{color:#322a20;background:linear-gradient(112deg,#e1d3b9eb,#f0e2c6e8 50%,#d1bf9ce8),url('/images/paper-grain71.webp') center/cover;padding:17px 19px 12px;border:1px solid #a49170;box-shadow:2px 3px 6px #15110c88;font:14px/1.45 Georgia,'Times New Roman',serif}
+#game #streetBody56 .newspaper78 :is(h2,h3,p,strong,b,small,span,dt,dd,li,label,figcaption,time){color:inherit;text-shadow:none}
+#game #streetBody56 .news78-edition{display:flex;justify-content:space-between;align-items:center;gap:8px;font:11px/1.3 Arial,sans-serif;text-transform:uppercase;letter-spacing:.07em;padding:4px 0;border-top:3px double #6f5d43;border-bottom:1px solid #a79675}
+#game #streetBody56 .news78-brand{display:flex;align-items:center;justify-content:center;gap:20px;padding:13px 0 12px;border-bottom:4px double #6e5c41;text-align:center}
+#game #streetBody56 .news78-brand img{width:63px;height:68px;object-fit:cover;filter:grayscale(.45) sepia(.35);border:1px solid #95815c;transform:rotate(-4deg);box-shadow:1px 2px 2px #5e4d3044}
+#game #streetBody56 .news78-brand h2{font:bold clamp(32px,5vw,55px)/1 Georgia,'Times New Roman',serif;letter-spacing:-.05em;margin:0;color:#33291d}
+#game #streetBody56 .news78-brand p{margin:4px 0 0;font:12px Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+#game #streetBody56 .news78-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #96825f;padding:9px 0;font:12px Arial,sans-serif}
+#game #streetBody56 .news78-toolbar label{font-weight:bold}
+#game #streetBody56 .news78-toolbar select{max-width:100%;min-width:170px;color:#33291d!important;background:#f1e4ca!important;border:1px solid #806c4e}
+#game #streetBody56 .news78-toolbar button{margin-left:auto}
+#game #streetBody56 .news78-front{display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,25%);gap:17px;padding-top:12px}
+#game #streetBody56 .news78-section{font:700 12px/1.3 Arial,sans-serif;text-transform:uppercase;letter-spacing:.055em;border-bottom:2px solid #806b4e;padding:5px 0;margin:0 0 10px;color:#654127}
+#game #streetBody56 .news78-headline h2{font:bold clamp(25px,3vw,39px)/1.07 Georgia,'Times New Roman',serif;margin:3px 0 7px;letter-spacing:-.025em}
+#game #streetBody56 .news78-meta{font:11px/1.4 Arial,sans-serif;color:#68543a;margin-bottom:3px}
+#game #streetBody56 .news78-headline figure{margin:9px 0}
+#game #streetBody56 .news78-headline img{display:block;width:100%;height:clamp(150px,21vw,240px);object-fit:cover;object-position:center;border:1px solid #897455;filter:saturate(.75)}
+#game #streetBody56 .news78-headline figcaption{font:11px Arial,sans-serif;padding:4px 0;color:#68543a}
+#game #streetBody56 .news78-headline p{font-size:16px;line-height:1.55;margin:9px 0 16px}
+#game #streetBody56 .news78-briefs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:17px}
+#game #streetBody56 .news78-brief{border-bottom:1px solid #9a856766;padding:9px 0}
+#game #streetBody56 .news78-brief h3,#game #streetBody56 .news78-city-list h3{font:bold 17px/1.16 Georgia,'Times New Roman',serif;margin:3px 0 5px}
+#game #streetBody56 .news78-brief p,#game #streetBody56 .news78-city-list p{font-size:13px;line-height:1.4;margin:0}
+#game #streetBody56 .news78-side{border-left:1px solid #a08a66;padding-left:13px}
+#game #streetBody56 .news78-side section{border-bottom:3px double #a08a66;margin:0 0 13px;padding:0 0 13px}
+#game #streetBody56 .news78-side h2{font:bold 21px/1.1 Georgia,serif;margin:4px 0 10px}
+#game #streetBody56 .news78-side strong{font-size:17px}
+#game #streetBody56 .news78-side :is(dl,ol){padding:0;margin:0;list-style-position:inside}
+#game #streetBody56 .news78-side dl div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted #a08a667a;margin:5px 0;font-size:12px}
+#game #streetBody56 .news78-side dd{margin:0;font-weight:bold}
+#game #streetBody56 .news78-side li{font-size:13px;margin:6px 0;overflow-wrap:anywhere}
+#game #streetBody56 .news78-side li span{display:block;padding-left:17px;font-size:11px}
+#game #streetBody56 .news78-city{margin-top:20px}
+#game #streetBody56 .news78-city-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+#game #streetBody56 .news78-city-list article{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid #a08a667a}
+#game #streetBody56 .news78-city-list img{width:82px;height:78px;object-fit:cover;filter:saturate(.75);border:1px solid #99835f}
+#game #streetBody56 .news78-district-link{background:none!important;border:none!important;box-shadow:none!important;color:#68441f!important;font:bold 11px Arial,sans-serif;text-decoration:underline;padding:4px 0;margin-top:3px}
+#game #streetBody56 .newspaper78 footer{color:#68543a;border-top:3px double #a08a66;margin-top:14px;padding-top:9px;font:11px Arial,sans-serif;text-align:center;background:none}
+@media(max-width:700px){#game #streetBody56 .newspaper78{padding:10px}#game #streetBody56 .news78-front{grid-template-columns:1fr}#game #streetBody56 .news78-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-left:0;padding:0}#game #streetBody56 .news78-city-list{grid-template-columns:1fr}}
+@media(max-width:460px){#game #streetBody56 .news78-edition{font-size:9px}#game #streetBody56 .news78-brand img{display:none}#game #streetBody56 .news78-brand h2{font-size:35px}#game #streetBody56 .news78-briefs,#game #streetBody56 .news78-side{grid-template-columns:1fr}#game #streetBody56 .news78-toolbar button{margin-left:0}}

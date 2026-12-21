@@ -24,7 +24,7 @@ async function migrate(pool){
  CREATE TABLE IF NOT EXISTS visitor_gifts56 (recipient BIGINT REFERENCES players(id) ON DELETE CASCADE, day DATE, fingerprint TEXT, PRIMARY KEY(day,fingerprint));
  `);
 }
-function install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,bcrypt,gangOf,pendingDuel48,idEq,X48,WEAPONS,DISTRICTS,levelForXP,marketQuote,weatherAt,newsFor,requireStationary}){
+function install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,bcrypt,gangOf,pendingDuel48,idEq,X48,WEAPONS,DISTRICTS,levelForXP,weatherAt,newsFor,requireStationary}){
  const day=()=>X48.dayKey(Date.now());
  const post=(path,fn)=>app.post(path,auth,async(req,res)=>withPlayer(req,res,(c,p)=>fn(c,p,req.body||{},req)));
  const get=(path,fn)=>app.get(path,auth,async(req,res)=>withPlayer(req,res,(c,p)=>fn(c,p,req)));
@@ -40,10 +40,14 @@ function install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,bcrypt,
   const leaders=(await c.query("SELECT id,username,rank56,pvp_wins FROM players WHERE rank56>0 ORDER BY rank56 DESC,id LIMIT 30")).rows;
   return {raffle:raffle??null,refs,leaders,health:{morale:X.mood(p),hospital:p.hospital56,insured:p.insured56,cost:Math.ceil(X.treatmentCost(p))},medals:{rank:X.rankMedal(p.rank56),fight:X.fightMedal(p.pvp_wins)},rank:p.rank56,email:p.email56||"",recovery:!!p.recovery56};
  });
- get("/api/56/newspaper",async(c,p)=>{
+ get("/api/56/newspaper",async(c,p,req)=>{
+  const now=Date.now(),requested=String(req.query?.district||"all");
+  const selected=DISTRICTS.some(d=>d.id===requested)?requested:"all";
+  const local=DISTRICTS.find(d=>d.id===p.district)||DISTRICTS[0];
+  const edition=newsFor(now,selected==="all"?local.id:selected,8);
   const counts=(await c.query("SELECT district,COUNT(*)::int AS population FROM players GROUP BY district")).rows;
   const online=(await c.query("SELECT p.district,COUNT(DISTINCT p.id)::int AS online FROM players p JOIN online_presence o ON o.player_id=p.id WHERE o.last_seen_at>NOW()-INTERVAL '90 seconds' GROUP BY p.district")).rows;
-  return {weather:weatherAt(),stories:newsFor(Date.now(),p.district).items,districts:DISTRICTS.map(d=>({name:d.name,id:d.id,population:counts.find(x=>x.district===d.id)?.population||0,online:online.find(x=>x.district===d.id)?.online||0,rate:marketQuote(Date.now(),d.id).priceCents})),leaders:(await c.query("SELECT username,rank56 FROM players ORDER BY rank56 DESC,id LIMIT 7")).rows};
+  return {weather:weatherAt(now),selected,local:local.id,publishedAt:edition.tick*60000,nextAt:edition.nextAt,stories:edition.items,districts:DISTRICTS.map(d=>({name:d.name,id:d.id,population:counts.find(x=>x.district===d.id)?.population||0,online:online.find(x=>x.district===d.id)?.online||0,headline:newsFor(now,d.id).items[0]})),leaders:(await c.query("SELECT username,rank56 FROM players WHERE rank56>0 ORDER BY rank56 DESC,id LIMIT 7")).rows};
  });
  post("/api/56/weapon/sell",async(c,p,b)=>{
   const w=WEAPONS.find(x=>x.key===b.id);if(!w||!p.owned_weapons?.includes(w.key))fail("Nie posiadasz tej broni.");

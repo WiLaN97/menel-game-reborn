@@ -136,10 +136,10 @@ function makeNewsFeed(districts){
   for(let i=items.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[items[i],items[j]]=[items[j],items[i]]}
   return [id,items];
  }));
- return function newsAt(now=Date.now(),district="stolczyn"){
+ return function newsAt(now=Date.now(),district="stolczyn",limit=3){
   if(!catalog.has(district))district="stolczyn";
   const items=catalog.get(district),tick=Math.floor(now/MINUTE);
-  return {district,tick,storyCount:items.length,nextAt:(tick+1)*MINUTE,serverNow:now,items:[0,1,2].map(age=>{
+  return {district,tick,storyCount:items.length,nextAt:(tick+1)*MINUTE,serverNow:now,items:Array.from({length:Math.max(1,Math.min(12,Number.isInteger(limit)?limit:3))},(_,age)=>{
    const edition=tick-age,index=((edition%items.length)+items.length)%items.length;
    return {...items[index],publishedAt:edition*MINUTE};
   })};
