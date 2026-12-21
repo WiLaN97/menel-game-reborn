@@ -1,0 +1,151 @@
+/* 0.66 — Szczecin street skin. Loaded after the original component styles.
+   A single palette for native controls, including controls outside .panel. */
+:root {
+  color-scheme: dark;
+  --street-ground: #191915;
+  --street-workbench: #252520;
+  --street-panel: #302f29;
+  --street-card: #272722;
+  --street-card-alt: #34332b;
+  --street-line: #625a4a;
+  --street-text: #f0eadc;
+  --street-muted: #c9c3b4;
+  --street-metal: #3c382f;
+  --street-metal-hover: #51493b;
+  --street-accent: #d3b27a;
+  --street-accent-ink: #211a12;
+  --street-rust: #a87856;
+  --street-money: #c8dfaa;
+}
+html { background:var(--street-ground); }
+body:not(.auth-screen) { background-color:var(--street-ground); }
+body:not(.auth-screen)::before { background:#151512cc; }
+#game { color:var(--street-text); font-size:13px; line-height:1.45; }
+#game .masthead { background:var(--street-ground); border-color:var(--street-line); gap:0; }
+#game .brand.edition-brand,.auth-head .brand.edition-brand {
+  background-image:linear-gradient(90deg,#161510d9 0%,#221e1699 45%,#15140f38 100%),url('/images/szczecin-dzwigozaury-fog.webp');
+  background-size:cover; background-position:center 42%; border-bottom:3px solid #8e6748;
+}
+#game .brand.edition-brand { min-height:86px; padding:13px 15px; }
+#game .edition-wordmark { font-size:clamp(28px,5vw,41px); }
+#game .edition-subtitle { color:#f1d9a8; letter-spacing:.12em; }
+#game .mainnav { background:#1b1b17; border-color:#766448; padding:4px; gap:3px; margin:0; }
+#game .mainnav .navlink { min-height:34px; font-size:12px; }
+#game .compact-hud { background:#2a2a24; border-top:1px solid #4e483b; padding:6px 9px; }
+#game .hud-stat { border-color:#615749; }
+#game .hud-stat :is(small,strong),#game .condition-meter { color:var(--street-text); }
+#game .hud-cash strong { color:var(--street-money); }
+#game .condition-meter progress,#game .panel progress { accent-color:#87a66e; }
+#game .panorama-strip,#game .panorama-strip.city-context { background:#282720; border-color:#73634d; padding:5px 8px; }
+#game .panorama-city-title strong { color:#e4c28a; }
+#game .panorama-city-title span,#game .street-profile .hud-identity { color:var(--street-muted); }
+#game .street-profile { background:#211f19; border-color:#7c6a50; color:var(--street-text); }
+#game .street-profile:hover { background:#3c3528; }
+#game .game-workbench,#game .classic-layout .game-workbench {
+  background:var(--street-workbench); border:1px solid var(--street-line); border-top:3px solid #94704c;
+  padding:7px; box-shadow:0 6px 20px #0005;
+}
+#game .city-ribbon,#game .classic-layout .city-ribbon { background:#201f19; border:1px solid #5b5141; padding:4px; margin:3px 0; gap:3px; }
+#game .city-ribbon-row,#game .city-ribbon-row-secondary { flex-wrap:wrap; gap:3px; margin:0; width:100%; }
+#game .city-ribbon button { min-height:28px; padding:5px 9px; font-size:12px; }
+
+/* Normal buttons intentionally use explicit foreground AND surface, no UA white default.
+   Exclusions are icons, image/map controls, and text-only/specialized widgets. */
+#game button:not(:is(.home-brand,.map-marker,.avatar-choice,.scrap-window,.profile-text-link,.profile-daily-task,.rank-sort,.street-profile,.hud-stat,.mail-row,.chat-nick)),
+.auth button,.auth-activation57 button {
+  appearance:none;
+  background:var(--street-metal) !important;
+  color:var(--street-text) !important;
+  border:1px solid #827459 !important;
+  border-bottom-color:#181710 !important;
+  border-right-color:#29241c !important;
+  box-shadow:inset 0 1px #8f7e592c !important;
+  border-radius:0 !important;
+  text-shadow:none !important;
+  opacity:1 !important; filter:none !important;
+  font-family:Arial,Helvetica,sans-serif;
+  min-height:26px;
+}
+#game button:not(:is(.home-brand,.map-marker,.avatar-choice,.scrap-window,.profile-text-link,.profile-daily-task,.rank-sort,.street-profile,.hud-stat,.mail-row,.chat-nick)):not(:disabled):hover,
+.auth button:not(:disabled):hover,.auth-activation57 button:not(:disabled):hover {
+  background:var(--street-metal-hover) !important; color:#fff5df !important; border-color:#bd9c69 !important;
+}
+#game button:not(:is(.home-brand,.map-marker,.avatar-choice,.scrap-window,.profile-text-link,.profile-daily-task,.rank-sort,.street-profile,.hud-stat,.mail-row,.chat-nick)):is(.active,.selected,.primary,.chosen,[aria-current="page"],[aria-pressed="true"]),
+.auth button:is(.active,.primary),.auth-activation57 button.primary {
+  background:var(--street-accent) !important; color:var(--street-accent-ink) !important;
+  border-color:#e0c290 !important; font-weight:bold;
+}
+#game button:not(:is(.home-brand,.map-marker,.avatar-choice,.scrap-window,.profile-text-link,.profile-daily-task,.rank-sort,.street-profile,.hud-stat,.mail-row,.chat-nick)):disabled,
+.auth button:disabled,.auth-activation57 button:disabled {
+  background:#32312b !important; color:#bdb7aa !important; border-color:#676052 !important; cursor:not-allowed;
+}
+#game button:not(:is(.home-brand,.map-marker,.avatar-choice,.scrap-window,.profile-text-link,.profile-daily-task,.rank-sort,.street-profile,.hud-stat,.mail-row,.chat-nick)) :is(span,small,strong,b) { color:inherit !important; text-shadow:none !important; }
+#game .retro56-links {
+  display:flex; flex-wrap:wrap; align-items:stretch; gap:5px; margin:0 0 7px; padding:6px;
+  background:#24231e; border:1px solid #655743; border-left:3px solid #a87856;
+}
+#game .retro56-links button { flex:0 1 auto; padding:6px 11px; min-height:30px; font-size:12px; font-weight:700; white-space:normal; }
+#game .retro56-links button::before { content:""; display:inline-block; width:6px; height:6px; margin:0 7px 1px 0; background:#d3b27a; }
+#game .district-bar,#game .panel,#game .neighborhood-news {
+  color:var(--street-text); background:var(--street-panel); border:1px solid var(--street-line); border-radius:0; padding:10px; margin-bottom:7px;
+}
+#game .district-bar { background:#28271f; border-left:3px solid #a87856; padding:7px 9px; }
+#game .district-copy strong,#game .news-head h2 { color:#e7c68e; }
+#game .district-copy span,#game .news-meta,#game .news-subtitle { color:var(--street-muted); }
+#game .weather-pill { color:#f1dba9; background:#373225; border-color:#796447; border-radius:0; }
+#game h1 { font-size:18px; color:#f2dfbd; }
+#game h2,#game h3 { color:#e8d2aa; }
+#game .panel h2,#game .page-heading,#game .news-head { border-color:#675a44; }
+#game .panel h1,#game .page-heading>h1 { margin-bottom:7px; }
+#game .page-heading p,#game .panel p { color:var(--street-muted); }
+#game .panel p b,#game .panel p strong { color:var(--street-text); }
+#game .yard-grid { gap:8px; }
+#game .city-scene { border:2px solid #79694e; box-shadow:0 2px 6px #0008; }
+#game .yard-actions { background:#24231c; border:1px solid #766247; padding:7px; }
+#game .yard-actions h2 { color:#e2bf85; font-size:14px; }
+#game .yard-actions button { min-height:31px; white-space:normal; }
+#game :is(.notice,.job-banner,.game-msg) { background:#383125; color:#ffebc5; border-color:#92704b; border-radius:0; }
+#game .page :is(.street-shop-card,.pet-card,.skill-row,.risk-row,.action-overview-card,.career-grid article,.achievement-grid article,.home-card,.melina-card,.inventory-item,.inventory-history,.shop-item,.city-district-entry,.fight-row,.expansion-card,.center65-row,.gang-dashboard,.supply-card,.collection-box,.hygiene-panel,.stash-panel,.character-info,.profile-possessions section,.profile-summary-stats,.profile-extra-stats,.active-pet,.melina-summary,.melina-room,.beg-action,.beg-container,.travel-setup,.supply-summary,.risk-active,.remote-price-grid>div) {
+  background:var(--street-card); color:var(--street-text); border-color:#645a49; border-radius:0; box-shadow:none;
+}
+#game .page :is(.street-shop-card,.pet-card,.skill-row,.risk-row,.career-grid article,.achievement-grid article,.fight-row,.center65-row,.city-district-entry,.remote-price-grid>div):nth-child(even) { background:var(--street-card-alt); }
+#game .page :is(.current-home,.pet-active,.city-district-entry.here,.current-price,.career-grid article.current-spot) { background:#3b4030; border-color:#a1ab83; }
+#game .page :is(.street-photo,.pet-portrait.pet-photo,.skill-art,.real-risk-photo,.real-photo34) { border-color:#a38b62; object-position:center; }
+#game .page :is(.street-photo,.pet-portrait.pet-photo,.skill-art) { box-shadow:2px 3px #15140f; }
+#game .panel a:not(.map-credit a),#game .profile-text-link,#game .chat-nick { color:#e7c58d; }
+#game .panel a:hover,#game .profile-text-link:hover,#game .chat-nick:hover { color:#fff0c8; }
+#game :is(.pet-wallet,.map-title>b,.scrap-owned,.route-grade span,.melina-total>span,.gear-equipped>div,.skill-levels>div,.inventory-summary>div,.gang-metrics>b,.center65-kpis,.lombard-controls) { background:#24231d; color:var(--street-text); border-color:#71634e; }
+#game :is(.pet-price b,.remote-price-grid>div b,#cash,#musicBank,.scrap-total strong,.work-pay b) { color:var(--street-money); }
+#game :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select),
+.auth :is(input,textarea,select),.auth-activation57 :is(input,textarea,select) {
+  color:#f2ebdd !important; background:#1d1d18 !important; border:1px solid #817258 !important; border-radius:0 !important; box-shadow:none !important;
+}
+#game :is(input,textarea)::placeholder,.auth input::placeholder { color:#c1b9a8; }
+#game select option,.auth select option { background:#24231e; color:#f2ebdd; }
+#game :is(button,input,select,textarea,a,summary):focus-visible,.auth :is(button,input,a,summary):focus-visible { outline:2px solid #f1ce8b !important; outline-offset:2px; }
+#game .ranking-scroll,#game .table56,#game .ranking-table { color:var(--street-text); background:#272722; border-color:#71634e; }
+#game .ranking-table th,#game .table56 th { background:#201f19; color:#f2dbb1; }
+#game .ranking-table th.rank-sorted { background:#5a4931; color:#fff0cf; }
+#game .ranking-table tbody tr:nth-child(even),#game .table56 tbody tr:nth-child(even) { background:#35332a; }
+#game .ranking-table tbody tr.ranking-self { background:#3f4934; }
+#game .ranking-table .rank-sort { color:#f0dfbf; }
+#game .ranking-table .rank-sort:hover { background:#4d4130; color:#fff0cf; }
+#game .street-chat,#game .chat-channel,#game #chatForm,#game .chat-messages { background:#24231d; color:var(--street-text); border-color:#6b5b43; }
+#game .chat-head,#game .chat-tabs,#game .online-indicator { background:#302b22; color:var(--street-text); border-color:#806a4a; }
+#game .chat-messages article { border-color:#504737; }
+#game .online-indicator strong { color:var(--street-money); }
+#game footer { color:#c3b69e; }
+.auth .auth-card,.auth .auth-intro,.auth-activation57 { background:#282720; color:var(--street-text); border:1px solid #8c7655; border-top:3px solid #a87856; border-radius:0; }
+.auth .auth-card h1,.auth .auth-intro h2 { color:#f3d9aa; }
+.auth .auth-card p,.auth-intro p,.auth .expansion-card { color:#e1d8c6; }
+.auth .auth-card .msg { color:#ffbf9e; }
+.auth .auth-card :is(label,summary,small) { color:#e8deca; }
+.auth .expansion-card { background:#201f19; border-color:#66563c; }
+@media(max-width:760px) {
+  #game .brand.edition-brand { min-height:62px; padding:8px 10px; }
+  #game .mainnav .navlink { min-height:32px; }
+  #game .city-ribbon button { flex:1 1 auto; white-space:normal; }
+  #game .retro56-links button { flex:1 1 105px; }
+  #game .game-workbench { padding:5px; }
+}
+@media(prefers-reduced-motion:reduce) { #game *, .auth * { scroll-behavior:auto !important; } }
