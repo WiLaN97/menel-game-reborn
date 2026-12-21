@@ -140,3 +140,17 @@ body:not(.auth-screen).chat-closed .shell {width:min(83.5vw,1100px);max-width:11
 }
 #game .street69-layout{background:linear-gradient(#373737,#373737) padding-box,linear-gradient(100deg,#62594770,#b9ad9988,#77664eaa),url('/images/paper-grain71.webp') border-box;background-clip:padding-box,border-box,border-box}
 #game .street69-layout::before{display:none}
+/* Final visual calibration against the 500×375 supplied composition. */
+@media(min-width:761px){
+ #game .brand.edition-brand {min-height:67px;height:67px}
+ #game .mainnav,#game .mainnav .navlink:not(:disabled){height:67px}
+ #game .compact-hud{min-height:34px}
+ #game .district-workspace{margin-top:clamp(182px,22.8cqw,251px)}
+ #game .street69-layout{padding-top:25px}
+ #game .profile-page-title{min-height:80px}
+ #game .profile-starter71{margin-top:18px}
+ #game #cityRibbon .city-ribbon-row-secondary button:not(:disabled){padding:4px 5px;font-size:11px;min-height:25px}
+}
+#game .panorama-strip,#game .panorama-strip.city-context{justify-content:flex-start}
+#game #sectionRibbon .city-ribbon-row button:not(:disabled){background-image:linear-gradient(108deg,#f2e5bfc9,#e4d4a9b5 58%,#c9b17bc9),url('/images/paper-grain71.webp')!important;clip-path:polygon(2% 1%,95% 0,98% 13%,97% 35%,100% 58%,98% 77%,99% 94%,97% 100%,1% 98%,2% 79%,0 60%,2% 42%,0 24%)}
+#game #sectionRibbon .city-ribbon-row button:is(.selected,[aria-pressed=true],[aria-current=page]):not(:disabled){background-image:linear-gradient(105deg,#987d4dc0,#d8c49cb0),url('/images/paper-grain71.webp')!important}
