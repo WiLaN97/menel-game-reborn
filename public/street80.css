@@ -132,7 +132,9 @@
 }
 #game .page .beg-action > div {min-width:0;}
 #game .page .beg-action button {max-width:100%;white-space:normal;}
-#game .page .melina-room {grid-template-columns:1fr;}
-#game .page .melina-slot {display:grid;grid-template-columns:var(--catalog-photo80) minmax(0,1fr);text-align:left;align-items:start;gap:5px var(--catalog-gap80);}
-#game .page .melina-slot > :is(img,.melina-art,.melina-empty) {grid-column:1;grid-row:1/span 3;width:100%;height:auto;aspect-ratio:1.12 / 1;object-fit:contain;min-width:0;}
-#game .page .melina-slot > :not(img,.melina-art,.melina-empty) {grid-column:2;min-width:0;}
+/* Equipped room is a 4-tile overview rather than a catalogue. */
+#game .page .melina-room {grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+#game .page .melina-slot {display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px;gap:5px;min-width:0;}
+#game .page .melina-slot > :is(img,.melina-art,.melina-empty) {width:100%;height:auto;aspect-ratio:1/1;max-width:150px;object-fit:contain;min-width:0;}
+#game .page .melina-slot .melina-stats {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.melina-slot .melina-stats span{white-space:normal;}
+@media(max-width:850px){#game .page .melina-room{grid-template-columns:repeat(2,minmax(0,1fr));}}

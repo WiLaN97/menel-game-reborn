@@ -1,0 +1,15 @@
+#game .hud-stats {grid-template-columns:repeat(5,minmax(0,1fr));}
+#game .hud-stats .premium-hud81 {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;min-width:0;background:#403522;color:#f7d88d;border:1px solid #aa8c54;padding:3px;}
+#game .hud-stats .premium-hud81::before{content:'✪';color:#ffdc91;}
+#game .hud-stats .premium-hud81 strong{font-size:11px;color:#ffdc91!important;}
+#game .premium81-wallet{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #a68e5966;}
+#game .premium81-wallet strong{display:block;color:#ffdc91;font-size:23px;margin-top:3px;}
+#game .premium81-cap{display:grid;place-items:center;flex:0 0 62px;height:62px;background:radial-gradient(circle,#d5ac55 0%,#b28b42 59%,#735729 60%,#e0c378 70%,#6d5125 72%);clip-path:polygon(50% 0%,59% 5%,68% 3%,74% 10%,84% 12%,88% 21%,96% 28%,95% 37%,100% 50%,95% 61%,96% 70%,88% 79%,84% 88%,74% 90%,68% 97%,59% 95%,50% 100%,41% 95%,32% 97%,26% 90%,16% 88%,12% 79%,4% 70%,5% 61%,0% 50%,5% 37%,4% 28%,12% 21%,16% 12%,26% 10%,32% 3%,41% 5%);font-size:18px;color:#3b2b15;font-weight:bold;text-shadow:0 1px #e6d49e;}
+#game .premium81-packages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+#game .premium81-package{border:1px solid #8e784f;background:#302a22;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;text-align:center;}
+#game .premium81-package strong{font-size:20px;color:#f5d485;}
+#game .premium81-package button{width:100%;margin:4px 0 0;font-weight:bold;white-space:normal;}
+#game .premium81-panel p{line-height:1.45;}
+#game .premium81-history-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 4px;border-bottom:1px solid #74634a;}
+@media(max-width:850px){#game .premium81-packages{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:500px){#game .hud-stats{grid-template-columns:repeat(3,minmax(0,1fr));}#game .premium81-package{padding:9px;}}

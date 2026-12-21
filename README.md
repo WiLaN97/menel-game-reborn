@@ -148,3 +148,9 @@ Darmowe koło fortuny 0.79: 10 różnych pól, 9 rodzajów nagrody, ważone szan
 ### 0.80 – Większe fotografie
 
 Katalogi z większymi zdjęciami po lewej, opisami i przyciskami po prawej. Zachowano tło, menu, ceny oraz mechaniki.
+
+### 0.81 – Złote Kapsle
+
+Przywrócono cztery kwadratowe pola posiadanego wyposażenia meliny. Portfel ZK, historia zamówień i proponowane pakiety PLN są przygotowane. Sklep jest **nieaktywny**: domyślnie nie można rozpocząć prawdziwej płatności. ZK nie mają wymiany na PLN, transferów ani użycia w losowaniach.
+
+Operator: Stripe Checkout (BLIK, karta, płatność jednorazowa). Przed uruchomieniem: zweryfikować konto sprzedawcy, warunki operatora i wymagania konsumenckie gry, przygotować regulamin sprzedaży i zwrotów, określić zastosowania ZK oraz wykonać pełny test w odrębnym środowisku testowym; rozstrzygnąć obsługę częściowych zwrotów i sporów. Po akceptacji w Render ustawić STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET i dopiero potem PREMIUM81_LIVE=1. Nie wysyłać sekretów w czacie. Webhook: https://menel-game-reborn.onrender.com/api/premium81/webhook (checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded). Serwer sprawdza podpis, odczytuje sesję z API Stripe, weryfikuje zapisane zamówienie, kwotę, walutę i jednorazowo dopisuje saldo w transakcji. Wyłączenie sklepu nie wyłącza podpisanych webhooków. Tylko środowisko live może zasilić produkcyjny portfel; do testów użyć odrębnej bazy i testowego adaptera.
