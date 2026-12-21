@@ -69,3 +69,6 @@ Ustaw zmienne `DATABASE_URL` i `SESSION_SECRET`. Dla prywatnego adresu PostgreSQ
 
 ## Aktualizacja 0.65
 Centrum miasta: bank, zlecenia dzielnicowe, albumy, rotacyjny czarny rynek, licytacje, historia cen, rankingi okresowe, wspólne zadania bandy i komunikaty. Panel administracji jest dostępny w ustawieniach po zalogowaniu na konto właściciela. Konfiguracja `ADMIN_LOGIN` wskazuje dokładny, istniejący login przy pierwszej migracji; rola zostaje trwale związana z ID konta. Brak konta kończy migrację bez nadania uprawnień. Panel nie pozwala przeglądać haseł ani prywatnych rozmów. Licytacje rozliczają uczestnicy po upływie 24 godzin. Bez odsetek bankowych.
+
+## Aktualizacja 0.69
+Niski nagłówek z ilustracjami, panorama Szczecina i karta postaci nad ciemnym panelem. Przywrócono dwie poziome grupy menu miasta; podkategorie innych zakładek pozostają z prawej na większym ekranie. Podglądy statyczne: `/preview69.html` i `/preview69-city.html`. Bez zmian w ekonomii, kontach ani bazie danych.

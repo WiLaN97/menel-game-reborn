@@ -1,6 +1,6 @@
 {
   "name": "menel-game-reborn",
-  "version": "0.68.0",
+  "version": "0.69.0",
   "private": true,
   "description": "Retro Polish browser game prototype",
   "main": "server.js",
