@@ -1,0 +1,105 @@
+/* 0.76 — worn dark noticeboard, original photograph mounted on old paper.
+   Uses original local texture, no changes to the skyline, header or navigation. */
+:root{
+ --board76:linear-gradient(115deg,#514535e8 0%,#332c24ee 24%,#2c2823ed 64%,#3e3328e9 100%);
+ --edge76:linear-gradient(100deg,#796548e1,#b7a079db 13%,#756143ed 42%,#9f8963e0 72%,#65533be9);
+ --edge-shape76:polygon(4px 1px,8% 0,19% 2px,32% 0,49% 1px,66% 0,84% 2px,calc(100% - 5px) 0,100% 5px,calc(100% - 2px) 19%,100% 40%,calc(100% - 3px) 64%,100% 83%,calc(100% - 1px) calc(100% - 5px),calc(100% - 6px) 100%,83% calc(100% - 2px),66% 100%,47% calc(100% - 1px),27% 100%,12% calc(100% - 2px),2px 100%,0 calc(100% - 6px),2px 80%,0 60%,2px 35%,0 5px);
+}
+#game .street69-layout{
+ position:relative;isolation:isolate;
+ min-height:0;
+ background:transparent!important;
+ border:0!important;
+ box-shadow:none;
+ padding:15px 16px 13px;
+}
+#game .street69-layout::before,#game .street69-layout::after{
+ content:"";display:block;position:absolute;pointer-events:none;
+ clip-path:var(--edge-shape76);
+}
+#game .street69-layout::before{
+ inset:0;z-index:-2;
+ background-image:var(--edge76),url('/images/paper-grain71.webp');
+ background-size:auto,100% 100%;background-blend-mode:normal;
+}
+#game .street69-layout::after{
+ inset:3px 4px 4px 3px;z-index:-1;
+ background-image:radial-gradient(ellipse at 2% 2%,#d1a96c12,transparent 58%),var(--board76),url('/images/paper-grain71.webp');
+ background-position:center;background-size:auto,auto,100% 100%;
+ background-blend-mode:normal;
+}
+#game .street69-layout .game-workbench{background:transparent;}
+/* Quiet warm dark panels, rather than cold grey nested boxes. */
+#game .street69-layout .game-workbench .page :is(.street-shop-card,.page .home-card.street-shop-card,.pets-panel #petCatalogue .pet-card,.page .skill-card.skill-row,.risk-row,.action-overview-card,.center65-row,.inventory-item,.expansion-card){
+ background-color:#2b2722;border-color:#51483b;
+}
+#game .street69-layout .game-workbench .page :is(.street-shop-card,.page .home-card.street-shop-card,.pets-panel #petCatalogue .pet-card,.page .skill-card.skill-row,.risk-row,.action-overview-card,.center65-row,.inventory-item):nth-child(even){
+ background-color:#373027;
+}
+#game .street69-layout .profile-summary-stats{background:#292520;}
+#game .street69-layout .profile-summary-stats>div{border-bottom-color:#514638;}
+#game .street69-layout .profile-summary-stats>div:nth-child(even){background:#352f27;}
+#game .street69-layout .profile-activity{background:#2b2620;}
+#game .street69-layout .game-workbench .page :is(.street-shop-card.current-home,.pet-card.pet-active){border-color:#a88b5d;}
+/* Local noticeboard. The paper action slips deliberately keep 0.75 styling. */
+#game #page-city:has(#city-yard:not(.hidden)) > .retro56-links{
+ border-bottom:1px solid #aa936953;
+ padding-bottom:7px;
+}
+#game #page-city:has(#city-yard:not(.hidden)) > #jobBanner{
+ background:linear-gradient(90deg,#af8e5626,transparent 94%);
+ border-left:2px solid #bba06c;
+ border-bottom:1px solid #bc9c5e28;
+}
+#game #city-yard .yard-grid{margin-top:7px;gap:clamp(16px,2.5cqw,29px);}
+#game #city-yard .yard-main{gap:13px;}
+/* A mounted photo, not a separate flat grey card. Tape at top edge stays
+   outside the actual photographic content; the real photo stays untouched. */
+#game #city-yard .yard-photo76{
+ position:relative;margin:4px 3px 0 2px;padding:8px 8px 13px;
+ background-image:linear-gradient(113deg,#d9c6a2f5,#eee1c5e8 34%,#bca77edb 94%),url('/images/paper-grain71.webp');
+ background-size:auto,100% 100%;background-blend-mode:normal;
+ clip-path:polygon(0 1.2%,9% .5%,22% 1%,35% 0,49% .9%,65% .3%,82% 1.1%,99.3% 0,100% 95.5%,98.8% 99.3%,77% 98.8%,59% 100%,43% 99.4%,22% 100%,8% 99%,.4% 98.7%);
+ transform:rotate(-.32deg);
+}
+#game #city-yard .yard-photo76::before,#game #city-yard .yard-photo76::after{
+ content:'';position:absolute;z-index:2;pointer-events:none;
+ top:0;width:17%;height:13px;
+ background:linear-gradient(100deg,#b99a6588,#d6bd8dcc,#a9916488);
+ border-bottom:1px solid #a48a586b;
+ clip-path:polygon(2% 0,100% 4%,98% 90%,2% 100%,0 71%);
+}
+#game #city-yard .yard-photo76::before{left:4%;transform:rotate(-2.2deg);}
+#game #city-yard .yard-photo76::after{right:4%;transform:rotate(2deg);}
+#game #city-yard .yard-photo76 .city-scene{
+ border:0;outline:0;clip-path:none;box-shadow:none;
+ aspect-ratio:3.05/1;min-height:145px;margin:0;
+}
+#game #city-yard .yard-main .street-event{border-bottom-color:#aa926048;}
+#game #city-yard .yard-main .street-event h2{color:#f3e5c7;}
+#game #city-yard .news-head{
+ border-bottom:1px solid #bba27370;
+ background:transparent;
+}
+#game #city-yard .news-head h2{color:#f0dcb5;}
+#game #city-yard .news-stories .news-story{
+ display:block;
+ padding:9px 3px 10px;
+ border-bottom:1px dashed #b49b6448;
+}
+#game #city-yard .news-story h3{
+ display:inline;margin-right:8px;
+ font-size:14px;color:#eddfc4;
+}
+#game #city-yard .news-meta{
+ display:inline;margin-right:9px;color:#c7b89c;
+}
+#game #city-yard .news-story p{
+ margin:4px 0 0;color:#ddd5c5;max-width:92ch;
+}
+#game #city-yard .news-story.latest .news-meta{color:#e1c087;}
+@container(max-width:630px){
+ #game #city-yard .yard-photo76 .city-scene{min-height:125px;aspect-ratio:2.55/1;}
+ #game #city-yard .yard-photo76{margin:2px 1px;padding:6px 6px 10px;transform:none;}
+}
+@media(max-width:760px){#game .street69-layout{padding:10px 9px 9px;}}

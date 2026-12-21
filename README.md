@@ -126,3 +126,7 @@ Panele dopasowane do wysokości zawartości, spokojna cienka ramka bez szarych b
 ### 0.75 – Podwórko i wieści
 
 Widok dzielnicy bez siatki szarych kafli: fotografia z papierowym brzegiem, boczne papierowe akcje, zwięzłe zdarzenie i wiadomości w układzie wierszy. Istniejące menu, panorama i logika gry bez zmian.
+
+### 0.76 – Postarzane wnętrze
+
+Ciemna brązowo-grafitowa faktura i nieregularny brzeg wspólnego panelu, fotografia w papierowej oprawie z taśmą, wieści w swobodnym układzie. Nagłówek, tło, menu, akcje i zdjęcia bez zmian.
