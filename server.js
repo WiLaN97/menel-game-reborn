@@ -497,15 +497,14 @@ function skillNext(skill,level){
  return {level:level+1,priceCents:20*n*n,seconds:Math.ceil(152*n*n/5),bonus:level+1};
 }
 const trainingSeconds=(next,p)=>Math.max(10,Math.ceil((next.seconds??next.minutes*60)*Math.max(20,100-skillLevels(p).focus*5-skillLevels(p).education-X48.bonusFor(p).study-(X55.equipmentBonus(p).study||0)+Math.round((75-X56.mood(p))/5))/100));
-const pendingSkill72=p=>{
- const q=p.training_queue72;
- return q&&SKILLS.some(s=>s.id===q.id)&&Number.isSafeInteger(q.priceCents)&&q.priceCents>=0&&Number.isSafeInteger(q.durationSeconds)&&q.durationSeconds>0&&Number.isSafeInteger(q.level)?q:null;
-};
-const projectedSkillLevel72=(p,id)=>skillLevels(p)[id]+(p.training_skill===id?(Number(p.training_points)||1):0);
+const pendingSkills83=p=>(Array.isArray(p.training_queue72)?p.training_queue72:[p.training_queue72]).filter(q=>q&&SKILLS.some(s=>s.id===q.id)&&Number.isSafeInteger(q.priceCents)&&q.priceCents>=0&&Number.isSafeInteger(q.durationSeconds)&&q.durationSeconds>0&&Number.isSafeInteger(q.level));
+const pendingSkill72=p=>pendingSkills83(p)[0]||null;
+const serializeQueue83=q=>q.length?JSON.stringify(q.length===1?q[0]:q):null;
+const projectedSkillLevel72=(p,id)=>skillLevels(p)[id]+(p.training_skill===id?(Number(p.training_points)||1):0)+pendingSkills83(p).filter(q=>q.id===id).length;
 function publicSkills(p){
  const levels=skillLevels(p),queued=pendingSkill72(p),quotes=Object.fromEntries(SKILLS.map(s=>{const next=skillNext(s,projectedSkillLevel72(p,s.id));return [s.id,next?{...next,durationSeconds:trainingSeconds(next,p)}:null]}));
  const training=p.training_skill?{id:p.training_skill,endsAt:new Date(p.training_ends_at).toISOString(),focused:!!p.training_focused,refundCents:Math.floor(Number(p.training_paid_cents??skillNext(SKILLS.find(s=>s.id===p.training_skill),levels[p.training_skill])?.priceCents??0)*.8)}:null;
- return {levels,quotes,training,queue:queued?{...queued,startsAt:training?.endsAt||null,endsAt:training?new Date(Date.parse(training.endsAt)+queued.durationSeconds*1000).toISOString():null}:null};
+ return {levels,quotes,training,queues:pendingSkills83(p),queueLimit:ZK.queueLimit(p),queue:queued?{...queued,startsAt:training?.endsAt||null,endsAt:training?new Date(Date.parse(training.endsAt)+queued.durationSeconds*1000).toISOString():null}:null};
 }
 const warsawDate=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"});
 function dailyPeriod(now){
@@ -538,6 +537,8 @@ function powerState(p,now=Date.now()){
 async function settlePlayer(c,p,now=Date.now()){
  const finished=finishedTraining(p,now);
  if(finished){await X70.record(c,p.id,"pet_training70",1,{district:p.district},now);const q=await c.query("UPDATE players SET pet_training_levels=$1,pet_training=NULL WHERE id=$2 RETURNING *",[JSON.stringify(finished),p.id]);p=q.rows[0];}
+ const secondary=finishedTraining({...p,pet_training:p.pet_training83},now);
+ if(secondary){await X70.record(c,p.id,"pet_training70",1,{district:p.district},now);const q=await c.query("UPDATE players SET pet_training_levels=$1,pet_training83=NULL WHERE id=$2 RETURNING *",[JSON.stringify(secondary),p.id]);p=q.rows[0];}
  if(p.travel_destination&&p.travel_ends_at&&new Date(p.travel_ends_at).getTime()<=now){
   const destination=districtById(p.travel_destination),caught=p.travel_mode==="free"&&p.travel_caught;
   const fine=caught?Math.min(wallet(p),TRAVEL_FINE_CENTS):0,left=wallet(p)-fine;
@@ -547,17 +548,17 @@ async function settlePlayer(c,p,now=Date.now()){
   p=q.rows[0];
  }
  const power=powerState(p,now),levels=skillLevels(p);
- let training=p.training_skill||null,ends=p.training_ends_at||null,points=Number(p.training_points)||1,paid=p.training_paid_cents??null,focused=!!p.training_focused,queued=pendingSkill72(p),changed=false;
+ let training=p.training_skill||null,ends=p.training_ends_at||null,points=Number(p.training_points)||1,paid=p.training_paid_cents??null,focused=!!p.training_focused,waiting=pendingSkills83(p),queued=waiting.shift(),changed=false;
  // A paid waiting lesson begins at the exact end of the previous lesson, even offline.
- if(!training&&queued){training=queued.id;ends=new Date(now+queued.durationSeconds*1000);paid=queued.priceCents;points=1;focused=false;queued=null;changed=true;}
+ if(!training&&queued){training=queued.id;ends=new Date(now+queued.durationSeconds*1000);paid=queued.priceCents;points=1;focused=false;queued=waiting.shift();changed=true;}
  while(training&&ends&&new Date(ends).getTime()<=now){
   const at=new Date(ends).getTime(),skill=SKILLS.find(x=>x.id===training);
   if(skill){levels[training]+=points;await X70.record(c,p.id,"skill_training70",1,{district:p.district,skill:training},at);}
   training=null;ends=null;paid=null;points=1;focused=false;changed=true;
-  if(queued){training=queued.id;ends=new Date(at+queued.durationSeconds*1000);paid=queued.priceCents;queued=null;}
+  if(queued){training=queued.id;ends=new Date(at+queued.durationSeconds*1000);paid=queued.priceCents;queued=waiting.shift();}
  }
  if(changed||p.energy!==power.energy||Number(p.power_day)!==power.day||!p.power_updated_at||new Date(p.power_updated_at).getTime()!==power.anchor||p.training_skill!==training||SKILLS.some(s=>p["skill_"+s.id]!==levels[s.id]-legacySkillBonus(p,s.id))){
-  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7,skill_contacts=$8,skill_focus=$9,skill_resourceful=$10,skill_attack=$11,skill_defense=$12,skill_dexterity=$14,skill_education=$15,skill_music=$16,skill_pickpocket=$17,training_points=$18,training_paid_cents=$19,training_focused=$20,training_queue72=$21 WHERE id=$13 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,levels.contacts,levels.focus,levels.resourceful,levels.attack-legacySkillBonus(p,"attack"),levels.defense-legacySkillBonus(p,"defense"),p.id,levels.dexterity,levels.education,levels.music,levels.pickpocket,points,paid,focused,queued?JSON.stringify(queued):null]);
+  const q=await c.query("UPDATE players SET energy=$1,power_updated_at=$2,power_day=$3,skill_eagle=$4,skill_wise=$5,training_skill=$6,training_ends_at=$7,skill_contacts=$8,skill_focus=$9,skill_resourceful=$10,skill_attack=$11,skill_defense=$12,skill_dexterity=$14,skill_education=$15,skill_music=$16,skill_pickpocket=$17,training_points=$18,training_paid_cents=$19,training_focused=$20,training_queue72=$21 WHERE id=$13 RETURNING *",[power.energy,new Date(power.anchor),power.day,levels.eagle,levels.wise,training,ends,levels.contacts,levels.focus,levels.resourceful,levels.attack-legacySkillBonus(p,"attack"),levels.defense-legacySkillBonus(p,"defense"),p.id,levels.dexterity,levels.education,levels.music,levels.pickpocket,points,paid,focused,serializeQueue83(queued?[queued,...waiting]:waiting)]);
   return q.rows[0];
  }
  return p;
@@ -949,7 +950,7 @@ async function init() {
   await ZK.migrate(pool);
 }
 const laundryPrices=p=>({sponge:600+30*(levelForXP(p.xp)-1),paid:2500+75*(levelForXP(p.xp)-1)});
-const publicPlayer = p => ({ premiumBalance:Number(p.premium81_balance||0),premiumCosmetics:p.premium82_cosmetics||{}, expansion56:{morale:X56.mood(p),hospital:p.hospital56||null,insured:p.insured56||null,rank:p.rank56||0,medal:X56.rankMedal(p.rank56||0)}, expansion55:{owned:p.personal_owned55||[],equipped:p.personal_equipped55||{},bonus:X55.equipmentBonus(p)}, expansion48:{bio:p.profile_bio||"",hidePet:!!p.profile_hide_pet,donationBank:p.donation_bank||0,cupCapacity:X48.cupCapacity(p),equippedRelic:p.equipped_relic||null,craftedOwned:p.crafted_owned||{},craftedEquipped:p.crafted_equipped||[],bonus:X48.bonusFor(p),vacationUntil:p.vacation_until||null,vacationLast:p.vacation_last||null,petCompetition:!!p.pet_competition,petWins:p.pet_competition_wins||0,petLosses:p.pet_competition_losses||0}, id: p.id, journalTitle:X70.titles.find(t=>t.id===p.journal_title70)?.name||"", username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
+const publicPlayer = p => ({ premiumBalance:Number(p.premium81_balance||0),premiumServices:{studyUntil:p.premium83_study_until||null,petUntil:p.premium83_pet_until||null,inventoryLevel:p.premium83_inventory_level||0},inventoryCapacity:ZK.inventoryCapacity(p),inventoryUsed:ZK.inventoryUsed(p),premiumCosmetics:p.premium82_cosmetics||{}, expansion56:{morale:X56.mood(p),hospital:p.hospital56||null,insured:p.insured56||null,rank:p.rank56||0,medal:X56.rankMedal(p.rank56||0)}, expansion55:{owned:p.personal_owned55||[],equipped:p.personal_equipped55||{},bonus:X55.equipmentBonus(p)}, expansion48:{bio:p.profile_bio||"",hidePet:!!p.profile_hide_pet,donationBank:p.donation_bank||0,cupCapacity:X48.cupCapacity(p),equippedRelic:p.equipped_relic||null,craftedOwned:p.crafted_owned||{},craftedEquipped:p.crafted_equipped||[],bonus:X48.bonusFor(p),vacationUntil:p.vacation_until||null,vacationLast:p.vacation_last||null,petCompetition:!!p.pet_competition,petWins:p.pet_competition_wins||0,petLosses:p.pet_competition_losses||0}, id: p.id, journalTitle:X70.titles.find(t=>t.id===p.journal_title70)?.name||"", username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -968,7 +969,7 @@ app.post("/api/presence",auth,async(req,res)=>{
   res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
 });
 app.get("/healthz", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.82",registrationMail:email57.configured()}); }
+  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.83",registrationMail:email57.configured()}); }
   catch { res.status(503).json({ok:false}); }
 });
 const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;
@@ -992,7 +993,9 @@ async function premiumActivities82(c,p){
  return [
   p.training_skill&&{id:"study",name:"Szkolenie: "+(SKILLS.find(x=>x.id===p.training_skill)?.name||"Nauka"),endsAt:new Date(p.training_ends_at).getTime(),image:"/images/photos-v34/skill-education.webp"},
   p.pet_training&&{id:"pet",name:"Trening zwierzaka",endsAt:Number(p.pet_training.endsAt),image:"/images/music-v33/traintricks.webp"},
+  p.pet_training83&&{id:"pet2",name:"Drugi trening zwierzaka",endsAt:Number(p.pet_training83.endsAt),image:"/images/music-v33/traintricks.webp"},
   p.travel_destination&&{id:"travel",name:"Podróż",endsAt:new Date(p.travel_ends_at).getTime(),image:"/images/street-v32/car-home.webp"},
+  p.pet_trip_key&&{id:"walk",name:"Spacer zwierzaka",endsAt:new Date(p.pet_trip_ends_at).getTime(),image:"/images/music-v33/traintricks.webp"},
   p.work_key&&{id:"work",name:workOf(p).name,endsAt:new Date(p.work_ends_at).getTime(),image:"/images/work-v44/warehouse.jpg"},
   j&&{id:"collection",name:"Zbieranie puszek",endsAt:new Date(j.ends_at).getTime(),image:"/images/music-v33/cans.webp"}
  ].filter(t=>t&&Number.isFinite(t.endsAt)&&t.endsAt>now).map(t=>({...t,finishPrice:ZK.finishPrice(t.endsAt-now)}));
@@ -1030,14 +1033,15 @@ app.post("/api/premium82/use",auth,(req,res)=>withPlayer(req,res,async(c,p)=>{
  }
  if(action==="speed"){
   const t=(await premiumActivities82(c,p)).find(x=>x.id===b.id);
-  if(!t||t.endsAt!==b.endsAt)throw new GameError("Czynność się zmieniła. Odśwież sklep.");
+  if(!t||t.endsAt!==b.endsAt)throw new GameError("Czynność się zmieniła. Spróbuj ponownie po odświeżeniu.");
   const now=Date.now(),quote=ZK.speedQuote(t.endsAt-now,b.minutes);
-  if(!quote||!Number.isSafeInteger(b.maxPrice)||quote.price>b.maxPrice)throw new GameError("Cena lub czas się zmieniły. Odśwież sklep.");
+  if(!quote||!Number.isSafeInteger(b.maxPrice)||quote.price>b.maxPrice)throw new GameError("Cena lub czas się zmieniły. Spróbuj ponownie po odświeżeniu.");
   await premiumDebit82(c,p,quote.price,"Skrócenie: "+t.name);
   const end=new Date(Math.max(now,t.endsAt-quote.ms));
   if(t.id==="pet")await c.query("UPDATE players SET pet_training=$1 WHERE id=$2",[JSON.stringify({...p.pet_training,endsAt:end.getTime()}),p.id]);
+  else if(t.id==="pet2")await c.query("UPDATE players SET pet_training83=$1 WHERE id=$2",[JSON.stringify({...p.pet_training83,endsAt:end.getTime()}),p.id]);
   else if(t.id==="collection")await c.query("UPDATE collection_jobs SET ends_at=$1 WHERE player_id=$2",[end,p.id]);
-  else {const col={study:"training_ends_at",travel:"travel_ends_at",work:"work_ends_at"}[t.id];await c.query("UPDATE players SET "+col+"=$1 WHERE id=$2",[end,p.id]);}
+  else {const col={study:"training_ends_at",travel:"travel_ends_at",work:"work_ends_at",walk:"pet_trip_ends_at"}[t.id];await c.query("UPDATE players SET "+col+"=$1 WHERE id=$2",[end,p.id]);}
   return finish("Skrócono czas. Koszt: "+quote.price+" ZK.");
  }
  if(action==="contribute"||action==="gang"||action==="rename"){
@@ -1062,7 +1066,7 @@ app.post("/api/premium82/use",auth,(req,res)=>withPlayer(req,res,async(c,p)=>{
   return finish("Ulepszono bandę.");
  }
  if(action==="service"){
-  if(b.balance!==Number(p.premium81_balance))throw new GameError("Saldo się zmieniło. Odśwież sklep.");
+  if(b.balance!==Number(p.premium81_balance))throw new GameError("Saldo się zmieniło. Spróbuj ponownie po odświeżeniu.");
   const item=ZK.service.find(x=>x.id===b.id);
   if(!item)throw new GameError("Nieznana usługa.");
   if(item.id.startsWith("mp")){
@@ -1070,6 +1074,14 @@ app.post("/api/premium82/use",auth,(req,res)=>withPlayer(req,res,async(c,p)=>{
    if(gain<=0)throw new GameError("Masz pełne MenelPower.");
    await premiumDebit82(c,p,item.price,item.name);
    await c.query("UPDATE players SET energy=energy+$1 WHERE id=$2",[gain,p.id]);
+  }else if(item.id==="studyqueue"||item.id==="petqueue"){
+   const column=item.id==="studyqueue"?"premium83_study_until":"premium83_pet_until",now=Date.now(),end=Math.max(now,Date.parse(p[column])||0)+7*86400000;
+   await premiumDebit82(c,p,item.price,item.name);
+   await c.query("UPDATE players SET "+column+"=$1 WHERE id=$2",[new Date(end),p.id]);
+  }else if(item.id==="inventory"){
+   if(ZK.inventoryCapacity(p)>=2500)throw new GameError("Osiągnięto maksymalną pojemność.");
+   await premiumDebit82(c,p,item.price,item.name);
+   await c.query("UPDATE players SET premium83_inventory_level=premium83_inventory_level+1 WHERE id=$1",[p.id]);
   }else{
    if(p.premium82_cosmetics?.[item.id])throw new GameError("Już posiadasz tę usługę.");
    await premiumDebit82(c,p,item.price,item.name);
@@ -1089,7 +1101,7 @@ app.get("/api/skills",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({cata
 app.post("/api/skills/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const skill=SKILLS.find(x=>x.id===req.body?.id);
  if(!skill)throw new GameError("Nieznana umiejętność.");
- if(pendingSkill72(p))throw new GameError("Kolejka jest pełna.");
+ const waiting=pendingSkills83(p);if(waiting.length>=ZK.queueLimit(p))throw new GameError("Kolejka jest pełna.");
  const next=skillNext(skill,projectedSkillLevel72(p,skill.id));
  if(!next)throw new GameError("Masz już maksymalny poziom.");
  const balance=p.cash*100+(p.cash_grosze||0);
@@ -1098,7 +1110,7 @@ app.post("/api/skills/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=
  const durationSeconds=Math.ceil(trainingSeconds(next,p)*(100-X48.trainingBonus(gang,"study")-2*ZK.level(gang,"study"))/100),left=balance-next.priceCents,ends=new Date(Date.now()+durationSeconds*1000);
  if(p.training_skill){
   const queued={id:skill.id,level:next.level,priceCents:next.priceCents,durationSeconds};
-  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_queue72=$3 WHERE id=$4 RETURNING *",[Math.floor(left/100),left%100,JSON.stringify(queued),p.id]);
+  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_queue72=$3 WHERE id=$4 RETURNING *",[Math.floor(left/100),left%100,serializeQueue83([...waiting,queued]),p.id]);
   return {player:publicPlayer(q.rows[0]),message:"Dodano do kolejki: "+skill.name+" — poziom "+next.level+"."};
  }
  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4,training_focused=false,training_paid_cents=$6,training_points=1 WHERE id=$5 RETURNING *",[Math.floor(left/100),left%100,skill.id,ends,p.id,next.priceCents]);
@@ -1118,18 +1130,18 @@ app.post("/api/skills/focus",auth,async(req,res)=>withPlayer(req,res,async(c,p)=
 app.post("/api/skills/cancel-queue",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const queued=pendingSkill72(p);if(!queued)throw new GameError("Kolejka jest pusta.");
  if(req.body?.id!==queued.id||req.body?.level!==queued.level)throw new GameError("Kolejka się zmieniła. Odśwież szkolenia.");
- const balance=wallet(p)+queued.priceCents;if(balance>X48.CAP)throw new GameError("Portfel jest pełny.");
- const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_queue72=NULL WHERE id=$3 RETURNING *",[Math.floor(balance/100),balance%100,p.id]);
+ const waiting=pendingSkills83(p),removed=waiting.filter(q=>q.id===queued.id),remaining=waiting.filter(q=>q.id!==queued.id);const balance=wallet(p)+removed.reduce((n,q)=>n+q.priceCents,0);if(balance>X48.CAP)throw new GameError("Portfel jest pełny.");
+ const q=remaining.length?await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_queue72=$3 WHERE id=$4 RETURNING *",[Math.floor(balance/100),balance%100,serializeQueue83(remaining),p.id]):await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_queue72=NULL WHERE id=$3 RETURNING *",[Math.floor(balance/100),balance%100,p.id]);
  return {player:publicPlayer(q.rows[0]),message:"Usunięto szkolenie z kolejki. Zwrócono pełny koszt."};
 }));
 app.post("/api/skills/cancel",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  if(!p.training_skill)throw new GameError("Nie trwa żadna nauka.");
  if(req.body?.endsAt&&req.body.endsAt!==new Date(p.training_ends_at).toISOString())throw new GameError("Szkolenie się zmieniło. Odśwież zakładkę.");
- const queued=pendingSkill72(p),same=queued?.id===p.training_skill;
- const refund=publicSkills(p).training.refundCents+(same?queued.priceCents:0),balance=wallet(p)+refund;
+ const waiting=pendingSkills83(p),removed=waiting.filter(q=>q.id===p.training_skill),remaining=waiting.filter(q=>q.id!==p.training_skill),same=removed.length>0;
+ const refund=publicSkills(p).training.refundCents+removed.reduce((n,q)=>n+q.priceCents,0),balance=wallet(p)+refund;
  if(balance>X48.CAP)throw new GameError("Portfel jest pełny.");
- const next=queued&&!same?queued:null;
- const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4,training_focused=false,training_paid_cents=$6,training_points=1,training_queue72=NULL WHERE id=$5 RETURNING *",[Math.floor(balance/100),balance%100,next?.id||null,next?new Date(Date.now()+next.durationSeconds*1000):null,p.id,next?.priceCents??null]);
+ const next=remaining.shift()||null;
+ const args=[Math.floor(balance/100),balance%100,next?.id||null,next?new Date(Date.now()+next.durationSeconds*1000):null,p.id,next?.priceCents??null];const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,training_skill=$3,training_ends_at=$4,training_focused=false,training_paid_cents=$6,training_points=1,training_queue72="+(remaining.length?"$7":"NULL")+" WHERE id=$5 RETURNING *",remaining.length?[...args,serializeQueue83(remaining)]:args);
  return {player:publicPlayer(q.rows[0]),message:"Nauka przerwana. Odzyskano "+(refund/100).toFixed(2)+" zł."+(same?" Anulowano również zależne szkolenie z kolejki.":next?" Uruchomiono kolejne szkolenie.":"")};
 }));
 app.post("/api/beg-container/buy",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
@@ -1246,11 +1258,13 @@ app.post("/api/music/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>
 app.post("/api/pets/train",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const pet=petById(p.pet_key),stat=PET_STATS.find(s=>s.id===req.body?.id);
  if(!pet||!stat)throw new GameError("Wybierz zwierzaka i rodzaj treningu.");
- if(p.pet_training)throw new GameError("Trwa już trening zwierzaka.");
+ const active=[p.pet_training,p.pet_training83].filter(Boolean);
+ if(active.length>=ZK.petLimit(p)||active.some(a=>a.pet===pet.id&&a.stat===stat.id))throw new GameError("Trwa już trening zwierzaka lub brak wolnego miejsca.");
+ const column=p.pet_training?"pet_training83":"pet_training";
  const quote=trainingQuote(p,pet,stat);
  if(wallet(p)<quote.priceCents)throw new GameError("Nie masz wystarczającej gotówki.");
  const left=wallet(p)-quote.priceCents,now=Date.now(),training={pet:pet.id,stat:stat.id,startedAt:now,endsAt:now+quote.seconds*1000};
- const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,pet_training=$3 WHERE id=$4 RETURNING *",[Math.floor(left/100),left%100,JSON.stringify(training),p.id]);
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,"+column+"=$3 WHERE id=$4 RETURNING *",[Math.floor(left/100),left%100,JSON.stringify(training),p.id]);
  return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto trening: "+stat.name+"."};
 }));
 app.get("/api/pets",auth,(_req,res)=>res.json({pets:PETS}));
@@ -1312,7 +1326,7 @@ app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c
   if(rental){const left=wallet(p)-rental;await c.query("UPDATE players SET cash=$1,cash_grosze=$2 WHERE id=$3 RETURNING *",[Math.floor(left/100),left%100,p.id]);}
   const membership=await gangOf(c,p.id),territoryBonus=membership&&(await c.query("SELECT 1 FROM territories48 WHERE district=$1 AND owner=$2",[d.id,membership.id])).rowCount?10:0;
   const found=loot(p,minutes),wear=decay(p,minutes);
-  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp,reward_supplies,reward_collectible) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",[p.id,d.id,started,ends,minutes,collectionCans(minutes,d,p,weatherAt(started.getTime()).bonus,(rented?12:0)+territoryBonus+2*ZK.level(membership,"collection"),districtPotentialAt(started.getTime()).values[d.id]),collectionXP(minutes,d),JSON.stringify(found),rollCollectible(efficiency(p))?.id||null]);
+  const result=await c.query("INSERT INTO collection_jobs(player_id,district,started_at,ends_at,minutes,reward_cans,reward_xp,reward_supplies,reward_collectible) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",[p.id,d.id,started,ends,minutes,collectionCans(minutes,d,p,weatherAt(started.getTime()).bonus,(rented?12:0)+territoryBonus+2*ZK.level(membership,"collection"),districtPotentialAt(started.getTime()).values[d.id]),collectionXP(minutes,d),JSON.stringify(found),ZK.inventoryUsed(p)<ZK.inventoryCapacity(p)?(rollCollectible(efficiency(p))?.id||null):null]);
   const q=await c.query("UPDATE players SET district=$1,energy=energy-$2,cleanliness=GREATEST(0,cleanliness-$4),hunger=GREATEST(0,hunger-$5),intoxication=GREATEST(0,intoxication-$6),nicotine=GREATEST(0,nicotine-$7) WHERE id=$3 RETURNING *",[d.id,cost,p.id,wear.cleanliness,wear.hunger,wear.intoxication,wear.nicotine]);
   return {job:publicJob(result.rows[0]),player:publicPlayer(q.rows[0]),message:"Rozpoczęto zbieranie w dzielnicy "+d.name+"."+(territoryBonus?" Bonus rewiru +10%.":"")};
 }));
@@ -1431,7 +1445,7 @@ app.post("/api/action/:type",auth,async(req,res)=>{
     if(p.energy<a.energy)throw new GameError("Brakuje MenelPower. Odzyskujesz 4–5 MP co 5 minut.");
     const gang56=await gangOf(client,p.id);
     const rewardCents=music?Math.round(randomInt(25,75)*(100+skillLevels(p).music*5)/100):Math.round(donationCents(actionDistrict,p)*(1+X56.assetLevel(gang56,"income")*.02)),rewardXP=randomInt(4,7),total=(p.cash_grosze||0)+rewardCents;
-    const item=music?null:rollDonationCollectible(efficiency(p)),collectibles={...(p.collectibles||{})};
+    const item=music||ZK.inventoryUsed(p)>=ZK.inventoryCapacity(p)?null:rollDonationCollectible(efficiency(p)),collectibles={...(p.collectibles||{})};
     if(item)collectibles[item.id]=(collectibles[item.id]||0)+1;
     const label=item?item.name+" ("+item.label+")":"";
     const updated=await client.query("UPDATE players SET cash=cash+$1,cash_grosze=$7,cans=cans+$2,xp=xp+$3,energy=GREATEST(0,energy-$4),hunger=GREATEST(0,hunger-2),last_action_at=NOW(),district=$6,collectibles=$8,last_find=COALESCE(NULLIF($9,''),last_find) WHERE id=$5 RETURNING *",[Math.floor(total/100),a.cans,rewardXP,a.energy,p.id,actionDistrict.id,total%100,JSON.stringify(collectibles),label]);
@@ -2114,6 +2128,7 @@ app.post("/api/market55/buy",auth,async(req,res)=>{
  canUse48(a);const r=(await c.query("SELECT * FROM market55 WHERE id=$1 AND seller=$2 AND status='open' AND expires_at>NOW() FOR UPDATE",[req.body.id,b.id])).rows[0];
  if(!r||!getCollectible(r.item))throw new GameError("Oferta niedostępna.");
  if(wallet(a)<r.price)throw new GameError("Brakuje gotówki.");
+ if(ZK.inventoryUsed(a)>=ZK.inventoryCapacity(a))throw new GameError("Plecak na znaleziska jest pełny.");
  const received=r.price-X55.fee(r.price),left=wallet(a)-r.price,total=wallet(b)+received;
  if(total>X48.CAP)throw new GameError("Sprzedawca osiągnął limit gotówki.");
  const items={...(a.collectibles||{}),[r.item]:(a.collectibles?.[r.item]||0)+1};

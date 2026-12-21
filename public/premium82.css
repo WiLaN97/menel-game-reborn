@@ -18,3 +18,8 @@
 #game #zkStatus82{color:#ffda8b;font-weight:bold;}
 #game [hidden]{display:none!important;}
 @media(max-width:600px){#game .zk-row82{grid-template-columns:95px minmax(0,1fr);gap:10px;padding:9px;}#game .zk-photo82{width:95px;height:100px;border-width:3px;}}
+
+#game .speed-inline83:not([hidden]){display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;margin:3px 6px;vertical-align:middle}
+#game .speed-inline83 select,#game .speed-inline83 button{font-size:11px;min-height:24px;padding:3px 7px;color:#f5e6bf;background:#3e3527;border:1px solid #aa9564}
+#game .speed-inline83 button{background:#c9ab70;color:#292219;font-weight:bold}
+#game .speed-inline83 button:disabled{opacity:.55}

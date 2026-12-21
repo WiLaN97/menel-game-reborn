@@ -34,3 +34,20 @@ test("routes require auth and transaction and reject premium items in ordinary c
  assert(src.includes("premium81_balance >= $1"));assert(src.includes("g.role!==\"leader\"")||src.includes('requireGang48(c,p,action!=="contribute")'));
  assert(src.includes("t.endsAt!==b.endsAt"));assert(src.includes("if(item.zkPrice)throw new GameError"));assert(src.includes("item.zkPrice||owned.includes(item.id)"));
 });
+test("premium 83 upgrade limits expire safely and inventory retains old counts",()=>{
+ const future=new Date(Date.now()+86400000),past=new Date(0);
+ assert.equal(Z.queueLimit({premium83_study_until:future}),2);
+ assert.equal(Z.queueLimit({premium83_study_until:past}),1);
+ assert.equal(Z.petLimit({premium83_pet_until:future}),2);
+ assert.equal(Z.petLimit({}),1);
+ assert.equal(Z.inventoryCapacity({}),500);
+ assert.equal(Z.inventoryCapacity({premium83_inventory_level:2}),700);
+ assert.equal(Z.inventoryCapacity({premium83_inventory_level:100}),2500);
+ assert.equal(Z.inventoryUsed({collectibles:{a:600,b:2}}),602);
+});
+test("test grant only targets the existing verified owner and records credit atomically",async()=>{
+ const sql=[];await Z.migrate({query:async text=>{sql.push(text);return {rowCount:0,rows:[]}}});
+ assert.match(sql[1],/JOIN admin_owner65/);assert.match(sql[1],/p.login_name='wilan'/);
+ assert.match(sql[1],/10000/);assert.match(sql[1],/ON CONFLICT\(grant_key\) DO NOTHING/);
+ assert.match(sql[1],/premium81_balance=p.premium81_balance\+c.amount/);assert.match(sql[1],/INSERT INTO premium82_ledger/);
+});

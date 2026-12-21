@@ -20,6 +20,6 @@ const PET_STATS=[{id:"attack",name:"Atak",stat:"ATT",base:"attack"},{id:"defense
 function petPoints(p,id){return p.pet_training_levels?.[id]||{}}
 function trainedPet(p,pet){if(!pet)return null;const levels=petPoints(p,pet.id);return {...pet,attack:pet.attack+(Number(levels.attack)||0),defense:pet.defense+(Number(levels.defense)||0),donationBonus:pet.donationBonus+(Number(levels.tricks)||0)}}
 function trainingQuote(p,pet,stat){const n=(Number(pet[stat.base])||0)+(Number(petPoints(p,pet.id)[stat.id])||0);return {...stat,points:n,trained:Number(petPoints(p,pet.id)[stat.id])||0,priceCents:Math.max(20,20*n*(n+1)),seconds:36*(n+1)**2}}
-function petTrainingState(p,pet){return {levels:p.pet_training_levels||{},active:p.pet_training||null,quotes:pet?PET_STATS.map(s=>trainingQuote(p,pet,s)):[]}}
+function petTrainingState(p,pet){return {levels:p.pet_training_levels||{},active:p.pet_training||null,secondary:p.pet_training83||null,slotLimit:Date.parse(p.premium83_pet_until)>Date.now()?2:1,quotes:pet?PET_STATS.map(s=>trainingQuote(p,pet,s)):[]}}
 function finishedTraining(p,now=Date.now()){const active=p.pet_training;if(!active||active.endsAt>now)return null;const levels={...(p.pet_training_levels||{})},old={...(levels[active.pet]||{})};old[active.stat]=(Number(old[active.stat])||0)+1;levels[active.pet]=old;return levels}
 module.exports={DAY,INSTRUMENTS,musicBalance,PET_STATS,trainedPet,trainingQuote,petTrainingState,finishedTraining};

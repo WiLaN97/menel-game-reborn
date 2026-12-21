@@ -40,7 +40,14 @@ const treasuryCap=g=>50000000*(1+.1*(level(g,"warehouse")+level(g,"vault")));
 const speeds=[ [15,2],[60,6],[360,30],[720,55],[1440,100],[2880,180] ].map(([minutes,price])=>({minutes,price}));
 function finishPrice(ms){if(!Number.isFinite(ms)||ms<=0)return null;return Math.max(1,Math.ceil(ms/60000*100/1440));}
 function speedQuote(ms,minutes){if(!Number.isFinite(ms)||ms<=0)return null;if(minutes==="finish")return {price:finishPrice(ms),ms};const s=speeds.find(x=>x.minutes===minutes);if(!s||s.minutes*60000>=ms)return null;return {price:s.price,ms:s.minutes*60000};}
+const queueLimit=p=>Date.parse(p.premium83_study_until)>Date.now()?2:1;
+const petLimit=p=>Date.parse(p.premium83_pet_until)>Date.now()?2:1;
+const inventoryCapacity=p=>500+100*Math.min(20,Math.max(0,Number(p.premium83_inventory_level)||0));
+const inventoryUsed=p=>Object.values(p.collectibles||{}).reduce((a,v)=>a+Math.max(0,Number(v)||0),0);
 const service=[
+ {id:"studyqueue",name:"Dodatkowe miejsce w kolejce nauki",price:100,image:photo("skill-education"),description:"Przez 7 dni możesz opłacić dwa oczekujące szkolenia zamiast jednego."},
+ {id:"petqueue",name:"Drugi trening zwierzaka",price:100,image:photo("traintricks","music-v33"),description:"Przez 7 dni możesz prowadzić dwa różne treningi równolegle."},
+ {id:"inventory",name:"Większy plecak na znaleziska",price:100,image:photo("sack"),description:"Na stałe +100 miejsc na rupiecie (do 20 rozbudów)."},
  {id:"mp100",name:"Odnowienie 100 MP",price:10,image:photo("sandwich"),description:"Do 100 MP, bez przekraczania limitu."},
  {id:"mp500",name:"Odnowienie 500 MP",price:40,image:photo("bread"),description:"Do 500 MP, bez przekraczania limitu."},
  {id:"chat",name:"Złoty nick na czacie",price:50,image:photo("find-29"),description:"Stały złoty kolor nicku."},
@@ -50,8 +57,27 @@ const service=[
 async function migrate(pool){await pool.query(`
  ALTER TABLE gangs ADD COLUMN IF NOT EXISTS premium82_levels JSONB NOT NULL DEFAULT '{}';
  ALTER TABLE gangs ADD COLUMN IF NOT EXISTS premium82_treasury BIGINT NOT NULL DEFAULT 0 CHECK(premium82_treasury>=0);
+ ALTER TABLE players ADD COLUMN IF NOT EXISTS premium83_study_until TIMESTAMPTZ;
+ ALTER TABLE players ADD COLUMN IF NOT EXISTS premium83_pet_until TIMESTAMPTZ;
+ ALTER TABLE players ADD COLUMN IF NOT EXISTS pet_training83 JSONB;
+ ALTER TABLE players ADD COLUMN IF NOT EXISTS premium83_inventory_level INTEGER NOT NULL DEFAULT 0;
  ALTER TABLE players ADD COLUMN IF NOT EXISTS premium82_cosmetics JSONB NOT NULL DEFAULT '{}';
  CREATE TABLE IF NOT EXISTS premium82_ledger(id BIGSERIAL PRIMARY KEY,player_id BIGINT REFERENCES players(id) ON DELETE SET NULL,action TEXT NOT NULL,amount BIGINT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
  CREATE INDEX IF NOT EXISTS premium82_ledger_player ON premium82_ledger(player_id,id DESC);
- `);}
-module.exports={capPhoto,furniture,personal,gang,level,gangPrice,gangCapacity,treasuryCap,speeds,speedQuote,finishPrice,service,migrate};
+ CREATE TABLE IF NOT EXISTS premium83_grants(grant_key TEXT PRIMARY KEY,player_id BIGINT REFERENCES players(id) ON DELETE SET NULL,amount INTEGER NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+ `);
+ const result=await pool.query(`
+ WITH claimed AS (
+  INSERT INTO premium83_grants(grant_key,player_id,amount)
+  SELECT 'wilan-test-10000-v1',p.id,10000 FROM players p JOIN admin_owner65 a ON a.player_id=p.id AND a.singleton WHERE p.login_name='wilan'
+  ON CONFLICT(grant_key) DO NOTHING RETURNING player_id,amount
+ ), credited AS (
+  UPDATE players p SET premium81_balance=p.premium81_balance+c.amount FROM claimed c WHERE p.id=c.player_id RETURNING p.id,c.amount,p.premium81_balance
+ ), ledger AS (
+  INSERT INTO premium82_ledger(player_id,action,amount) SELECT id,'Pakiet testowy administratora',amount FROM credited RETURNING player_id
+ )
+ SELECT credited.premium81_balance FROM credited JOIN ledger ON credited.id=ledger.player_id
+ `);
+ if(result.rowCount)console.log("0.83: wilan test grant +10000 ZK applied; balance="+result.rows[0].premium81_balance);
+ }
+module.exports={queueLimit,petLimit,inventoryCapacity,inventoryUsed,capPhoto,furniture,personal,gang,level,gangPrice,gangCapacity,treasuryCap,speeds,speedQuote,finishPrice,service,migrate};

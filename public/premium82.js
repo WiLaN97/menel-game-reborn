@@ -34,7 +34,7 @@ function zkRender82(){
    return zkRow82(x.name,desc,isMelina?x.photo:x.image,owned.includes(x.id)?zkBtn82(equipped?"Zdejmij":"Załóż / ustaw",{action:"equip",type:zkTab82,id:x.id,equipped}):zkBtn82("Kup za "+zkPrice82(x.zkPrice),{action:zkTab82,id:x.id,price:x.zkPrice},poor(x.zkPrice)),x.fallback);
   }).join("");
  }else if(zkTab82==="services"){
-  html=d.services.map(s=>zkRow82(s.name,s.description,s.image,zkBtn82(player.premiumCosmetics?.[s.id]?"Posiadasz":"Kup za "+zkPrice82(s.price),{action:"service",id:s.id,price:s.price,balance},!!player.premiumCosmetics?.[s.id]||poor(s.price)||(s.id.startsWith("mp")&&player.energy>=player.powerMax)))).join("");
+  html=d.services.map(s=>zkRow82(s.name,s.description+(s.id==="studyqueue"&&player.premiumServices?.studyUntil?" Do "+new Date(player.premiumServices.studyUntil).toLocaleString("pl-PL"):s.id==="petqueue"&&player.premiumServices?.petUntil?" Do "+new Date(player.premiumServices.petUntil).toLocaleString("pl-PL"):s.id==="inventory"?" Obecnie: "+player.inventoryCapacity+" miejsc.":""),s.image,zkBtn82(player.premiumCosmetics?.[s.id]?"Posiadasz":"Kup za "+zkPrice82(s.price),{action:"service",id:s.id,price:s.price,balance},!!player.premiumCosmetics?.[s.id]||poor(s.price)||(s.id==="inventory"&&player.inventoryCapacity>=2500)||(s.id.startsWith("mp")&&player.energy>=player.powerMax)))).join("");
  }else if(zkTab82==="history"){
   html='<p>Za nowe osiągnięcie otrzymasz 2 ZK, a za odebrane zadanie tygodniowe 3 ZK.</p>'+d.history.map(x=>'<div class="premium81-history-row"><span>'+esc(new Date(x.created_at).toLocaleString("pl-PL"))+'</span><b>'+esc(x.action)+'</b><span>'+esc(String(x.amount))+' ZK</span></div>').join("");
  }
@@ -63,3 +63,39 @@ zkRoot82.addEventListener("click",async e=>{
 });
 
 document.getElementById("gangPremium82").onclick=()=>{zkTab82="gang";openPremium81();};
+
+const quickSpeeds83=[[15,2],[60,6],[360,30],[720,55],[1440,100],[2880,180]];
+function quickActivity83(id){
+ const p=player;if(!p)return null;
+ const t={study:p.skills?.training,pet:p.petTraining?.active,pet2:p.petTraining?.secondary,travel:p.journey,work:p.work,walk:p.petTrip,collection:job}[id];
+ if(!t)return null;
+ const endsAt=typeof t.endsAt==="number"?t.endsAt:Date.parse(t.endsAt);
+ return Number.isFinite(endsAt)?{endsAt}:null;
+}
+function renderSpeed83(){
+ const now=Date.now()+clockOffset,balance=Number(player?.premiumBalance||0);
+ document.querySelectorAll("[data-speed83]").forEach(el=>{
+  const id=el.dataset.speed83,t=quickActivity83(id),left=t?t.endsAt-now:0;
+  if(left<=0){el.hidden=true;el.innerHTML="";delete el.dataset.signature;return;}
+  el.hidden=false;
+  const price=Math.max(1,Math.ceil(left/60000*100/1440));
+  const options=quickSpeeds83.filter(([min])=>min*60000<left).map(([min,n])=>[String(min),n,min<60?min+" min":min/60+" h"]);
+  options.push(["finish",price,"Zakończ"]);
+  const signature=JSON.stringify([t.endsAt,options,balance,busy,zkBusy82]);
+  if(el.dataset.signature===signature)return;
+  const previous=el.querySelector("select")?.value;
+  el.dataset.signature=signature;
+  el.innerHTML='<select aria-label="O ile skrócić czas">'+options.map(([min,n,label])=>'<option value="'+min+'" data-price="'+n+'" '+(n>balance?'disabled':'')+'>'+label+' · '+n+' ZK</option>').join("")+'</select> <button type="button" class="zk-quick83">Skróć</button>';
+  const select=el.querySelector("select"),button=el.querySelector("button");
+  if(previous&&options.some(([m,n])=>m===previous&&n<=balance))select.value=previous;
+  const availability=()=>{button.disabled=busy||zkBusy82||!select.selectedOptions[0]||Number(select.selectedOptions[0].dataset.price)>balance||select.selectedOptions[0].disabled;};
+  availability();select.onchange=availability;
+  button.onclick=async()=>{
+   if(busy||zkBusy82||button.disabled)return;
+   const val=select.value,maxPrice=Number(select.selectedOptions[0].dataset.price);
+   if(!confirm((val==="finish"?"Zakończyć czynność":"Skrócić czynność o "+select.selectedOptions[0].textContent.split(" · ")[0])+" za "+maxPrice+" ZK?"))return;
+   button.disabled=true;await perform("/api/premium82/use",{action:"speed",id,endsAt:t.endsAt,minutes:val==="finish"?"finish":Number(val),maxPrice});
+   renderSpeed83();
+  };
+ });
+}
