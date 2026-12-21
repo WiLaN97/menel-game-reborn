@@ -1,0 +1,12 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const html=fs.readFileSync('public/index.html','utf8');
+const css=fs.readFileSync('public/street68.css','utf8');
+const lum=h=>h.slice(1).match(/../g).reduce((sum,b,i)=>{const a=parseInt(b,16)/255;return sum+(a<=.04045?a/12.92:((a+.055)/1.055)**2.4)*[.2126,.7152,.0722][i]},0);
+const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+test('latest style loads after every previous layout',()=>assert.match(html,/retro67\.css\?v=67"><link rel="stylesheet" href="\/street68\.css\?v=68"/));
+test('the game header contains profile, navigation and player conditions',()=>{const header=html.match(/<header class="masthead">([\s\S]*?)<\/header>/)[1];for(const id of ['homeBrand','headerProfile','username','cash','energy','conditionHud'])assert.ok(header.includes('id="'+id+'"'));assert.ok(header.includes('class="mainnav"'));});
+test('real side rail contains both original city destinations and category nav',()=>{const rail=html.match(/<aside class="retro68-rail"[^>]*>([\s\S]*?)<\/aside>/)[1];assert.ok(rail.includes('id="cityRibbon"'));assert.ok(rail.includes('id="sectionRibbon"'));assert.equal([...rail.matchAll(/data-city-(?:view|destination)=/g)].length>=19,true);assert.match(html,/<\/div><!-- game-workbench --><\/div><!-- retro68-layout -->/);assert.match(css,/@container \(min-width: 760px\)/);assert.match(css,/grid-template-columns:minmax\(0,1fr\) 188px/);});
+test('menu and control colors are legible including disabled and selected',()=>{for(const [fg,bg] of [['#252219','#bcaa85'],['#252219','#dfcfa9'],['#fbefd2','#6f5c3b'],['#282419','#bbaa87'],['#282419','#d9c9a7'],['#fff1cf','#554732'],['#eee0bc','#33302a'],['#d3d0c8','#3a3a3a']])assert.ok(ratio(fg,bg)>=4.5,[fg,bg].join('/'));});
+test('read-only public visual sample uses the same style and no app or credential scripts',()=>{const p=fs.readFileSync('public/preview68.html','utf8');assert.match(p,/street68\.css\?v=68/);assert.match(p,/id="game" inert/);assert.ok(!p.includes('<script'));assert.match(p,/Podgląd wyglądu/);});

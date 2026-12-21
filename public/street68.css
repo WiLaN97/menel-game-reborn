@@ -1,0 +1,201 @@
+/* 0.68 — Original Szczecin street ledger.
+   Real layout replacement: one panoramic masthead, a permanent contextual rail,
+   condensed photographic records and a separate communicator. */
+:root {
+  --street-ground:#232323;
+  --street-workbench:#343434;
+  --street-panel:#383838;
+  --street-card:#2a2a2a;
+  --street-card-alt:#3b3b3b;
+  --street-line:#5d5a52;
+  --street-text:#f2eee5;
+  --street-muted:#d1cec6;
+  --street-metal:#44433f;
+  --street-metal-hover:#55534d;
+  --street-accent:#d9bd87;
+  --street-accent-ink:#211d16;
+  --street-money:#c2dea7;
+}
+body:not(.auth-screen) { background:#272625 url('/images/szczecin-dzwigozaury-fog.webp') center center/cover fixed no-repeat; }
+body:not(.auth-screen)::before { background:linear-gradient(90deg,#18171565,#1b1b19b0 28%,#1b1b19b0 75%,#17171550); }
+body:not(.auth-screen):not(.chat-closed) .shell {
+  width:min(calc(100% - var(--chat-w) - 30px),1000px); max-width:1000px;
+  margin-left:max(15px,calc((100vw - var(--chat-w) - 1000px)/2));
+}
+body:not(.auth-screen).chat-closed .shell { width:min(calc(100% - 32px),1000px); max-width:1000px; }
+#game { font:13px/1.35 Arial,Helvetica,sans-serif; color:var(--street-text); }
+#game .masthead {
+  display:grid; grid-template-columns:minmax(0,1fr) 260px;
+  grid-template-areas:"brand profile" "hud hud" "nav nav";
+  background:linear-gradient(90deg,#1d1b18cc,#24211c3a 75%),url('/images/szczecin-dzwigozaury-fog.webp') center 53%/cover;
+  border:3px solid #8e7c5c; border-bottom-width:2px; padding:0; gap:0;
+  box-shadow:0 2px 6px #000b; align-items:stretch;
+}
+#game .brand.edition-brand {
+  grid-area:brand; width:100%; min-height:142px; height:auto; aspect-ratio:auto;
+  padding:15px 20px; justify-content:center; align-items:flex-start; gap:7px;
+  flex-direction:column; background:transparent!important; border:0!important;
+}
+#game .edition-wordmark {
+  font:900 clamp(32px,5.4vw,48px)/.95 Impact,'Arial Black',Arial,sans-serif;
+  letter-spacing:-.055em; transform:rotate(-2deg); transform-origin:left;
+}
+#game .edition-wordmark .edition-menel,.auth-head .edition-wordmark .edition-menel {
+  color:#e4d7b6; -webkit-text-stroke:1px #27221b; text-shadow:2px 3px #201d18;
+}
+#game .edition-wordmark .edition-game,.auth-head .edition-wordmark .edition-game {
+  color:#c19a5e; -webkit-text-stroke:1px #2c2317; text-shadow:2px 3px #201d18;
+}
+#game .edition-subtitle { color:#f0dfb8; font:700 11px/1 Arial,sans-serif; letter-spacing:.19em; text-shadow:1px 2px #191713; padding:3px 4px; background:#28231ebf; border-left:3px solid #b09a6d; }
+#game .panorama-strip,#game .panorama-strip.city-context {
+  grid-area:profile; align-self:end; justify-content:flex-end; display:flex; flex-direction:column; align-items:stretch;
+  width:auto; min-width:0; height:auto; min-height:0; padding:7px 8px; margin:0 7px 7px 0;
+  background:#242320eb; border:1px solid #93825e; box-shadow:1px 2px #1a1713;
+}
+#game .panorama-city-title { padding:1px 0 5px; background:none; border:none; display:block; }
+#game .panorama-city-title strong { display:none; }
+#game .panorama-city-title span { font-size:11px; color:#e4d6b7; }
+#game .street-profile {
+  display:flex; max-width:none; width:100%; min-width:0; background:#30302c; border:1px solid #71674e;
+  padding:5px; gap:7px; color:#f2eee5; box-shadow:none;
+}
+#game .street-profile .hud-identity strong { color:#f3dfb9; font-size:14px; }
+#game .street-profile .hud-identity span { color:#d5cfc2; }
+#game .header-avatar { width:46px; height:48px; flex-basis:46px; border:2px solid #c2b18e; }
+#game .compact-hud { grid-area:hud; background:linear-gradient(#45443e,#2c2c28); border-top:1px solid #9a8b68; border-bottom:1px solid #171714; padding:5px 8px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
+#game .hud-stat small,#game .condition-meter { color:#ded9cc; }
+#game .hud-stat strong { color:#f7ecd8; }
+#game .hud-cash strong { color:#c8e3ad; }
+#game .mainnav {
+  grid-area:nav; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); padding:3px; margin:0;
+  background:#262622; border-top:1px solid #8e7c5c; gap:3px; border-bottom:1px solid #151512;
+}
+#game .mainnav .navlink:not(:disabled) {
+  display:block; position:relative; min-height:32px; padding:6px 2px; width:100%;
+  background:linear-gradient(110deg,#c7b690,#dfcfa9 55%,#bcaa85)!important;
+  color:#252219!important; border:1px solid #ac9871!important;
+  border-right-color:#76694e!important; border-bottom:2px solid #6c5a40!important;
+  box-shadow:inset 0 1px #f4e3ba70!important; font:bold 12px/1.2 Arial,sans-serif; text-shadow:none!important;
+}
+#game .mainnav .navlink:hover:not(.active):not(:disabled) { background:#eadbba!important; color:#211c15!important; }
+#game .mainnav .navlink:is(.active,[aria-current="page"]):not(:disabled) {
+  color:#fbefd2!important; background:linear-gradient(#6f5c3b,#423827)!important;
+  border-color:#c8b07c!important; border-bottom-color:#bfa16b!important; box-shadow:inset 0 -3px #cdb783!important;
+}
+#game .mainnav .navlink .nav-label { color:inherit!important; }
+
+/* Structural difference: all service links in one rail, no wall of buttons above the content. */
+#game .retro68-layout { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:7px; margin-top:7px; }
+#game .retro68-rail { min-width:0; display:flex; flex-direction:column; gap:7px; }
+#game .retro68-rail:has(#cityRibbon.hidden):has(#sectionRibbon.hidden) { display:none; }
+#game .retro68-layout .game-workbench {
+  min-width:0; background:#383838; border:1px solid #62605a;
+  border-top:3px solid #9e8d70; padding:6px; box-shadow:0 2px 6px #1117;
+}
+#game .retro68-rail .city-ribbon {
+  background:#292824; border:1px solid #77684e; margin:0; padding:4px;
+  width:100%; display:flex; flex-direction:column; gap:4px; box-shadow:1px 2px #171613;
+}
+#game .retro68-rail .city-ribbon-row {
+  display:flex; flex-wrap:wrap; flex-direction:row; width:100%; max-width:none; align-items:stretch;
+  margin:0; gap:3px;
+}
+#game .retro68-rail .city-ribbon-row.hidden,#game .retro68-rail .city-ribbon.hidden {display:none!important;}
+#game .retro68-rail-heading {
+  width:100%; flex:0 0 100%; margin:0 0 2px; padding:4px 5px; font-size:12px;
+  background:linear-gradient(#4c4941,#302e28); color:#e8d9b8; border-bottom:1px solid #93805c;
+}
+#game .retro68-rail .city-ribbon button:not(:disabled) {
+  flex:1 1 124px; width:auto; white-space:normal; text-align:left; min-height:26px;
+  padding:5px 7px; line-height:1.15; font:600 12px/1.15 Arial,sans-serif;
+  background:linear-gradient(115deg,#d9c9a7,#bbaa87)!important;
+  color:#282419!important; border:1px solid #857354!important; border-bottom-color:#5c503a!important;
+  box-shadow:inset 0 1px #f6e5bb6e!important; text-shadow:none!important;
+}
+#game .retro68-rail .city-ribbon button:not(:disabled):hover { background:#e9dbb9!important; color:#201c13!important; }
+#game .retro68-rail .city-ribbon button:is(.selected,[aria-current="page"],[aria-pressed="true"]):not(:disabled) {
+  background:#554732!important; color:#fff1cf!important; border-color:#c3a972!important; box-shadow:inset 3px 0 #d9bd87!important;
+}
+@container (min-width: 760px) {
+  #game .retro68-layout:has(.retro68-rail .city-ribbon:not(.hidden)) { grid-template-columns:minmax(0,1fr) 188px; }
+  #game .retro68-layout .game-workbench { grid-column:1; grid-row:1; }
+  #game .retro68-layout .retro68-rail { grid-column:2; grid-row:1; }
+  #game .retro68-rail .city-ribbon-row:not(.hidden) { flex-direction:column; }
+  #game .retro68-rail .city-ribbon-row button:not(:disabled) { flex:0 0 auto; width:100%; min-height:25px; padding:4px 7px; }
+}
+#game .panel,#game .district-bar,#game .neighborhood-news { background:#3a3a3a; color:#eae7df; border:1px solid #50504d; padding:8px; margin:0 0 5px; box-shadow:none; }
+#game h1 { font-size:16px; color:#f0e5cf; }
+#game h2,#game h3 { font-size:13px; color:#efe4d0; }
+#game .page-heading { background:#323232; padding:5px 6px; border:1px solid #50504a; border-bottom-color:#6e6658; margin-bottom:5px; }
+#game .page-heading h1,#game .page-heading h2 { margin:0; }
+#game .page-heading p,#game .panel p { color:#d3d0c8; font-size:12px; }
+#game .panel p b,#game .panel p strong {color:#f2eee5;}
+#game .district-bar { background:#30302e; border-left:2px solid #b6a17b; }
+#game .district-copy strong { color:#f1ddba; font-size:15px; }
+#game .weather-pill { background:#33302a; color:#eee0bc; border-color:#8b7b5d; }
+#game .retro56-links { background:#2e2e2b; border:1px solid #645d50; border-left:2px solid #af9464; padding:4px; gap:4px; margin:0 0 5px; }
+#game .retro56-links button { min-height:27px; padding:5px 7px; }
+/* Cities now read like a compact local notice board, with a photograph and event at the top. */
+#game .yard-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; }
+#game .yard-main { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:7px; align-items:stretch; }
+#game .yard-main .city-scene { min-height:140px; aspect-ratio:auto; height:100%; margin:0; border:4px solid #c1b292; border-bottom-width:10px; outline:1px solid #8b7b5b; box-shadow:1px 2px #1b1b18; }
+#game .yard-main .street-event { display:flex; flex-direction:column; align-items:stretch; justify-content:space-between; margin:0; background:#2b2b2b; border:1px solid #52514b; }
+#game .yard-main .street-event h2 { font-size:14px; margin:0 0 5px; color:#f0dfc0; }
+#game .yard-main .street-event button { align-self:flex-start; }
+#game .yard-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; border:1px solid #646055; background:#30302e; padding:5px; }
+#game .yard-actions h2 { grid-column:1/-1; margin:0; padding:3px 4px; background:linear-gradient(#4b4942,#34332e); font-size:13px; }
+#game .yard-actions button { min-height:29px; text-align:left; padding:5px 6px; font-size:12px; }
+#game .news-head { background:#2d2d2b; padding:5px 6px; border-bottom:1px solid #776b53; }
+#game .news-head h2 { margin:0; color:#eee1c6; }
+#game .news-subtitle,#game .news-meta { color:#c8c3b8; }
+
+/* Flat inventory rows and framed photographs, without replacing project art. */
+#game .page :is(.street-shop-card,.pet-card,.skill-row,.risk-row,.action-overview-card,.career-grid article,.achievement-grid article,.home-card,.inventory-item,.center65-row,.fight-row,.expansion-card) {
+  background:#2b2b2a; color:#e9e7df; border:1px solid #42423f; padding:8px; margin-bottom:3px; border-radius:0; box-shadow:none;
+}
+#game .page :is(.street-shop-card,.pet-card,.skill-row,.risk-row,.career-grid article,.achievement-grid article,.center65-row,.fight-row):nth-child(even) { background:#3c3c39; }
+#game .page :is(.current-home,.pet-active,.city-district-entry.here,.current-price) { background:#383e32; border-color:#899674; }
+#game .page :is(.street-photo,.pet-portrait.pet-photo,.skill-art) {
+  background-color:#c9bb9c; border:4px solid #c2b18f; border-bottom-width:9px;
+  outline:1px solid #807156; box-shadow:2px 2px #1a1a18; object-position:center; object-fit:contain;
+}
+#game .page .profile-possession .street-photo { border-width:3px; border-bottom-width:6px; }
+#game .profile-possessions section { background:#2e2e2d; border-color:#50504b; }
+#game .profile-possessions h3 { background:#3c3b36; margin:-5px -5px 6px; padding:5px; }
+#game .skill-section {background:linear-gradient(#4a4943,#2e2d29); border-color:#787164; color:#eee7d7;}
+#game .panel a:not(.map-credit a),#game .profile-text-link,#game .chat-nick { color:#e8d0a4; }
+#game .street-chat,#game .chat-channel,#game #chatForm,#game .chat-messages { background:#2c2c2b; color:#e8e5de; }
+#game .chat-head,#game .chat-tabs,#game .online-indicator { background:#3b3830; color:#eee5d3; border-color:#7f7054; }
+#game .online-indicator strong { color:#c9dfa9; }
+/* Distinct compact login: one centered form with a photographic masthead. */
+body.auth-screen .auth { display:flex; flex-direction:column; align-items:stretch; justify-content:center; width:min(440px,calc(100% - 24px)); min-height:100vh; padding:24px 0; gap:5px; margin:auto; }
+.auth .auth-left { width:100%; }
+.auth .auth-head { height:auto; min-height:0; margin-bottom:4px; }
+.auth-head .brand.edition-brand { width:100%; min-height:120px; aspect-ratio:auto; background:linear-gradient(90deg,#211f1bc2,#211f1b18),url('/images/szczecin-dzwigozaury-fog.webp') center 58%/cover; border:2px solid #9b875f; border-bottom:3px solid #a48c60; }
+.auth .auth-card,.auth .auth-intro { width:100%; max-width:none; border:1px solid #8c7655; background:#343431; padding:12px; font:13px/1.4 Arial,sans-serif; box-shadow:0 2px 10px #0009; }
+.auth .auth-card h1,.auth .auth-intro h2 { color:#f0dfc0; font-size:18px; }
+.auth .auth-intro { margin:0; align-self:auto; }
+.auth .auth-intro h2 {margin:0 0 4px;}
+.auth .auth-intro p { margin:3px 0; font-size:12px; line-height:1.35; }
+.auth .auth-footer { position:static; padding:6px 0; margin:0; text-align:center; }
+@media(max-width:760px) {
+  body:not(.auth-screen):not(.chat-closed) .shell,body:not(.auth-screen).chat-closed .shell { width:100%; margin-left:0; }
+  #game .masthead { grid-template-columns:minmax(0,1fr) 147px; }
+  #game .brand.edition-brand { min-height:94px; padding:9px; }
+  #game .edition-wordmark { font-size:clamp(23px,5.7vw,34px); }
+  #game .edition-subtitle { font-size:8px; }
+  #game .panorama-strip,#game .panorama-strip.city-context { margin:0 3px 4px 0; padding:3px; }
+  #game .header-avatar { width:34px; height:38px; flex-basis:34px; }
+  #game .compact-hud { grid-template-columns:1fr; }
+  #game .mainnav {grid-template-columns:repeat(4,minmax(0,1fr));}
+  #game .retro68-rail .city-ribbon-row button {flex:1 1 110px; text-align:center;}
+  #game .yard-actions {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:520px) {
+  #game .yard-main {grid-template-columns:minmax(0,1fr);}
+  #game .yard-main .city-scene {min-height:145px;}
+  #game .masthead {grid-template-columns:minmax(0,1fr) 125px;}
+  #game .street-profile .hud-identity strong {font-size:11px;}
+  #game .street-profile .hud-identity span {font-size:10px;}
+  #game .panorama-city-title span {font-size:10px;}
+}
