@@ -162,3 +162,9 @@ Operator: Stripe Checkout (BLIK, karta, płatność jednorazowa). Przed uruchomi
 - Transakcje w blokadzie gracza/bandy; zapis kosztu w ledgerze, ceny wyłącznie serwerowe, bez opłat realnych. Płatności 0.81 nadal wyłączone.
 - Fotografie pochodzą z dotychczasowych lokalnych zasobów oraz wskazanych plików Wikimedia Commons (licencje w premium82-photo-credits.html); przy błędzie ładowania nowe fotografie mają lokalny zamiennik.
 - Limit MP zależy nadal od mieszkania; dodatkowe kolejki czasowe i limit ekwipunku pozostają do zaprojektowania.
+
+### 0.84 — szerokość miasta i miejsca reklamowe
+
+Miasto używa takiej samej szerokości obszaru roboczego jak pozostałe zakładki, z zachowaniem nawigacji.
+Trzy miejsca reklamowe: górne lewe (do 250 × 100), dolne lewe i dolne prawe (do 300 × 200). Ich rozmiar i widoczność zależą od wolnej przestrzeni; gdy czat lub układ zajmuje potrzebny obszar, miejsca są ukrywane. Nie są przyklejane przy przewijaniu.
+Podgląd: /preview84.html i /preview84-city.html. Właściwa gra nie wyświetla pustych banerów i nie ładuje sieci reklamowej przed jej integracją oraz konfiguracją zgód.

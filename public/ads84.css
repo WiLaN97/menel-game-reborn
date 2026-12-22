@@ -1,0 +1,11 @@
+/* Match city width to every other game section, without changing its navigation. */
+#game .district-workspace:has(#cityRibbon:not(.hidden)){width:85.5%}
+@media (max-width:1100px) and (min-width:761px){#game .district-workspace:has(#cityRibbon:not(.hidden)){width:95%}}
+@media (max-width:760px){#game .district-workspace:has(#cityRibbon:not(.hidden)){width:100%}}
+/* Ad boxes live outside the game shell, never on top of it. No provider is loaded by default. */
+#adSlots84{position:absolute;top:0;left:0;width:100%;height:0;pointer-events:none;z-index:1}
+#adSlots84[hidden],#adSlots84 [hidden]{display:none!important}
+.ad-slot84{position:absolute;box-sizing:border-box;overflow:hidden;pointer-events:auto}
+.ad-slot84.is-preview84{display:grid;place-content:center;text-align:center;gap:6px;border:1px dashed #b6a17b;background:#282722ce;color:#f0dfbb;font:12px/1.4 Arial,sans-serif}
+.ad-slot84.is-preview84 strong{font-size:15px}
+.ad-slot84 small{font-size:11px}
