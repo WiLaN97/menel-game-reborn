@@ -488,6 +488,7 @@ for(const [id,name,description,max,base,step] of [
 }
 SKILLS.find(s=>s.id==="focus").levels.length=4;
 SKILLS.push({id:"dexterity",name:"Zręczność",description:"Podwyższa DEX o 1. Każdy punkt zwiększa wydajność zbierania puszek o 2%.",unlimited:true,levels:[]});
+for(const skill of SKILLS.filter(s=>!s.unlimited&&s.levels.length>1))for(const level of skill.levels)level.priceCents=Math.round(level.priceCents*(1.25+.15*(level.level-1)));
 const legacySkillBonus=(p,id)=>id==="attack"||id==="defense"?Math.max(0,Number(p["legacy_skill_"+id])||0):0;
 const skillLevels=p=>Object.fromEntries(SKILLS.map(s=>[s.id,Math.max(0,Math.floor(Number(p["skill_"+s.id])||0))+legacySkillBonus(p,s.id)]));
 function skillNext(skill,level){
@@ -629,14 +630,29 @@ const RISK_ACTIONS=[
 ].map(([id,name,description,minutes,mp,minLevel,xp,maxCents,maxChance,maxLoss])=>({id,name,description,minutes,mp,minLevel,xp,maxCents,maxChance,maxLoss}));
 const riskForKey=key=>RISK_ACTIONS.find(a=>"risk:"+a.id===key);
 function riskChance(a,p){const skills=skillLevels(p);return Math.min(a.maxChance,Math.max(15,55-a.minLevel+skills.dexterity+skills.pickpocket*2+Math.floor(cleanliness(p)/20)));}
-const publicRiskActions=p=>RISK_ACTIONS.map(a=>({...a,chance:riskChance(a,p)}));
+const publicRiskActions=p=>RISK_ACTIONS.map(a=>riskQuote85(a,p));
 const workOf=p=>p.work_key?{id:p.work_key,name:riskForKey(p.work_key)?.name||WORK.find(x=>x.id===p.work_key)?.name||"Fucha",kind:riskForKey(p.work_key)?"risk":"work",endsAt:p.work_ends_at}:null;
 const tripOf=p=>p.pet_trip_key?{id:p.pet_trip_key,name:petById(p.pet_trip_key)?.name||"Zwierzak",endsAt:p.pet_trip_ends_at}:null;
 const petRank=(p,id=p.pet_key)=>Math.min(20,Math.floor(Math.sqrt(Math.max(0,Number(p.pet_walks?.[id])||0)))+1);
 const petRankBonus=p=>p.pet_key?Math.max(0,petRank(p)-1):0;
 const totalDonationBonus=p=>X48.bonusFor(p).donation+X55.equipmentBonus(p).donation+petBonus(p)+melinaOf(p).donationBonus+skillLevels(p).resourceful*3+petRankBonus(p)+begContainer(p).bonus;
-const collectionCans=(minutes,d,p,weatherBonus=0,rentalBonus=0,potential=districtPotentialAt().values[d.id]??100)=>boundedRoll(minutes*d.rate*potential/100*(100+X48.bonusFor(p).collection+melinaOf(p).collectionBonus+skillLevels(p).eagle*5+skillLevels(p).dexterity*2+bagBonus(p)+rentalBonus)/100*(100+weatherBonus)/100*efficiency(p),.30);
-const donationCents=(d,p)=>boundedRoll((250+(d.tier-1)*25)*(100+totalDonationBonus(p))/100*(80+cleanliness(p)*.2)/100,.30,1)+begSpot(p).bonusCents;
+const collectionBase85=(minutes,d,p,weatherBonus=0,rentalBonus=0,potential=districtPotentialAt().values[d.id]??100)=>minutes*d.rate*potential/100*(100+X48.bonusFor(p).collection+melinaOf(p).collectionBonus+skillLevels(p).eagle*5+skillLevels(p).dexterity*2+bagBonus(p)+rentalBonus)/100*(100+weatherBonus)/100*efficiency(p);
+const collectionCans=(...args)=>boundedRoll(collectionBase85(...args),.30);
+const incomeBenchmark85=(minutes,p,now=Date.now())=>{
+ const d=districtById(p.district)||DISTRICTS[0];
+ // Same district, condition, collection upgrades, weather, potential and current local market; no paid cart.
+ return Math.max(1,Math.min(100000000,Math.round(collectionBase85(minutes,d,p,weatherAt(now).bonus,0,districtPotentialAt(now).values[d.id])*marketQuote(now,d.id).priceCents)));
+};
+const workQuote85=(w,p)=>({...w,cents:incomeBenchmark85(w.minutes,p)});
+function riskQuote85(a,p){
+ const chance=riskChance(a,p),prob=chance/100,base=incomeBenchmark85(a.minutes,p);
+ // Win is uniform between 50% and 100% of the maximum; include expected loss in the risk premium.
+ const maxLoss=Math.max(1,Math.min(100000000,Math.round(base*.25)));
+ const maxCents=Math.max(2,Math.min(2000000000,Math.ceil((base*1.15+(1-prob)*maxLoss*.75)/(.75*prob))));
+ return {...a,chance,maxLoss,maxCents,expectedCents:Math.round(prob*.75*maxCents-(1-prob)*.75*maxLoss)};
+}
+const donationBase85=(d,p)=>2*(250+(d.tier-1)*25+begSpot(p).bonusCents)*(100+totalDonationBonus(p))/100*(80+cleanliness(p)*.2)/100;
+const donationCents=(d,p)=>boundedRoll(donationBase85(d,p),.30,1);
 const nextMelinaEquipment=(p,item)=>[...melinaOf(p).items.filter(x=>x.slot!==item.slot).map(x=>x.id),item.id];
 
 
@@ -950,7 +966,7 @@ async function init() {
   await ZK.migrate(pool);
 }
 const laundryPrices=p=>({sponge:600+30*(levelForXP(p.xp)-1),paid:2500+75*(levelForXP(p.xp)-1)});
-const publicPlayer = p => ({ premiumBalance:Number(p.premium81_balance||0),premiumServices:{studyUntil:p.premium83_study_until||null,petUntil:p.premium83_pet_until||null,inventoryLevel:p.premium83_inventory_level||0},inventoryCapacity:ZK.inventoryCapacity(p),inventoryUsed:ZK.inventoryUsed(p),premiumCosmetics:p.premium82_cosmetics||{}, expansion56:{morale:X56.mood(p),hospital:p.hospital56||null,insured:p.insured56||null,rank:p.rank56||0,medal:X56.rankMedal(p.rank56||0)}, expansion55:{owned:p.personal_owned55||[],equipped:p.personal_equipped55||{},bonus:X55.equipmentBonus(p)}, expansion48:{bio:p.profile_bio||"",hidePet:!!p.profile_hide_pet,donationBank:p.donation_bank||0,cupCapacity:X48.cupCapacity(p),equippedRelic:p.equipped_relic||null,craftedOwned:p.crafted_owned||{},craftedEquipped:p.crafted_equipped||[],bonus:X48.bonusFor(p),vacationUntil:p.vacation_until||null,vacationLast:p.vacation_last||null,petCompetition:!!p.pet_competition,petWins:p.pet_competition_wins||0,petLosses:p.pet_competition_losses||0}, id: p.id, journalTitle:X70.titles.find(t=>t.id===p.journal_title70)?.name||"", username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
+const publicPlayer = p => ({ premiumBalance:Number(p.premium81_balance||0),premiumServices:{studyUntil:p.premium83_study_until||null,petUntil:p.premium83_pet_until||null,inventoryLevel:p.premium83_inventory_level||0},inventoryCapacity:ZK.inventoryCapacity(p),inventoryUsed:ZK.inventoryUsed(p),premiumCosmetics:p.premium82_cosmetics||{}, expansion56:{morale:X56.mood(p),hospital:p.hospital56||null,insured:p.insured56||null,rank:p.rank56||0,medal:X56.rankMedal(p.rank56||0)}, expansion55:{owned:p.personal_owned55||[],equipped:p.personal_equipped55||{},bonus:X55.equipmentBonus(p)}, expansion48:{bio:p.profile_bio||"",hidePet:!!p.profile_hide_pet,donationBank:p.donation_bank||0,cupCapacity:X48.cupCapacity(p),equippedRelic:p.equipped_relic||null,craftedOwned:p.crafted_owned||{},craftedEquipped:p.crafted_equipped||[],bonus:X48.bonusFor(p),vacationUntil:p.vacation_until||null,vacationLast:p.vacation_last||null,petCompetition:!!p.pet_competition,petWins:p.pet_competition_wins||0,petLosses:p.pet_competition_losses||0}, id: p.id, journalTitle:X70.titles.find(t=>t.id===p.journal_title70)?.name||"", username: p.username, loginName:p.login_name||p.username, weather:weatherAt(), journey:journeyOf(p), travelNote:p.travel_note||null, work:workOf(p),workOptions:WORK.map(w=>workQuote85(w,p)),begEstimateCents:Math.round(donationBase85(districtById(p.district)||DISTRICTS[0],p)),riskActions:publicRiskActions(p), begSpot:begSpot(p), begContainer:begContainer(p), begContainers:BEG_CONTAINERS, music:musicBalance(p),petTraining:petTrainingState(p,petById(p.pet_key)),petTrip:tripOf(p), petRank:p.pet_key?petRank(p):0, petWalks:p.pet_walks||{}, avatarKey:avatarOf(p), cleanliness:cleanliness(p),freeWashNextAt:p.last_free_wash_at?new Date(p.last_free_wash_at).getTime()+1800000:0, combat:combatStats(p), gear:equippedGear(p),weapon:weaponOf(p),weaponCatalog:WEAPONS,defenseCatalog:DEFENSE_ITEMS,activeDefense:defenseOf(p),ownedWeapons:p.owned_weapons||[],ownedHomes:ownedHomes(p), bagBonus:bagBonus(p), stashCents:p.stash_cents||0, stashMax:stashMax(p), pvp:pvpSummary(p), streetEventAt:p.last_street_event?new Date(p.last_street_event).getTime()+3600000:0, melina:melinaOf(p), cash: p.cash + (p.cash_grosze||0)/100, cashCents:p.cash*100+(p.cash_grosze||0), cans: p.cans, xp: p.xp, level: levelForXP(p.xp), energy: Math.min(p.energy,melinaOf(p).powerMax), powerMax:melinaOf(p).powerMax, comfort:melinaOf(p).comfort, ...powerSchedule(p), skills:publicSkills(p), hunger: condition(p).hunger, intoxication:condition(p).intoxication,nicotine:condition(p).nicotine,collectionEfficiency:Math.round(efficiency(p)*100),showerPriceCents:laundryPrices(p).paid,spongePriceCents:laundryPrices(p).sponge,supplies:p.supplies||{},supplyCatalog:SUPPLIES,collectibles:p.collectibles||{},collectibleCatalog:COLLECTIBLES, home: p.home, pet:petOf(p), petNickname:p.pet_key?(p.pet_nicknames||{})[p.pet_key]||null:null,petContestAt:p.last_pet_contest_at?new Date(p.last_pet_contest_at).getTime()+3600000:0,lastFind:p.last_find||null,riskAt:p.last_risk_at?new Date(p.last_risk_at).getTime()+1800000:0, ownedPets:p.owned_pets||[], district: publicDistrict(districtById(p.district) || DISTRICTS[0]) });
 async function me(req) {
   if (!req.session.playerId) return null;
   const r = await pool.query("SELECT * FROM players WHERE id=$1", [req.session.playerId]);
@@ -969,7 +985,7 @@ app.post("/api/presence",auth,async(req,res)=>{
   res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
 });
 app.get("/healthz", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.84",registrationMail:email57.configured()}); }
+  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.85",registrationMail:email57.configured()}); }
   catch { res.status(503).json({ok:false}); }
 });
 const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;
@@ -1316,7 +1332,7 @@ app.post("/api/collection/start",auth,async(req,res)=>withPlayer(req,res,async(c
   checkDistrict(d,p);requireStationary(p);
   if(d.id!==p.district)throw new GameError("Najpierw dojedź do wybranej dzielnicy.");
   if(!Number.isInteger(minutes)||minutes<1||minutes>MINUTES_MAX)throw new GameError("Wybierz od 1 do 720 minut.");
-  if(p.work_key)throw new GameError("Najpierw zakończ fuchę.");
+  
   if(await getJob(c,p.id))throw new GameError("Masz już rozpoczęte zbieranie.");
   const cost=Math.ceil(minutes/15);
   if(p.energy<cost)throw new GameError("Brakuje MenelPower. Potrzebujesz "+cost+" MP.");
@@ -1419,6 +1435,16 @@ app.post("/api/inventory/use",auth,async(req,res)=>withPlayer(req,res,async(c,p)
  const q=await c.query("UPDATE players SET "+item.stat+"=$1,supplies=$2 WHERE id=$3 RETURNING *",[after,JSON.stringify(supplies),p.id]);
  return {player:publicPlayer(q.rows[0]),message:item.name+": "+before+"% → "+after+"%."};
 }));
+app.post("/api/inventory/sell",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
+ const item=SUPPLIES.find(x=>x.id===req.body?.id),quantity=req.body?.quantity;
+ if(!item||!Number.isSafeInteger(quantity)||quantity<1||quantity>(p.supplies?.[item.id]||0))throw new GameError("Podaj liczbę posiadanych produktów.");
+ const amount=Math.floor(item.priceCents*quantity/2),total=wallet(p)+amount;
+ if(!Number.isSafeInteger(total)||total>214748364799)throw new GameError("Osiągnięto limit gotówki.");
+ const supplies=mergeSupplies(p.supplies,{[item.id]:-quantity});
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,supplies=$3 WHERE id=$4 RETURNING *",[Math.floor(total/100),total%100,JSON.stringify(supplies),p.id]);
+ await c.query("INSERT INTO game_events(player_id,event_type,amount,details) VALUES($1,'supply_sale_cents',$2,$3)",[p.id,amount,JSON.stringify({item:item.id,quantity})]);
+ return {player:publicPlayer(q.rows[0]),message:"Sprzedano "+item.name+" ×"+quantity+" za "+(amount/100).toFixed(2).replace(".",",")+" zł."};
+}));
 app.post("/api/inventory/equip",auth,(_req,res)=>res.status(410).json({error:"Ekwipunek uliczny został tymczasowo wyłączony."}));
 app.post("/api/stash",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const amount=req.body?.amountCents,deposit=req.body?.action==="deposit";
@@ -1479,12 +1505,12 @@ app.get("/api/actions/history",auth,async(req,res)=>withPlayer(req,res,async(c,p
 }));
 app.post("/api/actions/risk",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  if(await pendingDuel48(c,p.id))throw new GameError("Najpierw zakończ pojedynek.");
- requireStationary(p);if(p.work_key||await getJob(c,p.id))throw new GameError("Zakończ bieżące zajęcie.");
+ requireStationary(p);if(p.work_key)throw new GameError("Zakończ bieżącą fuchę lub przestępstwo.");
  const a=RISK_ACTIONS.find(x=>x.id===req.body?.id);
  if(!a)throw new GameError("Wybierz akcję z listy.");
  if(levelForXP(p.xp)<a.minLevel)throw new GameError("Wymagany poziom "+a.minLevel+".");
  if(p.energy<a.mp)throw new GameError("Potrzebujesz "+a.mp+" MP.");
- const success=randomInt(100)<riskChance(a,p),reward=success?randomInt(Math.ceil(a.maxCents*.5),a.maxCents+1):-randomInt(Math.ceil(a.maxLoss*.5),a.maxLoss+1);
+ const quote=riskQuote85(a,p),success=randomInt(100)<quote.chance,reward=success?randomInt(Math.ceil(quote.maxCents*.5),quote.maxCents+1):-randomInt(Math.ceil(quote.maxLoss*.5),quote.maxLoss+1);
  const end=new Date(Date.now()+a.minutes*60000);
  const q=await c.query("UPDATE players SET work_key=$1,work_ends_at=$2,work_reward=$3,energy=energy-$4,last_risk_at=NOW() WHERE id=$5 RETURNING *",["risk:"+a.id,end,reward,a.mp,p.id]);
  return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto: "+a.name+". Wynik poznasz po upływie czasu."};
@@ -1678,7 +1704,7 @@ app.post("/api/events/search",auth,async(req,res)=>withPlayer(req,res,async(c,p)
  await c.query("INSERT INTO game_events(player_id,event_type,amount,details) VALUES($1,'street_event',1,$2)",[p.id,JSON.stringify({district:p.district})]);
  return {player:publicPlayer(q.rows[0]),message:e.label+" +"+e.cans+" puszek, +"+(e.cents/100).toFixed(2)+" zł, +"+e.xp+" XP."};
 }));
-app.get("/api/career",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({player:publicPlayer(p),spots:publicBegSpots(p),work:WORK,tasks:await taskState(c,p)})));
+app.get("/api/career",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({player:publicPlayer(p),spots:publicBegSpots(p),work:WORK.map(w=>workQuote85(w,p)),tasks:await taskState(c,p)})));
 const goBegSpot=async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const next=BEG_SPOTS.find(s=>s.id===req.body?.id);
  if(!next)throw new GameError("Nieznana miejscówka.");
@@ -1692,9 +1718,9 @@ app.post("/api/work/start",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  requireStationary(p);
  const w=WORK.find(x=>x.id===req.body?.id);
  if(!w)throw new GameError("Nieznana fucha.");
- if(p.work_key||await getJob(c,p.id))throw new GameError("Najpierw zakończ aktualne zajęcie.");
+ if(p.work_key)throw new GameError("Zakończ bieżącą fuchę lub przestępstwo.");
  if(p.energy<w.mp)throw new GameError("Potrzebujesz "+w.mp+" MP.");
- const reward=boundedRoll(w.cents,.20,1),end=new Date(Date.now()+w.minutes*60000);
+ const reward=boundedRoll(workQuote85(w,p).cents,.20,1),end=new Date(Date.now()+w.minutes*60000);
  const q=await c.query("UPDATE players SET work_key=$1,work_ends_at=$2,work_reward=$3,energy=energy-$4 WHERE id=$5 RETURNING *",[w.id,end,reward,w.mp,p.id]);
  return {player:publicPlayer(q.rows[0]),message:"Rozpoczęto: "+w.name+"."};
 }));
@@ -1703,6 +1729,7 @@ app.post("/api/work/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  if(a){
   if(!p.work_ends_at||Date.now()<new Date(p.work_ends_at).getTime())throw new GameError("Akcja jeszcze trwa.");
   const win=p.work_reward>0,delta=win?p.work_reward:-Math.min(wallet(p),Math.abs(p.work_reward||0)),cash=wallet(p)+delta,xp=win?a.xp:Math.max(1,Math.floor(a.xp/5));
+  if(cash>214748364799)throw new GameError("Osiągnięto limit gotówki.");
   const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,xp=xp+$3,work_key=NULL,work_ends_at=NULL,work_reward=NULL WHERE id=$4 RETURNING *",[Math.floor(cash/100),cash%100,xp,p.id]);
   await c.query("INSERT INTO game_events(player_id,event_type,amount,details) VALUES($1,$2,$3,$4)",[p.id,win?"risk_gain_cents":"risk_loss_cents",Math.abs(delta),JSON.stringify({action:a.id})]);
   return {player:publicPlayer(q.rows[0]),message:(win?"Udana akcja: +":"Nieudana akcja: −")+(Math.abs(delta)/100).toFixed(2)+" zł, +"+xp+" XP."};
@@ -1710,6 +1737,7 @@ app.post("/api/work/claim",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  const w=WORK.find(x=>x.id===p.work_key);
  if(!w||!p.work_ends_at||Date.now()<new Date(p.work_ends_at).getTime())throw new GameError("Nie ma ukończonej fuchy.");
  const prize=p.work_reward||w.cents,cash=wallet(p)+prize;
+ if(cash>214748364799)throw new GameError("Osiągnięto limit gotówki.");
  const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,xp=xp+$3,work_key=NULL,work_ends_at=NULL,work_reward=NULL WHERE id=$4 RETURNING *",[Math.floor(cash/100),cash%100,w.xp,p.id]);
  await c.query("INSERT INTO game_events(player_id,event_type,amount) VALUES($1,'work',$2)",[p.id,1]);
  return {player:publicPlayer(q.rows[0]),message:"Fucha zakończona: +"+(prize/100).toFixed(2)+" zł, +"+w.xp+" XP."};

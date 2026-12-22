@@ -37,6 +37,7 @@ const db={async query(sql,args){
  if(sql.startsWith("UPDATE players SET cash=cash+$1,cash_grosze=$7")){Object.assign(player,{cash:player.cash+args[0],cash_grosze:args[6],cans:player.cans+args[1],xp:player.xp+args[2],energy:player.energy-args[3],district:args[5],hunger:Math.max(0,player.hunger-2),last_action_at:new Date(),collectibles:JSON.parse(args[7]),last_find:args[8]||player.last_find});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cans=cans+$1")){Object.assign(player,{cans:player.cans+args[0],xp:player.xp+args[1],supplies:JSON.parse(args[3]),last_find:args[4],collectibles:JSON.parse(args[5])});return {rows:[player]}}
  if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,collectibles=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],collectibles:JSON.parse(args[2])});return {rows:[player]}}
+ if(sql.startsWith("UPDATE players SET cash=$1,cash_grosze=$2,supplies=$3")){Object.assign(player,{cash:args[0],cash_grosze:args[1],supplies:JSON.parse(args[2])});return {rows:[player]}}
  if(sql.startsWith("INSERT INTO street_chat")){chatEvents.push(args);return {rows:[]}}
  if(sql.startsWith("INSERT INTO game_events")){saleEvents.push(args);return {rows:[]}}
  if(sql.startsWith("SELECT * FROM pending_duels48")||sql.startsWith("SELECT g.*,gm.role"))return {rows:[],rowCount:0};
@@ -228,17 +229,17 @@ test("MenelPower respects housing cap, never banks unused ticks, and still adds 
  assert.equal(data.capped.energy,100);assert.equal(data.daily.energy,9); // 5 MP half-hour tick + 4 MP comfort
 });
 
-test("all work offers are available at zero XP, but still require MP and no simultaneous activity",async()=>{
+test("all work offers are available at zero XP, but still require MP and one shared work/risk slot",async()=>{
  const work=vm.runInContext("WORK",context);assert.equal(work.length,7);assert(work.every(w=>!("minXP" in w)&&w.description));
- job=null;
+ job={district:"stolczyn",started_at:new Date(),ends_at:new Date(Date.now()+3600000),minutes:60};
  for(const w of work){
   player={id:1,username:"Tester",district:"stolczyn",cash:10,cash_grosze:0,xp:0,energy:100,cans:0};
-  const started=await routes["/api/work/start"]({body:{id:w.id}},{});assert.equal(started.player.work.id,w.id);assert.equal(player.energy,100-w.mp);assert.equal(player.xp,0);assert(player.work_reward>=Math.floor(w.cents*.8)&&player.work_reward<=Math.ceil(w.cents*1.2));
-  await assert.rejects(routes["/api/work/start"]({body:{id:w.id}},{}),/zakończ aktualne zajęcie/);
+  const started=await routes["/api/work/start"]({body:{id:w.id}},{});assert.equal(started.player.work.id,w.id);assert.equal(player.energy,100-w.mp);assert.equal(player.xp,0);const quoted=started.player.workOptions.find(x=>x.id===w.id).cents;assert(player.work_reward>=Math.floor(quoted*.8)&&player.work_reward<=Math.ceil(quoted*1.2));
+  await assert.rejects(routes["/api/work/start"]({body:{id:w.id}},{}),/Zakończ bieżącą fuchę/);
  }
  player={id:1,username:"Tester",district:"stolczyn",cash:10,cash_grosze:0,xp:0,energy:47,cans:0};
  await assert.rejects(routes["/api/work/start"]({body:{id:"warehouse"}},{}),/48 MP/);
- assert.equal(player.energy,47);assert(!player.work_key);
+ assert.equal(player.energy,47);assert(!player.work_key);job=null;
 });
 
 test("21 playable districts with complete symmetric travel routes and market quotes",()=>{
@@ -312,4 +313,29 @@ test("datki grant a collectible alongside cash and XP, apply cost, preserve cool
  assert.equal(music.reward.collectible,null);assert.equal(player.collectibles["find-50"],1);
  player.last_action_at=null;forcedDonationItem=null;const none=await routes["/api/action/:type"]({params:{type:"beg"},body:{district:"stolczyn"}},{});assert.equal(none.reward.collectible,null);assert.equal(player.collectibles["find-50"],1);
  const sold=await routes["/api/lombard/sell"]({body:{id:"find-50",quantity:1}},{});assert.equal(sold.player.collectibles["find-50"],undefined);
+});
+
+test("0.85 collection and work independently start, risk shares work slot and quotes scale",async()=>{
+ job=null;player={id:1,username:"Tester",district:"stolczyn",cash:10,cash_grosze:0,xp:500,energy:100,cans:0,cleanliness:100,hunger:100,nicotine:100,intoxication:100};
+ await routes["/api/work/start"]({body:{id:"papers"}},{});
+ const collected=await routes["/api/collection/start"]({body:{district:"stolczyn",minutes:60}},{});
+ assert(collected.job);assert.equal(player.work_key,"papers");
+ await assert.rejects(routes["/api/actions/risk"]({body:{id:"lamb"}},{}),/fuchę/);
+ player.work_key=null;const r=await routes["/api/actions/risk"]({body:{id:"lamb"}},{});assert.equal(r.player.work.kind,"risk");assert(job);
+ job=null;
+ const result=vm.runInContext(`(()=>{const p={district:"stolczyn",cleanliness:100,hunger:100,intoxication:100,nicotine:100};const w=WORK[0],d=districtById(p.district);return {base:workQuote85(w,p).cents,boost:workQuote85(w,{...p,skill_dexterity:100}).cents,low:donationBase85(d,p),high:donationBase85(d,{...p,skill_resourceful:13,beg_spot:8}),risk:riskQuote85(RISK_ACTIONS[0],p),benchmark:incomeBenchmark85(RISK_ACTIONS[0].minutes,p)}})()`,context);
+ assert(result.boost>result.base*2);assert(result.high>result.low*2);assert(Math.abs(result.risk.expectedCents-result.benchmark*1.15)<2);
+});
+test("0.85 sells supplies at half purchase price, rejects invalid quantities",async()=>{
+ player={id:1,username:"Tester",district:"stolczyn",cash:10,cash_grosze:0,xp:0,energy:100,supplies:{cigarette:2,roll:3}};
+ await assert.rejects(routes["/api/inventory/sell"]({body:{id:"roll",quantity:4}},{}),/posiadanych/);
+ await assert.rejects(routes["/api/inventory/sell"]({body:{id:"roll",quantity:-1}},{}),/posiadanych/);
+ await routes["/api/inventory/sell"]({body:{id:"cigarette",quantity:2}},{});
+ assert.equal(player.cash*100+player.cash_grosze,1075);assert(!player.supplies.cigarette);assert.equal(player.supplies.roll,3);
+ await routes["/api/inventory/sell"]({body:{id:"roll",quantity:3}},{});
+ assert.equal(player.cash*100+player.cash_grosze,1195);assert(!player.supplies.roll);
+});
+test("0.85 finite training prices increase progressively and limits stay intact",()=>{
+ const data=vm.runInContext(`(()=>{const m=SKILLS.find(s=>s.id==="resourceful"),e=SKILLS.find(s=>s.id==="education");return {first:m.levels[0].priceCents,last:m.levels[12].priceCents,education:e.levels[12].priceCents,cap:skillNext(m,13),infinite:skillNext(SKILLS.find(s=>s.id==="attack"),70).priceCents}})()`,context);
+ assert.equal(data.first,2500);assert.equal(data.last,956480);assert(data.education>0);assert.equal(data.cap,null);assert.equal(data.infinite,98000);
 });

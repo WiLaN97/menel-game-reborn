@@ -168,3 +168,10 @@ Operator: Stripe Checkout (BLIK, karta, płatność jednorazowa). Przed uruchomi
 Miasto używa takiej samej szerokości obszaru roboczego jak pozostałe zakładki, z zachowaniem nawigacji.
 Trzy miejsca reklamowe: górne lewe (do 250 × 100), dolne lewe i dolne prawe (do 300 × 200). Ich rozmiar i widoczność zależą od wolnej przestrzeni; gdy czat lub układ zajmuje potrzebny obszar, miejsca są ukrywane. Nie są przyklejane przy przewijaniu.
 Podgląd: /preview84.html i /preview84-city.html. Właściwa gra nie wyświetla pustych banerów i nie ładuje sieci reklamowej przed jej integracją oraz konfiguracją zgód.
+
+### 0.85 — balans zarobków i zapasów
+- Zbieranie puszek niezależne od wspólnego slotu fuch/przestępstw; podróż nadal wymaga zakończenia obu.
+- Wynagrodzenia oparte na szacunkowej wartości puszek w tym samym czasie (bieżący lokalny kurs, potencjał, pogoda, kondycja, własne ulepszenia; bez najmu i bonusów rewiru/bandy). Fuchy ±20%, przestępstwa średnio +15% po uwzględnieniu porażek. Nagroda rozstrzygana na starcie.
+- Datki: podwojona podstawa i premie liczone również od miejscówki. Sprzedaż zapasów w inwentarzu za 50% ceny zakupu, w dół do pełnego grosza.
+- Koło fortuny: 100 ZK z szansą 5% zamiast 10 zł, nadal 10 pól.
+- Wielopoziomowe szkolenia: cena bazowa × (1,25 + 0,15 × liczba ukończonych poziomów); bez zmiany limitów, czasu, już kupionych szkoleń i treningów bez limitu.

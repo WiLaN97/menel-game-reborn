@@ -20,7 +20,7 @@ const activeMobilization=(g,now=Date.now())=>!!g?.mobilized56&&Date.parse(g.mobi
 const RAFFLE79=[
  {kind:"cash",amount:250,label:"2,50 zł",weight:22},
  {kind:"cans",amount:25,label:"25 puszek",weight:10},
- {kind:"cash",amount:1000,label:"10 zł",weight:5},
+ {kind:"premium",amount:100,label:"100 ZK",weight:5},
  {kind:"none",amount:0,label:"Pudło",weight:30},
  {kind:"energy",amount:30,label:"30 MP",weight:12},
  {kind:"cash",amount:5000,label:"50 zł",weight:1},

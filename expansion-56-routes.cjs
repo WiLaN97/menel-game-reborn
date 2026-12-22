@@ -86,6 +86,7 @@ function install({app,pool,auth,withPlayer,GameError,publicPlayer,wallet,bcrypt,
   if(!q.rowCount)fail("Dzisiejsze darmowe losowanie już wykorzystane.");
   if(prize)next=await cash(c,p,prize);
   else if(reward.kind==="energy")next=(await c.query("UPDATE players SET energy=energy+$1 WHERE id=$2 RETURNING *",[reward.actual,p.id])).rows[0];
+  else if(reward.kind==="premium"){next=(await c.query("UPDATE players SET premium81_balance=premium81_balance+$1 WHERE id=$2 RETURNING *",[reward.amount,p.id])).rows[0];await c.query("INSERT INTO premium82_ledger(player_id,action,amount) VALUES($1,$2,$3)",[p.id,"Koło fortuny",reward.amount]);}
   else if(reward.kind==="cans")next=(await c.query("UPDATE players SET cans=cans+$1 WHERE id=$2 RETURNING *",[reward.amount,p.id])).rows[0];
   else if(reward.kind==="supplies")next=(await c.query("UPDATE players SET supplies=$1 WHERE id=$2 RETURNING *",[JSON.stringify(mergeSupplies(p.supplies,reward.supplies)),p.id])).rows[0];
   else if(reward.kind==="collectible"){const owned={...(p.collectibles||{})};owned[reward.item]=(owned[reward.item]||0)+1;next=(await c.query("UPDATE players SET collectibles=$1,last_find=$2 WHERE id=$3 RETURNING *",[JSON.stringify(owned),detail,p.id])).rows[0];await c.query("INSERT INTO game_events(player_id,event_type,amount,details) VALUES($1,'raffle_collectible79',1,$2)",[p.id,JSON.stringify({collectible:reward.item})]);}

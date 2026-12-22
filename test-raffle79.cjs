@@ -28,6 +28,8 @@ test('server grants each reward once, records exact slot and prevents duplicate 
   if(sql.startsWith('INSERT INTO raffle56')){if(record)return {rowCount:0,rows:[]};record={prize:a[2],reward79:JSON.parse(a[3])};return {rowCount:1,rows:[record]}}
   if(sql.startsWith('UPDATE players SET cash=')){p.cash=a[0];p.cash_grosze=a[1]}
   else if(sql.startsWith('UPDATE players SET energy='))p.energy+=a[0];
+  else if(sql.startsWith('UPDATE players SET premium81_balance='))p.premium81_balance+=a[0];
+  else if(sql.startsWith('INSERT INTO premium82_ledger')){events.push(a);return {rowCount:1,rows:[]}}
   else if(sql.startsWith('UPDATE players SET cans='))p.cans+=a[0];
   else if(sql.startsWith('UPDATE players SET supplies='))p.supplies=JSON.parse(a[0]);
   else if(sql.startsWith('UPDATE players SET collectibles=')){p.collectibles=JSON.parse(a[0]);p.last_find=a[1]}
@@ -39,12 +41,13 @@ test('server grants each reward once, records exact slot and prevents duplicate 
  const real=X.raffleDraw79;
  try{
   for(const slot of X.RAFFLE79){
-   p={id:1,cash:10,cash_grosze:0,energy:480,cans:12,supplies:{},collectibles:{}};record=null;events=[];X.raffleDraw79=()=>({...slot});
+   p={id:1,cash:10,cash_grosze:0,energy:480,premium81_balance:0,cans:12,supplies:{},collectibles:{}};record=null;events=[];X.raffleDraw79=()=>({...slot});
    const result=await routes['/api/56/raffle']({body:{}},{});
    assert.equal(result.raffle.reward79.slot,slot.slot);
    assert.equal(record.reward79.slot,slot.slot);
    if(slot.kind==='cash')assert.equal(p.cash*100+p.cash_grosze,1000+slot.amount);
    if(slot.kind==='energy')assert.equal(p.energy,500);
+   if(slot.kind==='premium'){assert.equal(slot.weight,5);assert.equal(p.premium81_balance,100);assert.equal(events.length,1);}
    if(slot.kind==='cans')assert.equal(p.cans,37);
    if(slot.kind==='collectible'){assert.equal(Object.values(p.collectibles)[0],1);assert.equal(events.length,1);}
    if(slot.kind==='supplies')assert.deepEqual(p.supplies,{roll:2,bread:1});

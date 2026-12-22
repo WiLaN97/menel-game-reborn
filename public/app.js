@@ -94,22 +94,22 @@ function renderMap(){
  tick();
 }
 function renderCollection(){
- if(!player)return;const d=player.district,t=player.journey,blocked=t?"Jesteś w drodze. Poczekaj na przyjazd.":player.work?"Najpierw zakończ fuchę.":"";
+ if(!player)return;const d=player.district,t=player.journey,blocked=t?"Jesteś w drodze. Poczekaj na przyjazd.":"";
  $("#collectDistrict").textContent=d.name;$("#collectQuality").textContent=districtQuality(d);$("#collectOwned").textContent=player.cans;
  $("#collectScene").className="city-scene collect-scene scene-"+(CITY_SCENES.has(d.id)?d.id:"stolczyn");$("#collectBlocked").textContent=blocked;$("#collectBlocked").classList.toggle("hidden",!blocked);
- $("#collectionSetup").classList.toggle("hidden",!!job||!!t||!!player.work);
+ $("#collectionSetup").classList.toggle("hidden",!!job||!!t);
  $("#collectionActive").classList.toggle("hidden",!job);
  $("#collectionHint").textContent="Możesz zamknąć stronę. Czas biegnie także po wylogowaniu.";updateEstimate();
 }
 function renderBeg(){
  if(!player)return;$("#begLocation").textContent="Aktualna dzielnica: "+player.district.name;$("#begSpotName").textContent=player.begSpot?.name||"Okolice przedszkola";const currentPhoto=$("#begCurrentPhoto");currentPhoto.src="/images/photos-v36/spot-"+(player.begSpot?.id||1)+".webp";currentPhoto.alt=player.begSpot?.name||"Aktualne miejsce żebrania";renderBegSpots();
- $("#begReward").textContent="Losowe datki · szansa na rupieć do lombardu (do 4%) · koszt 5 MP · miejsce +"+money(player.begSpot?.bonusCents||0)+(donationBonus()?" · bonus +"+donationBonus()+"%":"");$("#begClean").textContent="Czystość: "+player.cleanliness+"%"+(player.journey?" · Jesteś w drodze":job||player.work?" · Masz już zajęcie":"");
+ $("#begReward").textContent="Średni datek: "+money(player.begEstimateCents||0)+" (bez bonusu bandy) · szansa na rupieć do lombardu (do 4%) · koszt 5 MP · miejsce +"+money(player.begSpot?.bonusCents||0)+(donationBonus()?" · bonus +"+donationBonus()+"%":"");$("#begClean").textContent="Czystość: "+player.cleanliness+"%"+(player.journey?" · Jesteś w drodze":job||player.work?" · Masz już zajęcie":"");
  $("#begDistrict").disabled=busy||!!job||!!player.work||!!player.journey||player.energy<5;
  const current=player.begContainer?.id||1;
  $("#begContainers").innerHTML=(player.begContainers||[]).map(c=>'<article class="beg-container">'+photo34('beg-'+c.id,c.name,'beg-art','<div class="beg-art beg-art-'+c.id+'" role="img" aria-label="'+esc(c.name)+'"></div>')+'<div><h3>'+esc(c.name)+'</h3><p>Datki +'+c.bonus+'% · '+money(c.priceCents)+'</p><small>'+c.minXP+' XP</small><button data-container-buy="'+c.id+'" '+(c.id!==current+1||player.xp<c.minXP||player.cashCents<c.priceCents||busy||featureBusy?'disabled':'')+'>'+(c.id===current?'Aktualny':c.id<current?'Kupiono':c.id>current+1?'Najpierw poprzedni':player.xp<c.minXP?'Brakuje XP':player.cashCents<c.priceCents?'Brakuje gotówki':'Kup')+'</button></div></article>').join("");
  document.querySelectorAll("[data-container-buy]").forEach(b=>b.onclick=()=>perform("/api/beg-container/buy",{id:Number(b.dataset.containerBuy)}));
 }
-function updateEstimate(){const m=duration(),rent=Math.max(5,Math.ceil(m*50/60));$("#rentCartCost").textContent=money(rent)+" za ten czas";$("#durationLabel").textContent=m>=60?Math.floor(m/60)+" godz. "+(m%60)+" min":m+" min";$("#collectionBonusHint").textContent=collectionBonus()?"Stały bonus: +"+collectionBonus()+"%":"";$("#collectionConditionHint").textContent="Kondycja: "+(player?.collectionEfficiency??100)+"% · potencjał i kondycja ustalane przy rozpoczęciu zbierania.";$("#collectionPowerCost").textContent="Koszt: "+Math.ceil(m/15)+" MP · masz "+(player?.energy??0)+" MP";if(player)$("#startCollect").disabled=busy||!!job||!!player.work||!!player.journey||player.energy<Math.ceil(m/15)||($("#rentCart").checked&&player.cashCents<rent)}
+function updateEstimate(){const m=duration(),rent=Math.max(5,Math.ceil(m*50/60));$("#rentCartCost").textContent=money(rent)+" za ten czas";$("#durationLabel").textContent=m>=60?Math.floor(m/60)+" godz. "+(m%60)+" min":m+" min";$("#collectionBonusHint").textContent=collectionBonus()?"Stały bonus: +"+collectionBonus()+"%":"";$("#collectionConditionHint").textContent="Kondycja: "+(player?.collectionEfficiency??100)+"% · potencjał i kondycja ustalane przy rozpoczęciu zbierania.";$("#collectionPowerCost").textContent="Koszt: "+Math.ceil(m/15)+" MP · masz "+(player?.energy??0)+" MP";if(player)$("#startCollect").disabled=busy||!!job||!!player.journey||player.energy<Math.ceil(m/15)||($("#rentCart").checked&&player.cashCents<rent)}
 $("#durationSlider").oninput=updateEstimate;$("#rentCart").onchange=updateEstimate;
 function setJob(data){job=data.job||null;renderProfileActivity();if(Number.isFinite(data.serverNow))clockOffset=data.serverNow-Date.now();renderMap();renderCareer();tick()}
 function countdown(ms){const t=Math.max(0,Math.ceil(ms/1000));return [Math.floor(t/3600),Math.floor(t%3600/60),t%60].map(n=>String(n).padStart(2,"0")).join(":")}
@@ -128,7 +128,7 @@ function renderActions(){
  $("#actionFocusStatus").textContent=t?"Aktywne szkolenie · "+countdown(Date.parse(t.endsAt)-now)+(t.focused?" · wykorzystano koncentrację":""):"Nie masz aktywnego szkolenia.";
  $("#actionFocus").disabled=skillBusy||!t||t.focused||p.energy<5||Date.parse(t.endsAt)-now<60000;
  $("#actionCollectGo").textContent=job?"Zobacz zbieranie / odbierz":"Idź zbierać";
- $("#actionCollectGo").disabled=!job&&(busy||featureBusy||!!p.journey||!!p.work);
+ $("#actionCollectGo").disabled=!job&&(busy||featureBusy||!!p.journey);
  $("#actionCollectTime").disabled=!!job;
  renderMusicBalance();renderPetTrainingClock();
  const active=p.work?.kind==="risk"?p.work:null,remaining=active?Date.parse(active.endsAt)-now:0;
@@ -138,8 +138,8 @@ function renderActions(){
  $("#riskClaim").disabled=featureBusy||!active||remaining>0;
  $("#riskCancel").disabled=featureBusy||!active||remaining<=0;
  const cards=(p.riskActions||[]).map((a,i)=>{
-  const locked=p.level<a.minLevel,disabled=featureBusy||blocked||locked||p.energy<a.mp;
-  return '<article class="risk-row"><h3>'+esc(a.name)+'</h3>'+ (i<11?'<img class="real-risk-photo" src="/images/music-v33/'+(a.id==='fuel-risk'?'fuel-alt':esc(a.id))+'.webp" alt="">':photo34('risk-'+a.id,a.name,'real-risk-photo','<span class="skill-art risk-thumb risk-thumb-'+(i-11)+'" role="img" aria-label="Ilustracja wydarzenia"></span>')) +'<div class="risk-copy"><p>'+esc(a.description)+'</p><dl><div><dt>Czas:</dt><dd>'+a.minutes+' min</dd></div><div><dt>Nagroda przy sukcesie:</dt><dd>'+money(Math.ceil(a.maxCents*.5))+' – '+money(a.maxCents)+'</dd></div><div><dt>Szansa sukcesu:</dt><dd>'+a.chance+'% (maks. '+a.maxChance+'%)</dd></div><div><dt>Ryzyko straty:</dt><dd>do '+money(a.maxLoss)+'</dd></div><div><dt>Wymagania:</dt><dd>poziom '+a.minLevel+' · '+a.mp+' MP</dd></div></dl><button data-risk-start="'+esc(a.id)+'" '+(disabled?'disabled':'')+'>'+(locked?'Od poziomu '+a.minLevel:blocked?'Zajęte':p.energy<a.mp?'Brak MP':'Start')+'</button></div></article>';
+  const locked=p.level<a.minLevel,disabled=featureBusy||!!(p.journey||p.work)||locked||p.energy<a.mp;
+  return '<article class="risk-row"><h3>'+esc(a.name)+'</h3>'+ (i<11?'<img class="real-risk-photo" src="/images/music-v33/'+(a.id==='fuel-risk'?'fuel-alt':esc(a.id))+'.webp" alt="">':photo34('risk-'+a.id,a.name,'real-risk-photo','<span class="skill-art risk-thumb risk-thumb-'+(i-11)+'" role="img" aria-label="Ilustracja wydarzenia"></span>')) +'<div class="risk-copy"><p>'+esc(a.description)+'</p><dl><div><dt>Czas:</dt><dd>'+a.minutes+' min</dd></div><div><dt>Nagroda przy sukcesie:</dt><dd>'+money(Math.ceil(a.maxCents*.5))+' – '+money(a.maxCents)+'</dd></div><div><dt>Średni wynik (z ryzykiem):</dt><dd>'+money(a.expectedCents||0)+'</dd></div><div><dt>Szansa sukcesu:</dt><dd>'+a.chance+'% (maks. '+a.maxChance+'%)</dd></div><div><dt>Ryzyko straty:</dt><dd>do '+money(a.maxLoss)+'</dd></div><div><dt>Wymagania:</dt><dd>poziom '+a.minLevel+' · '+a.mp+' MP</dd></div></dl><button data-risk-start="'+esc(a.id)+'" '+(disabled?'disabled':'')+'>'+(locked?'Od poziomu '+a.minLevel:(p.journey||p.work)?'Zajęte':p.energy<a.mp?'Brak MP':'Start')+'</button></div></article>';
  }).join("");
  if(riskMarkup!==cards){riskMarkup=cards;$("#riskCards").innerHTML=cards;document.querySelectorAll("[data-risk-start]").forEach(b=>b.onclick=()=>featureAction("/api/actions/risk",{id:b.dataset.riskStart},d=>{$("#actionResult").textContent=d.message}));}
  $("#profilePetName").disabled=!p.pet||featureBusy;
@@ -194,13 +194,14 @@ function renderInventory(){
  selectSupplyFilter("[data-inventory-filter]","inventoryFilter",inventorySection==="items"?inventoryFilter:"");
  $("#inventoryLastFind").textContent=p.lastFind?"Ostatnie znalezisko: "+p.lastFind:"Nie zapisano jeszcze ostatniego znaleziska.";
  $("#inventoryBlock").textContent=p.journey||p.work||job?"Możesz używać zapasów bez przerywania zajęcia.":"";
- const supplyHtml=items.map(x=>'<article class="inventory-item">'+photo34(x.id,x.name,'supply-icon','<span class="supply-icon" aria-hidden="true">'+esc(x.icon)+'</span>')+'<div><h3>'+esc(x.name)+'</h3><p>'+esc(CONDITION_LABELS[x.stat])+' +'+x.gain+' pkt proc.</p><b>Ilość: '+p.supplies[x.id]+'</b></div><button data-supply-use="'+esc(x.id)+'" '+(busy||p[x.stat]>=100?'disabled':'')+'>Użyj</button></article>').join("");
+ const supplyHtml=items.map(x=>'<article class="inventory-item">'+photo34(x.id,x.name,'supply-icon','<span class="supply-icon" aria-hidden="true">'+esc(x.icon)+'</span>')+'<div><h3>'+esc(x.name)+'</h3><p>'+esc(CONDITION_LABELS[x.stat])+' +'+x.gain+' pkt proc.</p><b>Ilość: '+p.supplies[x.id]+'</b><p>Odsprzedaż: 50% ceny zakupu (zaokrąglenie do grosza w dół)</p><div class="supply-actions"><button data-supply-use="'+esc(x.id)+'" '+(busy||p[x.stat]>=100?'disabled':'')+'>Użyj</button> <button data-supply-sell="'+esc(x.id)+'" data-quantity="1" '+(busy?'disabled':'')+'>Sprzedaj 1 · '+money(Math.floor(x.priceCents/2))+'</button> '+(p.supplies[x.id]>1?'<button data-supply-sell="'+esc(x.id)+'" data-quantity="'+p.supplies[x.id]+'" '+(busy?'disabled':'')+'>Sprzedaj wszystkie · '+money(Math.floor(x.priceCents*p.supplies[x.id]/2))+'</button>':'')+'</div></div></article>').join("");
  const findHtml=(inventoryFilter==="all"||inventoryFilter==="collectibles")?finds.map(x=>collectibleCard(x,p,false)).join(""):"";
  $("#inventoryItems").innerHTML=supplyHtml+findHtml||"<p>Nie masz przedmiotów w tej kategorii.</p>";
  $("#inventoryShop").textContent=inventoryFilter==="collectibles"?"Lombard":"Sklep";
  document.querySelectorAll("[data-open-lombard]").forEach(b=>b.onclick=()=>openCityView("lombard"));
  if(cityView==="lombard")renderLombard();
  document.querySelectorAll("#inventoryItems [data-supply-use]").forEach(b=>b.onclick=()=>perform("/api/inventory/use",{id:b.dataset.supplyUse}));
+ document.querySelectorAll("#inventoryItems [data-supply-sell]").forEach(b=>b.onclick=()=>{const quantity=Number(b.dataset.quantity);if(quantity===1||confirm("Sprzedać wszystkie "+quantity+" szt.?"))perform("/api/inventory/sell",{id:b.dataset.supplySell,quantity});});
 }
 async function loadInventoryHistory(){if(!player)return;const id=player.id;try{$("#inventoryHistory").textContent="Wczytywanie…";const d=await api("/api/inventory");if(player?.id!==id)return;$("#inventoryHistory").innerHTML=(d.history||[]).map(r=>'<div><span>'+esc(r.district||"Zbieranie puszek")+'<small>'+new Date(r.date).toLocaleString("pl-PL")+'</small><small>'+esc(r.items===null?"Szczegóły znalezisk nie były jeszcze zapisywane":r.items.length?r.items.map(x=>x.name+" ×"+x.quantity).join(", "):"Bez dodatkowych znalezisk")+'</small></span><b>+'+r.cans+' puszek</b></div>').join("")||"<p>Brak zakończonych tras.</p>"}catch(e){$("#inventoryHistory").textContent="Historia chwilowo niedostępna."}}
 
@@ -480,7 +481,7 @@ function renderProfileDaily(){
 }
 
 function renderProfileActivity(){
-  if(!player)return;$("#characterActivity").textContent=player.journey?"Podróż do "+player.journey.destination.name:job?"Zbieranie puszek":player.work?player.work.name:"Wolny czas";
+  if(!player)return;$("#characterActivity").textContent=player.journey?"Podróż do "+player.journey.destination.name:job?"Zbieranie puszek"+(player.work?" + "+player.work.name:""):player.work?player.work.name:"Wolny czas";
 }
 function renderProfile(){
   if(!player)return;
@@ -665,8 +666,8 @@ function renderCareer(){
  $("#petWalkPanel").innerHTML=p.pet?'<div>'+petPortrait(p.pet)+'<div><h3>'+esc(p.pet.name)+' · więź '+p.petRank+'/20</h3><p>Spacery: '+(p.petWalks[p.pet.id]||0)+' · bonus do ataku, obrony i datków: +'+(p.petRank-1)+'</p><p>Kolejny poziom po '+(p.petRank<20?p.petRank*p.petRank:"—")+' spacerach.</p></div></div>':'<p>Przygarnij zwierzaka w zakładce Zwierzęta.</p>';
  $("#petWalkStatus").textContent=trip?trip.name+" jest na spacerze.":"Spacer trwa 4 godziny, kosztuje 3 MP i może trwać w czasie zbierania puszek.";
  if(careerData){
-  $("#workCards").innerHTML=careerData.work.map(w=>{
-   const occupied=!!(t||job||p.journey),poor=p.energy<w.mp,active=t?.id===w.id;
+  $("#workCards").innerHTML=(p.workOptions||careerData.work).map(w=>{
+   const occupied=!!(t||p.journey),poor=p.energy<w.mp,active=t?.id===w.id;
    const hours=Math.floor(w.minutes/60),mins=w.minutes%60,time=[hours?hours+" godz.":"",mins?mins+" min":""].filter(Boolean).join(" ");
    return '<article class="street-shop-card work-card'+(active?' current-home':'')+'"><img class="street-photo work-photo" src="/images/work-v44/'+esc(w.id)+'.jpg" alt="'+esc(w.name)+'" width="108" height="108" loading="lazy" decoding="async"><div><h3>'+esc(w.name)+'</h3><p>'+esc(w.description)+'</p><p>Czas trwania: <b>'+time+'</b> · Koszt: <b>'+w.mp+' MP</b></p><p class="work-pay">Wypłata: <b>'+money(Math.floor(w.cents*.8))+' – '+money(Math.ceil(w.cents*1.2))+'</b> · +'+w.xp+' XP</p><button data-work-start="'+esc(w.id)+'" '+(featureBusy||occupied||poor?'disabled':'')+'>'+(active?"Fucha w toku":occupied?"Masz już zajęcie":poor?"Brakuje MP":"Rozpocznij fuchę")+'</button></div></article>';
   }).join("");
