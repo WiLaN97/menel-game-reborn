@@ -145,4 +145,4 @@ function makeNewsFeed(districts){
   })};
  };
 }
-module.exports={makeNewsFeed};
+module.exports={makeNewsFeed,SETTINGS};

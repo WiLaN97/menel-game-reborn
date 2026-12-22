@@ -985,7 +985,7 @@ app.post("/api/presence",auth,async(req,res)=>{
   res.set("Cache-Control","no-store").json({online:q.rows[0].online,ttlSeconds:PRESENCE_TTL_SECONDS});
 });
 app.get("/healthz", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.85",registrationMail:email57.configured()}); }
+  try { await pool.query("SELECT 1"); res.json({ok:true,version:"0.86",registrationMail:email57.configured()}); }
   catch { res.status(503).json({ok:false}); }
 });
 const publicJob = j => j ? {district:districtById(j.district),startedAt:new Date(j.started_at).toISOString(),endsAt:new Date(j.ends_at).toISOString(),minutes:j.minutes} : null;
@@ -1684,25 +1684,18 @@ app.post("/api/achievements/claim",auth,async(req,res)=>withPlayer(req,res,async
  if(!a||a.claimed||a.progress<a.target)throw new GameError("Nagroda niedostępna.");
  const cash=wallet(p)+a.rewardCents,q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,xp=xp+$3,premium81_balance=premium81_balance+2,claimed_achievements=array_append(claimed_achievements,$4) WHERE id=$5 RETURNING *",[Math.floor(cash/100),cash%100,a.xp,a.id,p.id]);return {player:publicPlayer(q.rows[0]),message:"Odebrano nagrodę: "+a.name+" oraz 2 ZK."};
 }));
-const streetOutcomes=[
- {label:"Pod starą bramą w Stołczynie ktoś wystawił torbę z puszkami.",cans:24,cents:0,xp:3},
- {label:"Pan z działek odwdzięczył się za przestawienie skrzynki.",cans:0,cents:420,xp:4},
- {label:"Pod wiaduktem znaleziono worek aluminiowych skarbów.",cans:40,cents:0,xp:5},
- {label:"Gołąb wystraszył się tramwaju. Zostały tylko trzy puszki.",cans:3,cents:0,xp:1},
- {label:"Pod ławką leżało kilka zapomnianych puszek.",cans:8,cents:0,xp:1},
- {label:"Ktoś zostawił drobne w automacie.",cans:0,cents:150,xp:2},
- {label:"Sąsiad podarował worek aluminiowych puszek.",cans:15,cents:0,xp:2},
- {label:"Na podwórku nic dziś nie wpadło w ręce.",cans:0,cents:0,xp:1},
- {label:"Za pomoc w sprzątaniu dostałeś drobne.",cans:0,cents:250,xp:3}
-];
+const Street86=require("./street-events86.cjs"),streetOutcomes=Street86.makeStreetEvents(DISTRICTS);
 app.post("/api/events/search",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>{
  requireStationary(p);
  if(p.last_street_event&&Date.now()-new Date(p.last_street_event).getTime()<3600000)throw new GameError("Nowe wydarzenie za godzinę od poprzedniego.");
  if(p.energy<4)throw new GameError("Potrzebujesz 4 MP.");
- const e=streetOutcomes[randomInt(0,streetOutcomes.length)],cash=wallet(p)+e.cents;
- const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,cans=cans+$3,xp=xp+$4,energy=energy-4,last_street_event=NOW() WHERE id=$5 RETURNING *",[Math.floor(cash/100),cash%100,e.cans,e.xp,p.id]);
- await c.query("INSERT INTO game_events(player_id,event_type,amount,details) VALUES($1,'street_event',1,$2)",[p.id,JSON.stringify({district:p.district})]);
- return {player:publicPlayer(q.rows[0]),message:e.label+" +"+e.cans+" puszek, +"+(e.cents/100).toFixed(2)+" zł, +"+e.xp+" XP."};
+ const e=Street86.rollEvent(streetOutcomes,p.district),cash=wallet(p)+e.cents;
+ if(cash>X48.CAP)throw new GameError("Osiągnięto limit gotówki.");
+ const q=await c.query("UPDATE players SET cash=$1,cash_grosze=$2,cans=cans+$3,xp=xp+$4,energy=energy-4,last_street_event=NOW(),premium81_balance=premium81_balance+$6 WHERE id=$5 RETURNING *",[Math.floor(cash/100),cash%100,e.cans,e.xp,p.id,e.capsules]);
+ await c.query("INSERT INTO game_events(player_id,event_type,amount,details) VALUES($1,'street_event',1,$2)",[p.id,JSON.stringify({district:p.district,event:e.id,capsules:e.capsules})]);
+ if(e.capsules)await c.query("INSERT INTO premium82_ledger(player_id,action,amount) VALUES($1,$2,$3)",[p.id,"Znalezisko w dzielnicy: "+districtById(p.district).name,e.capsules]);
+ const reward=[e.cans?("+"+e.cans+" puszek"):"",e.cents?("+"+(e.cents/100).toFixed(2).replace(".",",")+" zł"):"","+"+e.xp+" XP",e.capsules?"+1 Złoty Kapsel!":""].filter(Boolean).join(" · ");
+ return {player:publicPlayer(q.rows[0]),event:e,message:e.label+" "+reward};
 }));
 app.get("/api/career",auth,async(req,res)=>withPlayer(req,res,async(c,p)=>({player:publicPlayer(p),spots:publicBegSpots(p),work:WORK.map(w=>workQuote85(w,p)),tasks:await taskState(c,p)})));
 const goBegSpot=async(req,res)=>withPlayer(req,res,async(c,p)=>{
